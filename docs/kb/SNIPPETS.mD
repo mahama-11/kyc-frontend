@@ -45,9 +45,9 @@ npm run dev
 
 ## 4. 与后端联调 Runbook
 
-1) 先启动后端（默认端口 8082）
-2) 前端配置 `VITE_API_BASE_URL=http://localhost:8082/api/v1`
-3) 启动前端并验证登录/组织切换/Key 管理等页面是否可正常请求
+1. 先启动后端（默认端口 8082）
+2. 前端配置 `VITE_API_BASE_URL=http://localhost:8082/api/v1`
+3. 启动前端并验证登录/组织切换/Key 管理等页面是否可正常请求
 
 后端健康检查：
 
@@ -92,3 +92,30 @@ curl http://localhost:8082/health
 3) 最终请求 URL 组成（baseUrl + path），并指出可用的环境变量覆盖项
 4) 错误处理与用户提示逻辑（在哪里做）
 ```
+
+## 9. 路由与架构现状（重要）
+
+- 路由容器：HashRouter，集中在 `App.tsx` 中定义分组与守卫（见 `App.tsx:139-205`）
+- 守卫：
+  - `ProtectedRoute`（登录态 + 组织引导）：`App.tsx:56-79`
+  - `AdminGuard`（需要 admin 角色）：`App.tsx:49-54`
+- 分组布局：
+  - 公共站点（Layout 包裹）：`/`（Home）、`/products`、`/developers`、`/login`、`/register`
+  - 账号设置（AccountLayout）：`/account`（profile/security/preferences）
+  - 受保护（Layout 包裹）：`/solutions`、`/pricing`、`/contact`（占位）、`/playground`、`/playground/:featureId`、`/onboarding`、`/action-liveness`、`/rgb-liveness`
+  - 控制台（ConsoleLayout）：`/console/*`、`/admin/*`（受 AdminGuard）
+  - 404：通配符 → NotFound
+- pages 目录（部分）：`ActionLiveness.tsx`、`RgbLiveness.tsx`、`Playground.tsx`、`Console.tsx`、`Home.tsx` 等
+
+## 10. 活体检测前端方案（MVP）
+
+- Playground 场景（控制台内演示与联调）
+  - 入口：`#/playground` 或 `#/playground/action-liveness`（按现有 `Playground.tsx` 支持的 featureId 进行分发）
+  - 页面：`ActionLiveness.tsx` 内实现“动作引导 → 录制/兜底 → 上传 → 返回 task_id → 状态轮询 → 结果展示”的闭环交互
+  - 统一登录态与组织上下文，复用受保护路由与控制台布局
+- H5 场景（第三方集成，后续迭代）
+  - 独立页面呈现或嵌入（iframe/postMessage/SDK），提供活体鉴权能力
+  - 安全与集成：来源白名单、CORS、JWT/签名参数、回调协议
+  - 详见：`docs/H5_LIVENESS_INTEGRATION.md`
+
+> 取舍：MVP 以单文件 multipart 上传 + 退避轮询为主，分片/断点续传/SSE 等能力作为后续增强项。

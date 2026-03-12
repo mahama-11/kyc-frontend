@@ -9,6 +9,8 @@
 ## 知识库
 
 - AI First 前端实现知识库：`docs/AI_FIRST_FRONTEND_KB.md`
+- Playground 活体检测设计：`docs/LIVENESS_PLAYGROUND.md`
+- H5 第三方集成指南：`docs/H5_LIVENESS_INTEGRATION.md`
 
 ## 本地运行
 
@@ -42,6 +44,7 @@ GEMINI_API_KEY=YOUR_GEMINI_API_KEY
 ```
 
 （推荐）也可从模板复制：`cp .env.example .env.local` 然后再改。
+
 ### 3) 启动开发服务
 
 ```bash

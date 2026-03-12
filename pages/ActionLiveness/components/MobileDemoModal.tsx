@@ -1,0 +1,116 @@
+import React, { useEffect, useState } from 'react';
+import QRCode from 'react-qr-code';
+import { X, Smartphone, Copy, Check, Wifi } from 'lucide-react';
+import { Button } from '../../../components/UI';
+import { CONFIG } from '../../../services/config';
+import { useTheme } from '../../../App';
+
+interface MobileDemoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  token?: string;
+}
+
+export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClose, token }) => {
+  const { t } = useTheme();
+  const [demoUrl, setDemoUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      // Construct the demo URL
+      // Use window.location.hostname to get the LAN IP if accessing from network
+      // or try to detect if we are on localhost and warn user
+      const hostname = window.location.hostname;
+      const port = window.location.port;
+      const protocol = window.location.protocol;
+      
+      const baseUrl = `${protocol}//${hostname}${port ? `:${port}` : ''}`;
+      
+      // Construct URL with embed params
+      // Use hash router format: /#/action-liveness
+      let url = `${baseUrl}/#/action-liveness?embed=true`;
+      
+      if (token) {
+        url += `&embed_token=${encodeURIComponent(token)}`;
+      }
+      
+      setDemoUrl(url);
+    }
+  }, [isOpen, token]);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(demoUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden relative animate-in zoom-in-95 duration-200">
+        {/* Close Button */}
+        <button 
+          onClick={onClose}
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+        >
+          <X size={20} />
+        </button>
+
+        <div className="p-8 text-center">
+          <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <Smartphone size={32} />
+          </div>
+          
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+            {t.liveness.mobile_demo.title}
+          </h2>
+          <p className="text-slate-500 dark:text-slate-400 mb-8">
+            {t.liveness.mobile_demo.description}
+          </p>
+
+          <div className="bg-white p-4 rounded-xl border-2 border-slate-100 dark:border-slate-800 inline-block mb-8 shadow-sm">
+            <QRCode 
+              value={demoUrl} 
+              size={200}
+              level="M"
+              className="dark:opacity-90"
+            />
+          </div>
+
+          {/* Network Warning */}
+          {window.location.hostname === 'localhost' && (
+            <div className="flex items-start gap-3 text-left bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg mb-6 text-sm text-amber-700 dark:text-amber-400">
+              <Wifi size={18} className="shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold mb-1">{t.liveness.mobile_demo.localhost_title}</p>
+                <p>{t.liveness.mobile_demo.localhost_desc}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="flex-1 text-xs font-mono text-slate-500 dark:text-slate-400 truncate text-left">
+              {demoUrl}
+            </div>
+            <Button 
+              size="sm" 
+              variant="ghost" 
+              onClick={handleCopy}
+              className={copied ? 'text-green-600' : ''}
+            >
+              {copied ? <Check size={16} /> : <Copy size={16} />}
+            </Button>
+          </div>
+        </div>
+        
+        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 text-center border-t border-slate-100 dark:border-slate-800">
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            {t.liveness.mobile_demo.network_hint}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};

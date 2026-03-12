@@ -1,7 +1,7 @@
 
 // ... existing imports ...
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Menu, X, Moon, Sun, Globe, ChevronDown, Code2, Briefcase, LogOut, User, LayoutDashboard, Settings, Shield, CreditCard, User as UserIcon } from 'lucide-react';
 import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
@@ -19,6 +19,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isEmbed = searchParams.get('embed') === 'true';
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,6 +67,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       : SUPPORTED_LANGUAGES.filter(l => l !== 'zh');
       
   const currentLogo = theme === 'dark' ? logoDark : logoLight;
+
+  if (isEmbed) {
+    return (
+      <div className="min-h-screen flex flex-col font-sans bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+        <main className="flex-grow">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300">

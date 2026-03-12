@@ -32,10 +32,16 @@ export const CONFIG = {
   API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://localhost:8082/api/v1'),
   
   // Request timeout in milliseconds
-  TIMEOUT: 30000,
+  TIMEOUT: 30000, // Increased timeout to 30s to support long polling
 
   // Google OAuth Client ID
   GOOGLE_CLIENT_ID: getEnvVar('VITE_GOOGLE_CLIENT_ID', 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com'),
+
+  // Embed Target Origin for postMessage
+  EMBED_TARGET_ORIGIN: getEnvVar('VITE_EMBED_TARGET_ORIGIN', '*'), // For demo, allow all. In prod, restrict to specific domains.
+
+  // Embed Allow Public (Bypass Auth)
+  EMBED_ALLOW_PUBLIC: getEnvBool('VITE_EMBED_ALLOW_PUBLIC', false),
 
   // Grafana Monitoring Dashboards (Base URL + Dashboard Paths)
   GRAFANA: {

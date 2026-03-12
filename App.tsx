@@ -1,12 +1,22 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, Outlet, useSearchParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ConsoleLayout } from './components/ConsoleLayout';
 import { AuthProvider, useAuth } from './AuthContext';
 import { PermissionProvider } from './PermissionContext';
 import { LanguageProvider, useLanguage } from './LanguageContext';
 import { ToastProvider } from './components/Toast'; 
+import { CONFIG } from './services/config';
+import { en } from './locales/en';
+import { zh } from './locales/zh';
+import { th } from './locales/th';
+import { my } from './locales/my';
+import { id } from './locales/id';
+import { ms } from './locales/ms';
+import { tl } from './locales/tl';
+import { vi } from './locales/vi';
+import { Translation } from './types';
 import { Home } from './pages/Home';
 import { Products } from './pages/Products';
 import { Solutions } from './pages/Solutions';
@@ -25,7 +35,6 @@ import { AccountProfile } from './pages/account/Profile';
 import { AccountSecurity } from './pages/account/Security';
 import { AccountPreferences } from './pages/account/Preferences';
 import { ActionLiveness } from './pages/ActionLiveness';
-import { RgbLiveness } from './pages/RgbLiveness';
 
 // Re-export for backward compatibility
 export { useLanguage };
@@ -35,6 +44,7 @@ interface ThemeContextType {
   toggleTheme: () => void;
   lang: import('./types').Language; 
   setLang: (lang: import('./types').Language) => void;
+  t: Translation;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -42,6 +52,7 @@ const ThemeContext = createContext<ThemeContextType>({
   toggleTheme: () => {},
   lang: 'en',
   setLang: () => {},
+  t: en,
 });
 
 export const useTheme = () => useContext(ThemeContext);
@@ -53,9 +64,15 @@ const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return <>{children}</>;
 };
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean }> = ({ children, allowEmbed = false }) => {
     const { user, isLoading } = useAuth();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
+
+    // Allow embedding if enabled via prop and token is present
+    if (allowEmbed && searchParams.get('embed_token')) {
+        return <>{children}</>;
+    }
 
     if (isLoading) {
         return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -88,8 +105,11 @@ const NotFound: React.FC = () => {
     );
 };
 
+const translations: Record<string, Translation> = { en, zh, th, my, id, ms, tl, vi };
+
 const ThemeLanguageComposer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { lang, setLang } = useLanguage();
+    const t = translations[lang] || en;
     
     const [theme, setTheme] = useState<'light' | 'dark'>(() => {
         if (typeof window !== 'undefined') {
@@ -114,7 +134,7 @@ const ThemeLanguageComposer: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme, lang, setLang }}>
+        <ThemeContext.Provider value={{ theme, toggleTheme, lang, setLang, t }}>
             {children}
         </ThemeContext.Provider>
     );
@@ -139,7 +159,7 @@ const App: React.FC = () => {
                 <HashRouter>
                   <Routes>
                     {/* Public Routes */}
-                    <Route element={<Layout><Outlet /></Layout>}>
+                    <Route element={<Layout><Outlet /><ChatWidget /></Layout>}>
                       <Route index element={<Home />} />
                       <Route path="/products" element={<Products />} />
                       <Route path="/developers" element={<Developers />} />
@@ -151,6 +171,7 @@ const App: React.FC = () => {
                     <Route path="/account" element={
                         <ProtectedRoute>
                             <AccountLayout />
+                            <ChatWidget />
                         </ProtectedRoute>
                     }>
                       <Route index element={<Navigate to="/account/profile" replace />} />
@@ -162,7 +183,7 @@ const App: React.FC = () => {
                     {/* Protected Routes (Pages requiring login) */}
                     <Route element={
                         <ProtectedRoute>
-                            <Layout><Outlet /></Layout>
+                            <Layout><Outlet /><ChatWidget /></Layout>
                         </ProtectedRoute>
                     }>
                         <Route path="/solutions" element={<Solutions />} />
@@ -173,10 +194,15 @@ const App: React.FC = () => {
                         
                         {/* Onboarding Route */}
                         <Route path="/onboarding" element={<Onboarding />} />
-                        
-                        {/* Liveness Routes */}
+                    </Route>
+
+                    {/* Standalone Liveness Routes (No Layout/ChatWidget for Embed) */}
+                    <Route element={
+                        <ProtectedRoute allowEmbed={true}>
+                            <Outlet />
+                        </ProtectedRoute>
+                    }>
                         <Route path="/action-liveness" element={<ActionLiveness />} />
-                        <Route path="/rgb-liveness" element={<RgbLiveness />} />
                     </Route>
                     
                     {/* Console/Admin Routes (Already Protected) */}
@@ -184,6 +210,7 @@ const App: React.FC = () => {
                       <ProtectedRoute>
                           <ConsoleLayout>
                               <Outlet />
+                              <ChatWidget />
                           </ConsoleLayout>
                       </ProtectedRoute>
                     }>
@@ -198,8 +225,6 @@ const App: React.FC = () => {
                     {/* 404 Handler instead of Redirect to Home */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>
-                  
-                  <ChatWidget />
                   
                 </HashRouter>
               </ToastProvider>

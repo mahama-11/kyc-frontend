@@ -304,5 +304,50 @@ export const th: Translation = {
       terms: 'ข้อกำหนดการใช้งาน',
       compliance: 'การปฏิบัติตามกฎระเบียบ'
     }
+  },
+  liveness: {
+    title: 'การตรวจจับ Liveness แบบแอ็คชั่น',
+    subtitle: 'ทำตามลำดับท่าทางเพื่อยืนยันความมีชีวิต',
+    instructions: {
+      position_face: 'จัดตำแหน่งใบหน้า',
+      position_face_desc: 'วางใบหน้าให้อยู่กึ่งกลางกรอบกล้อง',
+      good_lighting: 'แสงสว่างเพียงพอ',
+      good_lighting_desc: 'ตรวจสอบให้แน่ใจว่าใบหน้าของคุณได้รับแสงสว่างอย่างดี',
+      follow_actions: 'ทำตามคำสั่ง',
+      follow_actions_desc: 'ทำแต่ละท่าทางตามที่แสดง',
+      stay_in_frame: 'อยู่ในกรอบ',
+      stay_in_frame_desc: 'ให้ใบหน้าของคุณมองเห็นได้ตลอดเวลา'
+    },
+    actions: {
+      nod: 'พยักหน้า',
+      shake: 'ส่ายหน้า',
+      blink: 'กระพริบตา',
+      mouth_open: 'อ้าปาก',
+      look_left: 'หันซ้าย',
+      look_right: 'หันขวา'
+    },
+    status: {
+      starting: 'กำลังเริ่ม...',
+      recording: 'กำลังบันทึก...',
+      uploading: 'กำลังอัปโหลด...',
+      verifying: 'กำลังตรวจสอบ...',
+      success: 'การยืนยันผ่าน',
+      failed: 'การยืนยันล้มเหลว',
+      keep_face: 'ให้ใบหน้าอยู่ในกรอบและทำตามคำแนะนำ',
+      error: 'เกิดข้อผิดพลาด',
+      upload_failed: 'อัปโหลดล้มเหลว',
+      session_failed: 'เริ่มเซสชันล้มเหลว',
+      retry: 'คลิกเพื่อลองใหม่',
+      reason_codes: 'รหัสเหตุผล'
+    },
+    ui: {
+      start: 'เริ่มการยืนยัน',
+      try_again: 'ลองอีกครั้ง',
+      action_sequence: 'ลำดับการกระทำ',
+      camera_error_upload: 'กล้องใช้ไม่ได้? อัปโหลดวิดีโอ',
+      use_camera: 'ใช้การยืนยันด้วยกล้อง',
+      camera_permission_denied: 'การเข้าถึงกล้องถูกปฏิเสธ โปรดเปิดสิทธิ์กล้องในการตั้งค่าเบราว์เซอร์ของคุณ',
+      please_prefix: 'โปรด'
+    }
   }
 };

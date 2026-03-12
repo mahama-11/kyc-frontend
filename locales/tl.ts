@@ -327,5 +327,48 @@ export const tl: Translation = {
       terms: 'Mga Tuntunin ng Serbisyo',
       compliance: 'Pagsunod'
     }
+  },
+  liveness: {
+    title: 'Action Liveness Detection',
+    subtitle: 'Complete the sequence of actions to verify liveness',
+    instructions: {
+      position_face: 'Position your face',
+      position_face_desc: 'Center your face in the camera frame',
+      good_lighting: 'Good lighting',
+      good_lighting_desc: 'Ensure your face is well lit',
+      follow_actions: 'Follow actions',
+      follow_actions_desc: 'Complete each action as shown',
+      stay_in_frame: 'Stay in frame',
+      stay_in_frame_desc: 'Keep your face visible throughout'
+    },
+    actions: {
+      nod: 'Nod',
+      shake: 'Shake Head',
+      blink: 'Blink',
+      mouth_open: 'Open Mouth',
+      look_left: 'Look Left',
+      look_right: 'Look Right'
+    },
+    status: {
+      starting: 'Starting...',
+      recording: 'Recording...',
+      uploading: 'Uploading...',
+      verifying: 'Verifying...',
+      success: 'Verification Passed',
+      failed: 'Verification Failed',
+      keep_face: 'Keep face in frame and follow instructions',
+      error: 'Error Occurred',
+      retry: 'Click to Retry',
+      reason_codes: 'Reason Codes'
+    },
+    ui: {
+      start: 'Start Verification',
+      try_again: 'Try Again',
+      action_sequence: 'Action Sequence',
+      camera_error_upload: 'Camera not working? Upload video',
+      use_camera: 'Use Camera Verification',
+      camera_permission_denied: 'Camera access denied. Please enable camera permission in your browser settings.',
+      please_prefix: 'Please '
+    }
   }
 };

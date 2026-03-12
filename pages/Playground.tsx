@@ -18,6 +18,8 @@ import { PlaygroundInput } from '../components/playground/PlaygroundInput';
 import { PlaygroundResult } from '../components/playground/PlaygroundResult';
 import { PlaygroundSidebar } from '../components/playground/PlaygroundSidebar';
 
+import { ActionLiveness } from './ActionLiveness';
+
 export const Playground: React.FC = () => {
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang];
@@ -135,16 +137,6 @@ export const Playground: React.FC = () => {
 
   const handleFeatureSelect = (feature: string) => {
       if (feature === selectedFeature) return;
-      
-      // Special handling for liveness features with dedicated pages
-      if (feature === 'action_liveness') {
-          navigate('/action-liveness');
-          return;
-      }
-      if (feature === 'rgb_liveness') {
-          navigate('/rgb-liveness');
-          return;
-      }
       
       setIsSwitching(true);
       navigate(`/playground/${feature}`);
@@ -603,7 +595,48 @@ export const Playground: React.FC = () => {
 
           {/* MAIN CONTENT AREA */}
           {currentCountryCapabilities ? (
-              // -- STATE B: Country Selected (Split View) --
+              // -- STATE B: Country Selected --
+              selectedFeature === 'action_liveness' ? (
+                  <div className="lg:col-span-10 h-full min-h-[600px] animate-fade-in">
+                      <Card className="h-full overflow-hidden relative flex flex-col shadow-md">
+                           {/* Visual Header Strip based on Theme */}
+                           <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500`}></div>
+                           
+                           {/* HEADER: Consistent with other modules */}
+                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 flex-shrink-0 pt-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className={`px-2.5 py-0.5 rounded-full text-xs font-medium bg-${themeColor}-100 text-${themeColor}-800 dark:bg-${themeColor}-900 dark:text-${themeColor}-200`}>
+                                        {activeConfig.label}
+                                    </div>
+                                    <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
+                                        <span>{currentCountryCapabilities.country.flag}</span>
+                                        <span>{currentCountryCapabilities.country.name}</span>
+                                    </div>
+                                </div>
+                                {user && currentQuota && (
+                                    <div 
+                                        key={selectedFeature}
+                                        className={`flex items-center gap-2 px-2 py-1 rounded text-xs font-medium border animate-fade-in w-fit ${isQuotaExhausted ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:border-red-900' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}
+                                    >
+                                        {isQuotaExhausted ? <Lock size={12} /> : <Unlock size={12} />}
+                                        <span className="font-mono">
+                                            Limit: {currentQuota.remaining.toLocaleString()} / {currentQuota.limit.toLocaleString()}
+                                        </span>
+                                    </div>
+                                )}
+                           </div>
+                           
+                           <div className="flex-grow relative h-full">
+                                <ActionLiveness 
+                                    inline={true} 
+                                    authToken={customToken} 
+                                    themeColor={currentCountryCapabilities.country.themeColor}
+                                />
+                           </div>
+                      </Card>
+                  </div>
+              ) : (
+              // Standard Split View
               <>
                 <div className="lg:col-span-5 flex flex-col gap-6 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in" style={{ opacity: isSwitching ? 0.6 : 1 }}>
                     <Card className="flex-grow overflow-hidden relative flex flex-col shadow-md">
@@ -764,6 +797,7 @@ export const Playground: React.FC = () => {
                     </div>
                 </div>
               </>
+            )
           ) : (
               // -- STATE A: No Country Selected (Welcome/Prompt) --
               <div className="lg:col-span-10 flex flex-col h-full animate-fade-in">
@@ -779,18 +813,18 @@ export const Playground: React.FC = () => {
                             </div>
                             
                             <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-4">
-                                Select a Region to Start
+                                {t.playground.select_region_prompt}
                             </h2>
                             <p className="text-slate-500 dark:text-slate-400 text-lg mb-8 leading-relaxed">
-                                Verilocale optimizes AI models based on specific regional compliance and document types. 
+                                {t.playground.select_region_desc}
                                 <br/><br/>
-                                Please select your target country from the sidebar to initialize the customized testing environment.
+                                {t.playground.select_region_instruction}
                             </p>
                             
                             <div className="flex gap-3 text-sm text-slate-400">
-                                <div className="flex items-center gap-1"><Check size={14}/> Localized OCR</div>
-                                <div className="flex items-center gap-1"><Check size={14}/> Compliance Rules</div>
-                                <div className="flex items-center gap-1"><Check size={14}/> Facial Models</div>
+                                <div className="flex items-center gap-1"><Check size={14}/> {t.playground.localized_ocr}</div>
+                                <div className="flex items-center gap-1"><Check size={14}/> {t.playground.compliance_rules}</div>
+                                <div className="flex items-center gap-1"><Check size={14}/> {t.playground.facial_models}</div>
                             </div>
                         </div>
                   </Card>

@@ -261,7 +261,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ options, value, onCh
             </button>
             
             {isOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-60 overflow-auto animate-fade-in custom-scrollbar">
+                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-80 overflow-auto animate-fade-in custom-scrollbar">
                     {options.map((option) => (
                         <button
                             key={option.value}

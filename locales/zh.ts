@@ -227,6 +227,7 @@ export const zh: Translation = {
       business_license_ocr: '营业执照识别',
       general_ocr: '通用文字识别',
       id_npwp_ocr: '印尼税卡 (NPWP)',
+      en_passport_ocr: '护照识别',
       th_vat_ocr: '税务文件',
       liveness_silent: '静默活体',
       liveness_video: '视频活体',
@@ -280,7 +281,13 @@ export const zh: Translation = {
     select_key: '选择 API 密钥',
     no_keys: '未找到有效密钥',
     create_key_prompt: '在控制台中创建密钥',
-    ocr_language: '证件语言'
+    select_region_prompt: '请选择区域以开始',
+    select_region_desc: 'Verilocale 根据特定的区域合规性和证件类型优化 AI 模型。',
+    select_region_instruction: '请从侧边栏选择您的目标国家/地区以初始化定制测试环境。',
+    localized_ocr: '本地化 OCR',
+    compliance_rules: '合规规则',
+    facial_models: '人脸模型',
+    select_region_sidebar_placeholder: '请在上方选择一个区域以探索可用功能。'
   },
   chat: {
     welcome: "你好！我是 VeriBot。有什么我可以帮您的吗？关于 Verilocale API 的任何问题都可以问我。",
@@ -304,6 +311,63 @@ export const zh: Translation = {
       privacy: '隐私政策',
       terms: '使用条款',
       compliance: '合规性'
+    }
+  },
+  liveness: {
+    title: '动作活体检测',
+    subtitle: '完成指定动作以验证活体',
+    instructions: {
+      instructions: '使用说明',
+      position_face: '调整面部位置',
+      position_face_desc: '将面部置于相机框中央',
+      good_lighting: '保持光线充足',
+      good_lighting_desc: '确保面部光线均匀',
+      follow_actions: '跟随动作',
+      follow_actions_desc: '按提示完成每个动作',
+      stay_in_frame: '保持在框内',
+      stay_in_frame_desc: '全程保持面部可见'
+    },
+    actions: {
+      nod: '点头',
+      nod_down: '向下点头',
+      nod_up: '向上抬头',
+      shake_head: '摇头',
+      blink: '眨眼',
+      mouth_open: '张嘴',
+      turn_left: '向左转头',
+      turn_right: '向右转头'
+    },
+    status: {
+      starting: '准备中...',
+      recording: '录制中...',
+      uploading: '上传中...',
+      verifying: '验证中...',
+      success: '验证通过',
+      failed: '验证失败',
+      keep_face: '保持面部在框内，请跟随提示',
+      error: '出错了',
+      upload_failed: '上传失败',
+      session_failed: '启动会话失败',
+      retry: '点击重试',
+      reason_codes: '原因代码'
+    },
+    ui: {
+      start: '开始验证',
+      try_again: '再试一次',
+      action_sequence: '动作序列',
+      camera_error_upload: '无法使用摄像头？上传视频',
+      use_camera: '使用摄像头验证',
+      camera_permission_denied: '摄像头访问被拒绝。请在浏览器设置中开启摄像头权限。',
+      please_prefix: '请',
+      face_camera: '请正视摄像头'
+    },
+    mobile_demo: {
+      button: '移动端演示',
+      title: '移动端体验',
+      description: '请使用手机扫描二维码，体验 H5 动作活体流程。',
+      localhost_title: '检测到 Localhost',
+      localhost_desc: '手机无法连接到 "localhost"。请通过电脑的局域网 IP（如 192.168.x.x）访问此页面以生成可用的二维码。',
+      network_hint: '请确保您的手机与电脑处于同一网络环境下。'
     }
   }
 };

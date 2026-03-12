@@ -318,6 +318,7 @@ export interface Translation {
   chat: any;
   footer: any;
   oauth: any;
+  liveness: any;
 }
 
 export interface FacialArea {

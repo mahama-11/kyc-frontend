@@ -45,3 +45,5 @@ artifacts/
 
 # Tooling
 .trae/
+tests
+test-results

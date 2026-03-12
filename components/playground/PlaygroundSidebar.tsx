@@ -69,11 +69,11 @@ export const PlaygroundSidebar: React.FC<PlaygroundSidebarProps> = ({
     } : null;
 
     return (
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-y-auto custom-scrollbar h-fit lg:max-h-[800px] flex flex-col">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 h-full min-h-[600px] flex flex-col">
              {/* Region Context Selector */}
-             <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
+             <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 shrink-0">
                 <label className="block text-xs font-bold uppercase text-slate-400 mb-2 tracking-wider">Target Region</label>
-                <div className="relative">
+                <div className="relative z-50">
                     <CustomSelect 
                         options={COUNTRY_CAPABILITIES.map(c => ({
                             value: c.code,
@@ -95,7 +95,7 @@ export const PlaygroundSidebar: React.FC<PlaygroundSidebarProps> = ({
                 )}
              </div>
 
-             <div className="p-2 flex-1">
+             <div className="p-2 flex-1 overflow-y-auto custom-scrollbar">
                 {currentCapabilities && groupedFeatures ? (
                     <>
                         {renderGroup(t.products.categories.ocr || 'Identity Documents', groupedFeatures.ocr, <ScanLine size={14} />, currentCapabilities.country.themeColor)}
@@ -113,7 +113,7 @@ export const PlaygroundSidebar: React.FC<PlaygroundSidebarProps> = ({
                     <div className="flex flex-col items-center justify-center p-8 text-slate-400 h-full">
                         <Globe size={32} className="mb-3 opacity-20" />
                         <p className="text-xs text-center font-medium opacity-70">
-                            Please select a region above to explore available capabilities.
+                            {t.playground.select_region_sidebar_placeholder}
                         </p>
                     </div>
                 )}

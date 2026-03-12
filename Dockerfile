@@ -15,7 +15,8 @@ RUN npm run build
 # Stage 2: 运行（Nginx 提供静态文件）
 FROM nginx:alpine AS runner
 
-
+# 添加换源指令 (例如使用阿里云源)
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
 RUN apk add --no-cache bash
 
 WORKDIR /usr/share/nginx/html

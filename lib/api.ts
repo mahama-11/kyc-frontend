@@ -98,6 +98,7 @@ export class ApiClient {
 
   private async request<T>(endpoint: string, options: RequestInit): Promise<APIResponse<T>> {
     const url = `${this.config.baseUrl}${endpoint}`;
+    console.log(`[ApiClient] Requesting: ${options.method || 'GET'} ${url}`, options);
     
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -129,7 +130,15 @@ export class ApiClient {
          if (this.onUnauthorized) {
              this.onUnauthorized();
          }
-         return { success: false, error: 'Unauthorized access', status: 401 };
+         return { success: false, error: 'Session expired or invalid token', status: 401 };
+      }
+      
+      if (response.status === 403) {
+         return { success: false, error: 'Permission denied (403)', status: 403 };
+      }
+      
+      if (response.status >= 500) {
+         return { success: false, error: 'Server error (500)', status: response.status };
       }
 
       const responseData = await response.json().catch(() => null);

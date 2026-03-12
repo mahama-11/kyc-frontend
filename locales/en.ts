@@ -227,6 +227,7 @@ export const en: Translation = {
       business_license_ocr: 'Business License OCR',
       general_ocr: 'General Text Recognition',
       id_npwp_ocr: 'Tax ID (NPWP) OCR',
+      en_passport_ocr: 'Passport OCR',
       th_vat_ocr: 'Tax documents OCR',
       liveness_silent: 'Silent Liveness',
       liveness_video: 'Video Liveness',
@@ -304,7 +305,13 @@ export const en: Translation = {
     select_key: 'Select API Key',
     no_keys: 'No active keys found',
     create_key_prompt: 'Create a key in Console',
-    ocr_language: 'Document Language'
+    select_region_prompt: 'Select a Region to Start',
+    select_region_desc: 'Verilocale optimizes AI models based on specific regional compliance and document types.',
+    select_region_instruction: 'Please select your target country from the sidebar to initialize the customized testing environment.',
+    localized_ocr: 'Localized OCR',
+    compliance_rules: 'Compliance Rules',
+    facial_models: 'Facial Models',
+    select_region_sidebar_placeholder: 'Please select a region above to explore available capabilities.'
   },
   chat: {
     welcome: "Hello! I am VeriBot. How can I assist you with Verilocale APIs today?",
@@ -328,6 +335,63 @@ export const en: Translation = {
       privacy: 'Privacy Policy',
       terms: 'Terms of Service',
       compliance: 'Compliance'
+    }
+  },
+  liveness: {
+    title: 'Action Liveness Detection',
+    subtitle: 'Complete the sequence of actions to verify liveness',
+    instructions: {
+      instructions: 'Instructions',
+      position_face: 'Position your face',
+      position_face_desc: 'Center your face in the camera frame',
+      good_lighting: 'Good lighting',
+      good_lighting_desc: 'Ensure your face is well lit',
+      follow_actions: 'Follow actions',
+      follow_actions_desc: 'Complete each action as shown',
+      stay_in_frame: 'Stay in frame',
+      stay_in_frame_desc: 'Keep your face visible throughout'
+    },
+    actions: {
+      nod: 'Nod',
+      nod_down: 'Nod Down',
+      nod_up: 'Nod Up',
+      shake_head: 'Shake Head',
+      blink: 'Blink',
+      mouth_open: 'Open Mouth',
+      turn_left: 'Turn Left',
+      turn_right: 'Turn Right'
+    },
+    status: {
+      starting: 'Starting...',
+      recording: 'Recording...',
+      uploading: 'Uploading...',
+      verifying: 'Verifying...',
+      success: 'Verification Passed',
+      failed: 'Verification Failed',
+      keep_face: 'Keep face in frame and follow instructions',
+      error: 'Error Occurred',
+      upload_failed: 'Upload failed',
+      session_failed: 'Failed to start session',
+      retry: 'Click to Retry',
+      reason_codes: 'Reason Codes'
+    },
+    ui: {
+      start: 'Start Verification',
+      try_again: 'Try Again',
+      action_sequence: 'Action Sequence',
+      camera_error_upload: 'Camera not working? Upload video',
+      use_camera: 'Use Camera Verification',
+      camera_permission_denied: 'Camera access denied. Please enable camera permission in your browser settings.',
+      please_prefix: 'Please ',
+      face_camera: 'Please face the camera'
+    },
+    mobile_demo: {
+      button: 'Mobile Demo',
+      title: 'Mobile Experience',
+      description: 'Scan the QR code with your phone to test the H5 action liveness flow.',
+      localhost_title: 'Localhost Detected',
+      localhost_desc: 'Your phone cannot connect to "localhost". Please access this page via your computer\'s LAN IP (e.g., 192.168.x.x) to generate a working QR code.',
+      network_hint: 'Ensure your phone is on the same network as your computer.'
     }
   }
 };

@@ -118,9 +118,9 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         themeColor: 'indigo', // Purple/Indigo for Thai (Royal/Official feel)
         accentColor: '#6366f1',
         features: [
-            'id_card_ocr', 'driver_license_ocr', 'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'th_vat_ocr', 'general_ocr',
+            'id_card_ocr', 'driver_license_ocr', 'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'th_vat_ocr','en_passport_ocr', 'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     },
     {
@@ -132,7 +132,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         features: [
             'id_card_ocr', 'driver_license_ocr', 'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     },
     {
@@ -145,7 +145,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr','id_npwp_ocr',  'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     },
     {
@@ -158,7 +158,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     },
     {
@@ -171,7 +171,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     },
     {
@@ -182,9 +182,9 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         accentColor: '#64748b',
         features: [
             'id_card_ocr', 'driver_license_ocr', 
-            'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr',
+            'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr','en_passport_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness', 'rgb_liveness'
+            'action_liveness'
         ]
     }
 ];
@@ -209,6 +209,7 @@ export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
     general_ocr: { mode: 'single-image', endpoint: '/kyc/ocr', label: 'General OCR', category: 'ocr' },
     id_npwp_ocr: { mode: 'single-image', endpoint: '/kyc/ocr', label: 'NPWP OCR', category: 'ocr' },
     th_vat_ocr: { mode: 'single-image', endpoint: '/kyc/ocr', label: 'Tax documents OCR', category: 'ocr' },
+    en_passport_ocr: { mode: 'single-image', endpoint: '/kyc/ocr', label: 'Passport OCR', category: 'ocr' },
     
     // Face Features
     face_detection: { mode: 'single-image', endpoint: '/kyc/face/detect', label: 'Face Detection', category: 'face' },
@@ -219,7 +220,6 @@ export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
     liveness_silent: { mode: 'single-image', endpoint: '/kyc/liveness/silent', label: 'Silent Liveness', category: 'liveness' },
     liveness_video: { mode: 'video', endpoint: '/kyc/liveness/video', label: 'Video Liveness', category: 'liveness' },
     action_liveness: { mode: 'video', endpoint: '/kyc/liveness/action/session', label: 'Action Liveness', category: 'liveness' },
-    rgb_liveness: { mode: 'video', endpoint: '/kyc/liveness/rgb/session', label: 'RGB Liveness', category: 'liveness' },
 
 };
 
@@ -232,6 +232,7 @@ export const OCR_TYPE_MAPPING: Record<string, string> = {
   general_ocr: 'general',
   id_npwp_ocr: 'NPWP',
   th_vat_ocr: 'vat_certificate',
+  en_passport_ocr: 'passport',
 };
 
 export const TRANSLATIONS: Record<Language, Translation> = {

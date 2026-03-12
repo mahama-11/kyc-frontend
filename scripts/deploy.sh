@@ -15,7 +15,7 @@ send_files() {
   OUT_FILE="$1"
   OUT_BASE="$(basename "$OUT_FILE")"
   scp -i "$SSH_KEY" "$OUT_FILE" "$REMOTE:$REMOTE_BASE/"
-  scp -i "$SSH_KEY" -r cert "$REMOTE:$REMOTE_DIR/"
+  # scp -i "$SSH_KEY" -r cert "$REMOTE:$REMOTE_DIR/"
   scp -i "$SSH_KEY" -r nginx.conf "$REMOTE:$REMOTE_DIR/"
   scp -i "$SSH_KEY" -r docker-compose.yml "$REMOTE:$REMOTE_DIR/"
 }
@@ -62,8 +62,16 @@ dev)
   OUT="$LOCAL_DEV_DIR/${IMAGE_NAME##*/}_dev_$TS.tar.gz"
   OUT_BASE="$(basename "$OUT")"
   REMOTE_OUT="$REMOTE_BASE/$OUT_BASE"
-  cp ~/Documents/project/go/d/docs/public/swagger.json ~/Downloads/verilocale---ai-e-kyc-platform-1/res/docs
-  docker buildx build --platform linux/amd64 -t "$IMG" .
+  # Optional: Copy swagger if exists locally
+  [ -f ../v-backend/docs/public/swagger.json ] && cp ../v-backend/docs/public/swagger.json ./res/docs/swagger.json
+  
+  # Fast Local Build (Dev)
+  echo "Building Frontend Locally..."
+  npm install
+  npm run build
+
+  # Build Docker Image (Use pre-built dist)
+  docker buildx build --platform linux/amd64 -f Dockerfile.dev -t "$IMG" .
   docker save "$IMG" | gzip >"$OUT"
   send_files "$OUT"
   remote "docker load -i $REMOTE_OUT"
@@ -85,27 +93,32 @@ prod)
   docker save "$IMG" | gzip >"$OUT"
   send_files "$OUT"
   remote "mkdir -p $REMOTE_BASE/backups"
-  remote "cur=\$(docker inspect -f '{{.Config.Image}}' verilocale-web 2>/dev/null || echo '$IMAGE_NAME:1.0.0'); tag=\$(echo \"\$cur\" | awk -F: '{print \$2}'); docker save '$IMAGE_NAME:'\$tag | gzip > $REMOTE_BASE/backups/${IMAGE_NAME##*/}_\$tag.tar.gz; echo \$tag > $REMOTE_DIR/.prod_prev || true"
-  remote "docker load -i $REMOTE_OUT"
+  # Backup current running image
+    remote "cur=\$(docker inspect -f '{{.Config.Image}}' verilocale-web 2>/dev/null || echo ''); if [ -n \"\$cur\" ]; then tag=\$(echo \"\$cur\" | awk -F: '{print \$2}'); [ -n \"\$tag\" ] && docker save \"\$cur\" | gzip > $REMOTE_BASE/backups/${IMAGE_NAME##*/}_\$tag.tar.gz && echo \"\$tag\" > $REMOTE_DIR/.prod_prev; fi || true"
+    
+    remote "docker load -i $REMOTE_OUT"
   remote "mkdir -p $REMOTE_BASE/backups/prod; mv -f $REMOTE_OUT $REMOTE_BASE/backups/prod/"
   prune_remote_tars "$REMOTE_BASE/backups/prod" 3
   prune_local_tars "$LOCAL_PROD_DIR" 3
-  remote "cd $REMOTE_DIR; PROD_TAG=$PROD_TAG_IN docker compose up -d pord-web"
+  remote "cd $REMOTE_DIR; PROD_TAG=$PROD_TAG_IN docker compose up -d prod-web"
   health_wait "verilocale-web" 60
   prune_remote_prod_images 3
   ;;
-push)
+promote)
   SRC_TAG="${SRC_TAG:-dev}"
   NEW_TAG="${PROD_TAG:-prod-$TS}"
   remote "img_id=\$(docker images -q '$IMAGE_NAME:$SRC_TAG'); [ -z \"\$img_id\" ] && echo MISSING_DEV_IMAGE && exit 1 || docker tag '$IMAGE_NAME:$SRC_TAG' '$IMAGE_NAME:$NEW_TAG'"
   remote "mkdir -p $REMOTE_BASE/backups"
-  remote "cur=\$(docker inspect -f '{{.Config.Image}}' verilocale-web 2>/dev/null || echo '$IMAGE_NAME:1.0.0'); tag=\$(echo \"\$cur\" | awk -F: '{print \$2}'); docker save '$IMAGE_NAME:'\$tag | gzip > $REMOTE_BASE/backups/${IMAGE_NAME##*/}_\$tag.tar.gz; echo \$tag > $REMOTE_DIR/.prod_prev || true"
-  remote "cd $REMOTE_DIR; PROD_TAG=$NEW_TAG docker compose up -d pord-web"
+  
+  # Backup current running image
+  remote "cur=\$(docker inspect -f '{{.Config.Image}}' verilocale-web 2>/dev/null || echo ''); if [ -n \"\$cur\" ]; then tag=\$(echo \"\$cur\" | awk -F: '{print \$2}'); [ -n \"\$tag\" ] && docker save \"\$cur\" | gzip > $REMOTE_BASE/backups/${IMAGE_NAME##*/}_\$tag.tar.gz && echo \"\$tag\" > $REMOTE_DIR/.prod_prev; fi || true"
+  
+  remote "cd $REMOTE_DIR; PROD_TAG=$NEW_TAG docker compose up -d prod-web"
   health_wait "verilocale-web" 60
   prune_remote_prod_images 3
   ;;
 rollback)
-  remote "cd $REMOTE_DIR; prev=\$(cat .prod_prev 2>/dev/null || echo 1.0.0); PROD_TAG=\$prev docker compose up -d pord-web"
+  remote "cd $REMOTE_DIR; prev=\$(cat .prod_prev 2>/dev/null || echo 1.0.0); PROD_TAG=\$prev docker compose up -d prod-web"
   health_wait "verilocale-web" 60
   ;;
 *)
