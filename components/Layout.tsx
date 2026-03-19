@@ -62,9 +62,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   };
 
   // Filter languages: Only Platform Admin can see 'zh'
-  const visibleLanguages = user?.isPlatformAdmin 
+  // 暂时移除 'vi' (越南语) 入口，因为后端暂不支持相关处理
+  const visibleLanguages = (user?.isPlatformAdmin 
       ? SUPPORTED_LANGUAGES 
-      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh');
+      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh')).filter(l => l !== 'vi');
       
   const currentLogo = theme === 'dark' ? logoDark : logoLight;
 
@@ -336,7 +337,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </div>
           <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-xs text-slate-400">© 2025 Verilocale. {t.footer.rights}</p>
+            <p className="text-xs text-slate-400">© {new Date().getFullYear()} Verilocale. {t.footer.rights}</p>
             <p className="text-xs text-slate-400">
               {t.footer.partner} <span className="text-slate-500 dark:text-slate-300 font-medium">Verilocale</span>
             </p>

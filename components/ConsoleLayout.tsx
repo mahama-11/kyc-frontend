@@ -58,9 +58,9 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   const isAdminView = location.pathname.startsWith('/admin');
   const hasPlatformAdmin = user?.isPlatformAdmin;
 
-  const visibleLanguages = user?.isPlatformAdmin 
+  const visibleLanguages = (user?.isPlatformAdmin 
       ? SUPPORTED_LANGUAGES 
-      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh');
+      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh')).filter(l => l !== 'vi');
 
   // 核心修复：确保 userOrgs 总是最新的
   const userOrgs = user?.organizations || [];

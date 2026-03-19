@@ -15,7 +15,7 @@ Verilocale provides a unified AI Identity Verification platform tailored for Sou
 
 ## Key Features
 
-*   **Deep Localization**: Specialized models for Thai, Vietnamese, Indonesian, and Malay scripts and document layouts.
+*   **Deep Localization**: Specialized models for Southeast Asian scripts and document layouts.
 *   **Passive Liveness**: Single-frame anti-spoofing certified for ISO 30107-3.
 *   **High Performance**: Average latency < 500ms for OCR, < 200ms for Face Match.
 *   **Data Sovereignty**: Options for regional routing to comply with PDPA/GDPR.
@@ -156,9 +156,12 @@ export const DOCS_DATA: Record<Language, DocSection[]> = {
     en: fullDocs,
     th: fullDocs, // In a real app, you'd translate the static guides above
     zh: fullDocs,
-    vi: fullDocs,
     id: fullDocs,
     ms: fullDocs,
     tl: fullDocs,
-    my: fullDocs
+    my: fullDocs,
+    km: fullDocs,
+    lo: fullDocs,
+    ta: fullDocs,
+    vi: fullDocs
 };

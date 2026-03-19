@@ -230,9 +230,10 @@ export const my: Translation = {
       liveness_video: 'Video Liveness',
       action_liveness: 'Action Liveness',
       rgb_liveness: 'RGB Liveness',
-      face_detection: 'Face Detection',
-      face_compare: 'Face Comparison (1:1)',
-      face_search: 'Face Search (1:N)',
+      face_detection: 'မျက်နှာထောက်လှမ်းခြင်း',
+      face_compare: 'မျက်နှာတိုက်ဆိုင်စစ်ဆေးခြင်း (1:1)',
+      face_id_match: 'မျက်နှာနှင့် ID တိုက်ဆိုင်စစ်ဆေးခြင်း',
+      face_search: 'မျက်နှာရှာဖွေခြင်း (1:N)',
     },
     buttons: {
       api_docs: 'API Documentation',

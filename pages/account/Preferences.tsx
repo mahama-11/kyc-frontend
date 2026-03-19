@@ -57,7 +57,7 @@ export const AccountPreferences: React.FC = () => {
                             onChange={(e) => setLang(e.target.value as any)}
                             className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block p-2.5 outline-none"
                         >
-                            {SUPPORTED_LANGUAGES.map(l => (
+                            {SUPPORTED_LANGUAGES.filter(l => l !== 'vi').map(l => (
                                 <option key={l} value={l}>
                                     {LANGUAGE_LABELS[l]}
                                 </option>

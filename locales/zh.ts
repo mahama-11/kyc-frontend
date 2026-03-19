@@ -235,6 +235,7 @@ export const zh: Translation = {
       rgb_liveness: 'RGB 活体',
       face_detection: '人脸检测',
       face_compare: '人脸比对 (1:1)',
+      face_id_match: '人证比对',
       face_search: '人脸搜索 (1:N)',
     },
     buttons: {
@@ -364,7 +365,7 @@ export const zh: Translation = {
     mobile_demo: {
       button: '移动端演示',
       title: '移动端体验',
-      description: '请使用手机扫描二维码，体验 H5 动作活体流程。',
+      description: '请使用手机扫描二维码，在移动端直接体验 {feature} 流程。',
       localhost_title: '检测到 Localhost',
       localhost_desc: '手机无法连接到 "localhost"。请通过电脑的局域网 IP（如 192.168.x.x）访问此页面以生成可用的二维码。',
       network_hint: '请确保您的手机与电脑处于同一网络环境下。'

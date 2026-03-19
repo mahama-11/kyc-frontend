@@ -9,18 +9,37 @@ interface MobileDemoModalProps {
   isOpen: boolean;
   onClose: () => void;
   token?: string;
+  featureId?: string; // Optional feature ID to point to (defaults to action-liveness)
+  countryCode?: string;
 }
 
-export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClose, token }) => {
+export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClose, token, featureId = 'action_liveness', countryCode = 'global' }) => {
   const { t } = useTheme();
   const [demoUrl, setDemoUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  
+  // Animation states
+  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRender(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setVisible(true);
+        });
+      });
+    } else {
+      setVisible(false);
+      const timer = setTimeout(() => setShouldRender(false), 200); // match transition duration
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
       // Construct the demo URL
-      // Use window.location.hostname to get the LAN IP if accessing from network
-      // or try to detect if we are on localhost and warn user
       const hostname = window.location.hostname;
       const port = window.location.port;
       const protocol = window.location.protocol;
@@ -28,8 +47,12 @@ export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClos
       const baseUrl = `${protocol}//${hostname}${port ? `:${port}` : ''}`;
       
       // Construct URL with embed params
-      // Use hash router format: /#/action-liveness
-      let url = `${baseUrl}/#/action-liveness?embed=true`;
+      let url = '';
+      if (featureId === 'action_liveness') {
+        url = `${baseUrl}/#/action-liveness?embed=true`;
+      } else {
+        url = `${baseUrl}/#/playground/${featureId}?embed=true&country=${countryCode}`;
+      }
       
       if (token) {
         url += `&embed_token=${encodeURIComponent(token)}`;
@@ -37,7 +60,7 @@ export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClos
       
       setDemoUrl(url);
     }
-  }, [isOpen, token]);
+  }, [isOpen, token, featureId, countryCode]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(demoUrl);
@@ -45,11 +68,25 @@ export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClos
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
+
+  // Resolve feature name safely
+  let featureName = featureId;
+  try {
+    // If t.products.items is defined and has the key
+    if (t.products?.items?.[featureId]) {
+      featureName = t.products.items[featureId];
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  // Handle fallback replacement for non-English/Chinese if needed
+  const descText = t.liveness.mobile_demo.description.replace('{feature}', featureName).replace('H5 action liveness', featureName).replace('H5 动作活体', featureName);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden relative animate-in zoom-in-95 duration-200">
+    <div className={`fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden relative transition-all duration-200 transform ${visible ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
         {/* Close Button */}
         <button 
           onClick={onClose}
@@ -67,7 +104,7 @@ export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClos
             {t.liveness.mobile_demo.title}
           </h2>
           <p className="text-slate-500 dark:text-slate-400 mb-8">
-            {t.liveness.mobile_demo.description}
+            {descText}
           </p>
 
           <div className="bg-white p-4 rounded-xl border-2 border-slate-100 dark:border-slate-800 inline-block mb-8 shadow-sm">

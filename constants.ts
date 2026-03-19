@@ -8,8 +8,12 @@ import { id } from './locales/id';
 import { ms } from './locales/ms';
 import { tl } from './locales/tl';
 import { my } from './locales/my';
+// 暂时使用英文作为其他语言的后备翻译
+const km = en; 
+const lo = en;
+const ta = en;
 
-export const SUPPORTED_LANGUAGES: Language[] = ['en', 'zh', 'th', 'vi', 'id', 'ms', 'tl', 'my'];
+export const SUPPORTED_LANGUAGES: Language[] = ['en', 'zh', 'th', 'vi', 'id', 'ms', 'tl', 'my', 'km', 'lo', 'ta'];
 
 export const LANGUAGE_LABELS: Record<Language, string> = {
   en: 'English',
@@ -19,7 +23,10 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
   id: 'Bahasa Indonesia',
   ms: 'Bahasa Melayu',
   tl: 'Tagalog',
-  my: 'မြန်မာ'
+  my: 'မြန်မာ',
+  km: 'ខ្មែរ',
+  lo: 'ລາວ',
+  ta: 'தமிழ்'
 };
 
 export interface OCRLanguageOption {
@@ -30,10 +37,13 @@ export interface OCRLanguageOption {
 
 export const OCR_LANGUAGES: OCRLanguageOption[] = [
     { code: 'th', label: 'Thai', flag: '🇹🇭' },
-    { code: 'vi', label: 'Vietnamese', flag: '🇻🇳' },
+    // { code: 'vi', label: 'Vietnamese', flag: '🇻🇳' }, // 暂时隐藏越南语入口
     { code: 'id', label: 'Indonesian', flag: '🇮🇩' },
     { code: 'ms', label: 'Malay', flag: '🇲🇾' },
     { code: 'tl', label: 'Tagalog', flag: '🇵🇭' },
+    { code: 'km', label: 'Khmer', flag: '🇰🇭' },
+    { code: 'lo', label: 'Lao', flag: '🇱🇦' },
+    { code: 'ta', label: 'Tamil', flag: '🇸🇬' }, // 新加坡主要语言之一
     { code: 'en', label: 'English', flag: '🇬🇧' },
     { code: 'zh', label: 'Chinese', flag: '🇨🇳' },
 ];
@@ -90,6 +100,7 @@ export const PRODUCT_STRUCTURE = [
     items: [
       'face_detection',
       'face_compare',
+      'face_id_match',
       'face_search',
     ]
   },
@@ -119,19 +130,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         accentColor: '#6366f1',
         features: [
             'id_card_ocr', 'driver_license_ocr', 'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'th_vat_ocr','en_passport_ocr', 'general_ocr',
-            'face_detection', 'face_compare', 'face_search', 'liveness_silent',
-            'action_liveness'
-        ]
-    },
-    {
-        code: 'vi',
-        name: 'Vietnam',
-        flag: '🇻🇳',
-        themeColor: 'red', // Red for Vietnam
-        accentColor: '#ef4444',
-        features: [
-            'id_card_ocr', 'driver_license_ocr', 'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'general_ocr',
-            'face_detection', 'face_compare', 'face_search', 'liveness_silent',
+            'face_detection', 'face_compare', 'face_id_match', 'face_search', 'liveness_silent',
             'action_liveness'
         ]
     },
@@ -144,7 +143,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         features: [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr','id_npwp_ocr',  'general_ocr',
-            'face_detection', 'face_compare', 'face_search', 'liveness_silent',
+            'face_detection', 'face_compare', 'face_id_match', 'face_search', 'liveness_silent',
             'action_liveness'
         ]
     },
@@ -157,7 +156,7 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
         features: [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr',
-            'face_detection', 'face_compare', 'face_search', 'liveness_silent',
+            'face_detection', 'face_compare', 'face_id_match', 'face_search', 'liveness_silent',
             'action_liveness'
         ]
     },
@@ -171,6 +170,19 @@ export const COUNTRY_CAPABILITIES: EnhancedCountryConfig[] = [
             'id_card_ocr', 'driver_license_ocr', 
             'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr',  'general_ocr',
             'face_detection', 'face_compare', 'face_search', 'liveness_silent',
+            'action_liveness'
+        ]
+    },
+    {
+        code: 'sg',
+        name: 'Singapore',
+        flag: '🇸🇬',
+        themeColor: 'rose', // Red/Rose for Singapore
+        accentColor: '#e11d48',
+        features: [
+            'id_card_ocr', 'driver_license_ocr', 
+            'vehicle_license_ocr', 'bank_card_ocr', 'business_license_ocr', 'en_passport_ocr', 'general_ocr',
+            'face_detection', 'face_compare', 'face_id_match', 'face_search', 'liveness_silent',
             'action_liveness'
         ]
     },
@@ -213,7 +225,8 @@ export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
     
     // Face Features
     face_detection: { mode: 'single-image', endpoint: '/kyc/face/detect', label: 'Face Detection', category: 'face' },
-    face_compare: { mode: 'dual-image', endpoint: '/kyc/face/compare', label: 'Face Comparison (1:1)', category: 'face' },
+    face_compare: { mode: 'dual-image', endpoint: '/kyc/face/compare', label: 'Face Compare', category: 'face' },
+    face_id_match: { mode: 'dual-image', endpoint: '/kyc/face/id-match', label: 'Face vs ID Card', category: 'face' },
     face_search: { mode: 'single-image', endpoint: '/kyc/face/search', label: 'Face Search (1:N)', category: 'face' },
     
     // Liveness Features
@@ -243,7 +256,10 @@ export const TRANSLATIONS: Record<Language, Translation> = {
   id,
   ms,
   tl,
-  my
+  my,
+  km,
+  lo,
+  ta
 };
 
 export interface FeatureToggle {

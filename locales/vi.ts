@@ -232,6 +232,7 @@ export const vi: Translation = {
       rgb_liveness: 'RGB Liveness',
       face_detection: 'Phát hiện khuôn mặt',
       face_compare: 'So sánh khuôn mặt (1:1)',
+      face_id_match: 'So khớp khuôn mặt với ID',
       face_search: 'Tìm kiếm khuôn mặt (1:N)',
     },
     buttons: {

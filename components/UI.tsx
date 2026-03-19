@@ -78,6 +78,23 @@ interface ModalProps {
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer, maxWidth = 'max-w-lg', type = 'default', zIndex = 'z-[60]' }) => {
     const overlayRef = useRef<HTMLDivElement>(null);
+    const [shouldRender, setShouldRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setShouldRender(true);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    setVisible(true);
+                });
+            });
+        } else {
+            setVisible(false);
+            const timer = setTimeout(() => setShouldRender(false), 200); // Match transition duration
+            return () => clearTimeout(timer);
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
@@ -93,7 +110,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
         };
     }, [isOpen, onClose]);
 
-    if (!isOpen) return null;
+    if (!shouldRender) return null;
 
     const handleOverlayClick = (e: React.MouseEvent) => {
         if (e.target === overlayRef.current) onClose();
@@ -107,11 +124,11 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
 
     return (
         <div 
-            className={`fixed inset-0 ${zIndex} flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in`}
+            className={`fixed inset-0 ${zIndex} z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
             ref={overlayRef}
             onClick={handleOverlayClick}
         >
-            <div className={`bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full ${maxWidth} border border-slate-200 dark:border-slate-700 flex flex-col max-h-[90vh] animate-slide-up`}>
+            <div className={`bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full ${maxWidth} border border-slate-200 dark:border-slate-700 flex flex-col max-h-[90vh] transition-all duration-200 transform ${visible ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
                 <div className="flex justify-between items-start p-6 border-b border-slate-100 dark:border-slate-700">
                     <div className="flex items-center">
                         {headerIcons[type]}

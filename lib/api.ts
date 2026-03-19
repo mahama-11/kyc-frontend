@@ -153,6 +153,22 @@ export class ApiClient {
 
       // HTTP Error (4xx, 5xx)
       if (!response.ok) {
+        // Special Handling for Quota Exhausted (429)
+        // If Go Backend returns standard ErrorResponse in 429, we parse it.
+        // If Go Backend returns simple JSON {"error": "QUOTA_EXHAUSTED"}, we catch it here.
+        if (response.status === 429) {
+             const customError = goRes?.error || (responseData as any)?.error;
+             if (customError === 'QUOTA_EXHAUSTED') {
+                 return {
+                     success: false,
+                     error: 'QUOTA_EXHAUSTED', // Standardized Error Code for Frontend UI
+                     message: 'Quota Limit Reached. Please upgrade your plan.',
+                     status: 429,
+                     meta
+                 };
+             }
+        }
+
         // Prioritize Go error struct, fallback to message, then status text
         const errorMessage = goRes?.error || goRes?.message || response.statusText || `HTTP Error: ${response.status}`;
         return {

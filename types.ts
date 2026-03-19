@@ -1,8 +1,8 @@
 
 // ... 保持原有导入 ...
 
-export type Language = 'en' | 'th' | 'zh' | 'vi' | 'id' | 'ms' | 'tl' | 'my';
-export type OCRLanguageCode = 'th' | 'vi' | 'id' | 'ms' | 'tl' | 'en' | 'zh';
+export type Language = 'en' | 'th' | 'zh' | 'id' | 'ms' | 'tl' | 'my' | 'km' | 'lo' | 'ta' | 'vi';
+export type OCRLanguageCode = 'th' | 'id' | 'ms' | 'tl' | 'en' | 'zh' | 'km' | 'lo' | 'ta' | 'vi';
 
 export type ApiScope = 
   | 'ocr:read'
@@ -207,17 +207,18 @@ export interface Organization {
 
 export interface RequestLog {
     id: string;
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-    path: string;
+    method: string; // 兼容旧版，新版可能为 N/A
+    path: string; // 对应后端的 endpoint
     statusCode: number;
-    latency: number;
-    timestamp: string;
-    clientIp: string;
+    latency: number; // 兼容旧版，新版可能为 0
+    timestamp: string; // unix timestamp
+    createdAt: string; // formatted string
+    clientIp: string; // 兼容旧版，新版可能为 N/A
     keyId?: string; 
     keyName?: string;
-    keyOwner?: string;
-    requestBody?: string; 
-    responseBody?: string; 
+    keyOwner?: string; // 新版对应 user_id
+    requestBody?: string; // 新版不再返回详细 body，固定为 "{}"
+    responseBody?: string; // 新版不再返回详细 body，固定为 "{}"
 }
 
 export interface UserOrg {
@@ -423,8 +424,10 @@ export interface DocSection {
   };
 }
 
+export type CountryCode = 'th' | 'id' | 'my' | 'ph' | 'sg' | 'global' | 'vi';
+
 export interface CountryConfig {
-    code: string;
+    code: CountryCode;
     name: string;
     flag: string;
     features: string[]; 

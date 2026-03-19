@@ -231,8 +231,9 @@ export const th: Translation = {
       liveness_video: 'Liveness แบบวิดีโอ',
       action_liveness: 'Action Liveness',
       rgb_liveness: 'RGB Liveness',
-      face_detection: 'ตรวจจับใบหน้า',
+      face_detection: 'การตรวจจับใบหน้า',
       face_compare: 'เปรียบเทียบใบหน้า (1:1)',
+      face_id_match: 'การจับคู่ใบหน้ากับบัตร',
       face_search: 'ค้นหาใบหน้า (1:N)',
     },
     buttons: {

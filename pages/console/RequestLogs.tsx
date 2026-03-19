@@ -130,7 +130,7 @@ export const RequestLogs: React.FC = () => {
                             ) : logs.map(log => (
                                 <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                     <td className="px-6 py-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                                        {log.method}
+                                        {log.method === 'N/A' ? '-' : log.method}
                                     </td>
                                     <td className="px-6 py-4 font-mono text-slate-600 dark:text-slate-400 text-xs">
                                         {log.path}
@@ -155,10 +155,10 @@ export const RequestLogs: React.FC = () => {
                                         <Badge color={getStatusColor(log.statusCode)}>{log.statusCode}</Badge>
                                     </td>
                                     <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
-                                        {log.latency}ms
+                                        {log.latency === 0 ? '<1ms' : `${log.latency}ms`}
                                     </td>
                                     <td className="px-6 py-4 text-right text-slate-500 text-xs font-mono">
-                                        {new Date(log.timestamp).toLocaleString()}
+                                        {log.createdAt || new Date(Number(log.timestamp) * 1000).toLocaleString()}
                                     </td>
                                 </tr>
                             ))}

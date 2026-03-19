@@ -168,7 +168,7 @@ const API_DOCS_EN: DocSection[] = [
                     description: 'Document type.',
                     enum: ['id_card', 'driver_license', 'bank_card', 'vehicle_license', 'business_license', 'general']
                 },
-                { name: 'language', type: 'string', required: false, description: 'Target language hint (e.g., "th", "en", "cn", "auto"). Default: "auto".' }
+                { name: 'language', type: 'string', required: false, description: 'Target language hint (e.g., "th", "en", "zh", "id", "ms", "tl", "km", "lo", "ta"). Default: "auto".' }
             ],
             responses: [
                 { 

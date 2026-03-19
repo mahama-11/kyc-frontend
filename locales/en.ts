@@ -235,6 +235,7 @@ export const en: Translation = {
       rgb_liveness: 'RGB Liveness',
       face_detection: 'Face Detection',
       face_compare: 'Face Comparison (1:1)',
+      face_id_match: 'Face vs ID Card',
       face_search: 'Face Search (1:N)',
     },
     buttons: {
@@ -388,7 +389,7 @@ export const en: Translation = {
     mobile_demo: {
       button: 'Mobile Demo',
       title: 'Mobile Experience',
-      description: 'Scan the QR code with your phone to test the H5 action liveness flow.',
+      description: 'Scan the QR code with your phone to test the {feature} flow directly on your mobile device.',
       localhost_title: 'Localhost Detected',
       localhost_desc: 'Your phone cannot connect to "localhost". Please access this page via your computer\'s LAN IP (e.g., 192.168.x.x) to generate a working QR code.',
       network_hint: 'Ensure your phone is on the same network as your computer.'

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, Key, ExternalLink, Unlock, Loader2, Zap, Lock, ListFilter, Code, Check, Copy, Eye, AlertCircle, Globe, ChevronDown, ArrowLeft } from 'lucide-react';
+import { useLocation, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { BookOpen, Key, ExternalLink, Unlock, Loader2, Zap, Lock, ListFilter, Code, Check, Copy, Eye, AlertCircle, Globe, ChevronDown, ArrowLeft, Smartphone } from 'lucide-react';
 import { Button, Card, Badge, ConfirmDialog, Modal, CustomSelect } from '../components/UI';
 import { useTheme } from '../App';
 import { TRANSLATIONS, OCR_TYPE_MAPPING, MOCK_OCR_RESULT, FEATURE_CONFIG, FeatureConfig, COUNTRY_CAPABILITIES, EnhancedCountryConfig } from '../constants';
@@ -17,6 +17,7 @@ import { OrgQuota, ApiKey, AnalysisResult } from '../types';
 import { PlaygroundInput } from '../components/playground/PlaygroundInput';
 import { PlaygroundResult } from '../components/playground/PlaygroundResult';
 import { PlaygroundSidebar } from '../components/playground/PlaygroundSidebar';
+import { MobileDemoModal } from './ActionLiveness/components/MobileDemoModal';
 
 import { ActionLiveness } from './ActionLiveness';
 
@@ -24,12 +25,18 @@ export const Playground: React.FC = () => {
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang];
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { featureId } = useParams();
   const { user, createApiKey } = useAuth();
   
+  // -- Unified Embed Mode --
+  const isH5Mode = searchParams.get('embed') === 'true';
+  const initialCountry = searchParams.get('country') || '';
+  const embedToken = searchParams.get('embed_token') || '';
+
   // -- Navigation State --
-  const [selectedCountryCode, setSelectedCountryCode] = useState(''); 
+  const [selectedCountryCode, setSelectedCountryCode] = useState(initialCountry); 
   const [selectedFeature, setSelectedFeature] = useState('id_card_ocr');
   
   // -- Data State --
@@ -44,6 +51,7 @@ export const Playground: React.FC = () => {
 
   // UX States
   const [isSwitching, setIsSwitching] = useState(false); 
+  const [showMobileDemo, setShowMobileDemo] = useState(false);
 
   // Quota & Key State
   const [quota, setQuota] = useState<OrgQuota | null>(null);
@@ -53,7 +61,7 @@ export const Playground: React.FC = () => {
   const [activeKeys, setActiveKeys] = useState<ApiKey[]>([]);
   const [keysLoading, setKeysLoading] = useState(false);
   const [selectedKeyId, setSelectedKeyId] = useState<string>('');
-  const [customToken, setCustomToken] = useState('');
+  const [customToken, setCustomToken] = useState(embedToken);
   
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthError, setIsAuthError] = useState(false); 
@@ -97,10 +105,10 @@ export const Playground: React.FC = () => {
       }
       const map: Record<string, string> = {
           'th': 'th',
-          'vi': 'vi',
           'id': 'id',
           'my': 'ms',
           'ph': 'tl',
+          'sg': 'en', // 新加坡默认使用英文作为OCR语言
           'global': 'en'
       };
       setOcrLang(map[selectedCountryCode] || 'en');
@@ -322,7 +330,12 @@ export const Playground: React.FC = () => {
 
     const formData = new FormData();
     
-    if (activeConfig.mode === 'single-image') {
+    if (selectedFeature === 'face_id_match') {
+        const source = inputFiles['source_image'];
+        const target = inputFiles['target_image'];
+        if (source) formData.append('image1', source);
+        if (target) formData.append('image2', target);
+    } else if (activeConfig.mode === 'single-image') {
         const file = inputFiles['primary'];
         if (file) formData.append('picture', file);
     } else if (activeConfig.mode === 'dual-image') {
@@ -335,9 +348,11 @@ export const Playground: React.FC = () => {
         if (file) formData.append('video', file);
     }
     
-    if (activeConfig.category === 'ocr') {
-        const typeValue = OCR_TYPE_MAPPING[selectedFeature] || 'id_card';
-        formData.append('type', typeValue);
+    if (activeConfig.category === 'ocr' || selectedFeature === 'face_id_match') {
+        if (activeConfig.category === 'ocr') {
+            const typeValue = OCR_TYPE_MAPPING[selectedFeature] || 'id_card';
+            formData.append('type', typeValue);
+        }
         formData.append('country', selectedCountryCode);
         formData.append('language', ocrLang); 
     }
@@ -468,8 +483,8 @@ export const Playground: React.FC = () => {
   const themeColor = currentCountryCapabilities?.country.themeColor || 'slate';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-12">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-900 ${isH5Mode ? 'py-4' : 'py-12'}`}>
+      <div className={`mx-auto ${isH5Mode ? 'w-full px-2' : 'max-w-[1600px] px-4 sm:px-6 lg:px-8'}`}>
         
         {/* Modals and Dialogs */}
         <ConfirmDialog 
@@ -480,6 +495,14 @@ export const Playground: React.FC = () => {
             message="This action will retrieve the secret key from the secure vault to run this demo. An audit log will be created."
             confirmText="Fetch & Use"
             isLoading={isRevealing}
+        />
+
+        <MobileDemoModal 
+          isOpen={showMobileDemo} 
+          onClose={() => setShowMobileDemo(false)} 
+          token={customToken}
+          featureId={selectedFeature}
+          countryCode={selectedCountryCode}
         />
 
         <Modal 
@@ -503,6 +526,7 @@ export const Playground: React.FC = () => {
         </Modal>
 
         {/* Header Section */}
+        {!isH5Mode && (
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
             <div>
                 <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
@@ -578,10 +602,12 @@ export const Playground: React.FC = () => {
                 </Link>
             </div>
         </div>
+        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-auto lg:min-h-[800px]">
+        <div className={`grid grid-cols-1 ${!isH5Mode ? 'lg:grid-cols-12 gap-6 h-auto lg:min-h-[800px]' : 'gap-4 h-full min-h-[100dvh]'}`}>
           
           {/* SIDEBAR Component (Always visible) */}
+          {!isH5Mode && (
           <div className="lg:col-span-2">
               <PlaygroundSidebar 
                   selectedCountryCode={selectedCountryCode}
@@ -592,38 +618,54 @@ export const Playground: React.FC = () => {
                   t={t}
               />
           </div>
+          )}
 
           {/* MAIN CONTENT AREA */}
           {currentCountryCapabilities ? (
               // -- STATE B: Country Selected --
               selectedFeature === 'action_liveness' ? (
-                  <div className="lg:col-span-10 h-full min-h-[600px] animate-fade-in">
+                  <div className={`${isH5Mode ? 'col-span-1' : 'lg:col-span-10'} h-full min-h-[600px] animate-fade-in`}>
                       <Card className="h-full overflow-hidden relative flex flex-col shadow-md">
                            {/* Visual Header Strip based on Theme */}
                            <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500`}></div>
                            
                            {/* HEADER: Consistent with other modules */}
-                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 flex-shrink-0 pt-2">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 flex-shrink-0 pt-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <div className={`px-2.5 py-0.5 rounded-full text-xs font-medium bg-${themeColor}-100 text-${themeColor}-800 dark:bg-${themeColor}-900 dark:text-${themeColor}-200`}>
                                         {activeConfig.label}
                                     </div>
+                                    {!isH5Mode && (
                                     <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
                                         <span>{currentCountryCapabilities.country.flag}</span>
                                         <span>{currentCountryCapabilities.country.name}</span>
                                     </div>
+                                    )}
                                 </div>
-                                {user && currentQuota && (
-                                    <div 
-                                        key={selectedFeature}
-                                        className={`flex items-center gap-2 px-2 py-1 rounded text-xs font-medium border animate-fade-in w-fit ${isQuotaExhausted ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:border-red-900' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}
-                                    >
-                                        {isQuotaExhausted ? <Lock size={12} /> : <Unlock size={12} />}
-                                        <span className="font-mono">
-                                            Limit: {currentQuota.remaining.toLocaleString()} / {currentQuota.limit.toLocaleString()}
-                                        </span>
-                                    </div>
-                                )}
+                                <div className="flex items-center gap-2">
+                                    {!isH5Mode && (
+                                        <Button 
+                                            variant="outline" 
+                                            size="sm" 
+                                            className={`h-7 px-2 text-xs font-medium border bg-white dark:bg-slate-800 text-${themeColor}-600 dark:text-${themeColor}-400 border-${themeColor}-200 dark:border-${themeColor}-900/50 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}
+                                            onClick={() => setShowMobileDemo(true)}
+                                        >
+                                            <Smartphone size={14} className="mr-1"/>
+                                            Mobile Demo
+                                        </Button>
+                                    )}
+                                    {user && currentQuota && (
+                                        <div 
+                                            key={selectedFeature}
+                                            className={`flex items-center gap-2 px-2 py-1 rounded text-xs font-medium border animate-fade-in w-fit ${isQuotaExhausted ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:border-red-900' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}
+                                        >
+                                            {isQuotaExhausted ? <Lock size={12} /> : <Unlock size={12} />}
+                                            <span className="font-mono">
+                                                Limit: {currentQuota.remaining.toLocaleString()} / {currentQuota.limit.toLocaleString()}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
                            </div>
                            
                            <div className="flex-grow relative h-full">
@@ -638,7 +680,7 @@ export const Playground: React.FC = () => {
               ) : (
               // Standard Split View
               <>
-                <div className="lg:col-span-5 flex flex-col gap-6 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in" style={{ opacity: isSwitching ? 0.6 : 1 }}>
+                <div className={`${isH5Mode ? 'col-span-1' : 'lg:col-span-5'} flex flex-col gap-6 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.6 : 1 }}>
                     <Card className="flex-grow overflow-hidden relative flex flex-col shadow-md">
                         {/* Visual Header Strip based on Theme */}
                         <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500`}></div>
@@ -649,10 +691,14 @@ export const Playground: React.FC = () => {
                                 <div className={`px-2.5 py-0.5 rounded-full text-xs font-medium bg-${themeColor}-100 text-${themeColor}-800 dark:bg-${themeColor}-900 dark:text-${themeColor}-200`}>
                                     {activeConfig.label}
                                 </div>
-                                <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
-                                    <span>{currentCountryCapabilities.country.flag}</span>
-                                    <span>{currentCountryCapabilities.country.name}</span>
-                                </div>
+                                {!isH5Mode && (
+                                <>
+                                    <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
+                                        <span>{currentCountryCapabilities.country.flag}</span>
+                                        <span>{currentCountryCapabilities.country.name}</span>
+                                    </div>
+                                </>
+                                )}
                             </div>
                             {user && currentQuota && (
                                 <div 
@@ -671,6 +717,7 @@ export const Playground: React.FC = () => {
                             <PlaygroundInput 
                                 mode={activeConfig.mode} 
                                 key={selectedFeature}
+                                featureId={selectedFeature}
                                 onInputsChange={(files, previews) => {
                                     setInputFiles(files);
                                     setInputPreviews(previews);
@@ -689,15 +736,27 @@ export const Playground: React.FC = () => {
                             )}
                         </div>
                         
-                        <div className="mt-6 flex-shrink-0">
+                        <div className="mt-6 flex-shrink-0 flex flex-col gap-3">
                             <Button 
-                                className={`w-full h-12 text-base ${isQuotaExhausted ? 'bg-red-500 hover:bg-red-600 text-white' : ''}`}
+                                className={`w-full h-12 text-base shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-0.5 ${isQuotaExhausted ? 'bg-red-500 hover:bg-red-600 text-white' : ''}`}
                                 onClick={handleAnalyze} 
                                 disabled={isLoading || isSwitching}
                                 isLoading={isLoading}
                             >
                                 {isLoading ? t.playground.analyzing : isQuotaExhausted ? 'Quota Exceeded' : t.playground.run_analysis}
                             </Button>
+
+                            {!isH5Mode && (
+                                <div className="flex justify-center">
+                                    <button 
+                                        onClick={() => setShowMobileDemo(true)}
+                                        className={`mt-2 text-sm font-medium flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${themeColor === 'primary' ? 'text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20' : `text-slate-500 hover:text-${themeColor}-600 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}`}
+                                    >
+                                        <Smartphone size={16} />
+                                        Mobile Demo
+                                    </button>
+                                </div>
+                            )}
                             
                             {authError && (
                                 <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-lg flex items-center justify-between text-sm text-red-600 dark:text-red-300 animate-fade-in">
@@ -714,7 +773,7 @@ export const Playground: React.FC = () => {
                     </Card>
                 </div>
 
-                <div className="lg:col-span-5 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in" style={{ opacity: isSwitching ? 0.5 : 1 }}>
+                <div className={`${isH5Mode ? 'col-span-1 border-t-8 border-slate-100 dark:border-slate-900 mt-2' : 'lg:col-span-5'} min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.5 : 1 }}>
                     <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col min-h-0 relative overflow-hidden">
                         <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500 opacity-50`}></div>
 
@@ -800,7 +859,7 @@ export const Playground: React.FC = () => {
             )
           ) : (
               // -- STATE A: No Country Selected (Welcome/Prompt) --
-              <div className="lg:col-span-10 flex flex-col h-full animate-fade-in">
+              <div className={`${isH5Mode ? 'col-span-1' : 'lg:col-span-10'} flex flex-col h-full animate-fade-in`}>
                   <Card className="flex-grow flex flex-col justify-center items-center shadow-lg min-h-[500px] border-dashed border-2 border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
                         <div className="flex flex-col items-center text-center p-12 max-w-lg">
                             <div className="relative mb-8">

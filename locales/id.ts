@@ -233,6 +233,7 @@ export const id: Translation = {
       rgb_liveness: 'RGB Liveness',
       face_detection: 'Deteksi Wajah',
       face_compare: 'Perbandingan Wajah (1:1)',
+      face_id_match: 'Pencocokan Wajah vs ID',
       face_search: 'Pencarian Wajah (1:N)',
     },
     buttons: {

@@ -109,21 +109,24 @@ export const IntroView: React.FC<IntroViewProps & { inline?: boolean; themeColor
                  <UserCheck className="text-primary-500" />
                  {t.liveness.instructions.instructions}
                </h3>
-               {onMobileDemo && (
-                 <Button variant="ghost" size="sm" onClick={onMobileDemo} className="text-slate-500">
-                    <Smartphone size={16} className="mr-1" />
-                    {t.liveness.mobile_demo.button}
-                 </Button>
-               )}
             </div>
             {Content}
           </Card>
           
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center">
             <Button size="lg" onClick={onStart} className="px-8" isLoading={isLoading}>
               <Play size={20} className="mr-2" />
               {t.liveness.ui.start}
             </Button>
+            {onMobileDemo && (
+              <button 
+                onClick={onMobileDemo}
+                className={`mt-4 text-sm font-medium flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${themeColor === 'primary' ? 'text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20' : `text-slate-500 hover:text-${themeColor}-600 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}`}
+              >
+                <Smartphone size={16} />
+                {t.liveness.mobile_demo.button}
+              </button>
+            )}
           </div>
         </>
       )}

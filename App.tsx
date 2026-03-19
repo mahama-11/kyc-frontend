@@ -182,7 +182,7 @@ const App: React.FC = () => {
 
                     {/* Protected Routes (Pages requiring login) */}
                     <Route element={
-                        <ProtectedRoute>
+                        <ProtectedRoute allowEmbed={true}>
                             <Layout><Outlet /><ChatWidget /></Layout>
                         </ProtectedRoute>
                     }>

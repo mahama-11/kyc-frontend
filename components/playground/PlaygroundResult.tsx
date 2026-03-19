@@ -81,12 +81,12 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
                 </div>
             </div>
 
-            <div className="relative inline-block overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+            <div className="relative inline-block overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900 w-full flex justify-center">
                 <img 
                     ref={imgRef}
                     src={imageUrl} 
                     alt="Analysis Target" 
-                    className="max-w-full h-auto block"
+                    className="max-w-full max-h-[500px] object-contain block"
                     onLoad={handleImageLoad}
                 />
                 
@@ -134,7 +134,7 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
                 ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {data.faces_detected?.map((face, idx) => (
                     <div key={idx} className="p-3 rounded-lg bg-white dark:bg-slate-900 shadow-sm flex justify-between items-center">
                         <span className="text-xs font-bold uppercase text-slate-500">Face #{idx + 1}</span>
@@ -153,9 +153,9 @@ const FaceCompareView: React.FC<{ data: FaceComparisonResult }> = ({ data }) => 
     const score = data.confidence <= 1 ? data.confidence * 100 : data.confidence;
 
     return (
-        <div className="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm">
+        <div className="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm w-full">
             {/* Gauge */}
-            <div className="relative w-40 h-40 mb-4">
+            <div className="relative w-40 h-40 mb-4 shrink-0">
                 <svg className="w-full h-full" viewBox="0 0 36 36">
                     {/* Background Circle */}
                     <path
@@ -183,19 +183,19 @@ const FaceCompareView: React.FC<{ data: FaceComparisonResult }> = ({ data }) => 
                 </div>
             </div>
 
-            <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shadow-sm ${isMatch ? 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-400'}`}>
-                {isMatch ? <CheckCircle size={18} /> : <XCircle size={18} />}
+            <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shadow-sm whitespace-nowrap ${isMatch ? 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-400'}`}>
+                {isMatch ? <CheckCircle size={18} className="shrink-0" /> : <XCircle size={18} className="shrink-0" />}
                 {isMatch ? 'SAME PERSON' : 'DIFFERENT PERSON'}
             </div>
             
-            <div className="w-full mt-6 grid grid-cols-2 gap-4 text-center">
-                <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded">
-                    <div className="text-[10px] uppercase text-slate-400">Source Face</div>
-                    <div className="font-mono text-sm font-semibold">{data.confidence_exist?.[0] ? 'Detected' : 'Missing'}</div>
+            <div className="w-full mt-6 grid grid-cols-2 gap-4 text-center overflow-hidden">
+                <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded truncate">
+                    <div className="text-[10px] uppercase text-slate-400 truncate">Source Face</div>
+                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[0] ? 'Detected' : 'Missing'}</div>
                 </div>
-                <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded">
-                    <div className="text-[10px] uppercase text-slate-400">Target Face</div>
-                    <div className="font-mono text-sm font-semibold">{data.confidence_exist?.[1] ? 'Detected' : 'Missing'}</div>
+                <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded truncate">
+                    <div className="text-[10px] uppercase text-slate-400 truncate">Target Face</div>
+                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[1] ? 'Detected' : 'Missing'}</div>
                 </div>
             </div>
         </div>
@@ -265,15 +265,15 @@ const LivenessView: React.FC<{ data: LivenessResult | any }> = ({ data }) => {
     const normalizedScore = score <= 1 ? score * 100 : score;
 
     return (
-        <div className="flex flex-col items-center justify-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-sm">
-             <div className={`relative w-20 h-20 rounded-full flex items-center justify-center mb-4 ${isLive ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
+        <div className="flex flex-col items-center justify-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-sm w-full">
+             <div className={`relative w-20 h-20 rounded-full flex items-center justify-center mb-4 shrink-0 ${isLive ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
                  <Fingerprint size={40} />
                  <div className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center ${isLive ? 'bg-green-500' : 'bg-red-500'}`}>
                      {isLive ? <CheckCircle size={14} className="text-white"/> : <XCircle size={14} className="text-white"/>}
                  </div>
              </div>
              
-             <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+             <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1 text-center">
                  {isLive ? 'Live Person' : 'Spoof Detected'}
              </h3>
              
@@ -291,7 +291,7 @@ const LivenessView: React.FC<{ data: LivenessResult | any }> = ({ data }) => {
              </div>
              
              {data.is_face_exist !== undefined && (
-                 <div className="mt-4 text-xs text-slate-400">
+                 <div className="mt-4 text-xs text-slate-400 text-center">
                      Face Detected: {data.is_face_exist === 1 ? 'Yes' : 'No'}
                  </div>
              )}
@@ -321,12 +321,12 @@ const OCRView: React.FC<{ parsing_results: any }> = ({ parsing_results }) => {
                 if (!item || (!item.text && item.text !== 0) || (typeof item.text === 'string' && !item.text.trim())) return null;
 
                 return (
-                    <div key={key} className={`flex flex-col sm:flex-row sm:items-center gap-2 p-3 ${index % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-800/50'} border-b last:border-0 border-slate-100 dark:border-slate-700`}>
-                        <div className="sm:w-1/3 lg:w-1/4 shrink-0">
+                    <div key={key} className={`flex flex-col sm:flex-row sm:items-center gap-2 p-3 ${index % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-800/50'} border-b last:border-0 border-slate-100 dark:border-slate-700 w-full overflow-hidden`}>
+                        <div className="sm:w-1/3 lg:w-1/4 shrink-0 truncate">
                             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{key.replace(/_/g, ' ')}</span>
                         </div>
-                        <div className="flex-1 flex justify-between items-center gap-2">
-                            <span className="text-slate-900 dark:text-slate-100 font-medium break-words leading-tight">{item.text}</span>
+                        <div className="flex-1 min-w-0 flex justify-between items-center gap-2 w-full overflow-hidden">
+                            <span className="text-slate-900 dark:text-slate-100 font-medium truncate block w-full" title={item.text}>{item.text}</span>
                             {item.confidence !== undefined && (
                                 <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono shrink-0 ${getConfidenceBg(item.confidence)} ${getConfidenceColor(item.confidence)}`}>
                                     {(item.confidence * 100).toFixed(0)}%
@@ -418,13 +418,13 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
 
             {/* 6. Generic Fallback for unmapped fields */}
             {!result.parsing_results && !result.comparison_results && !result.detection_results && !result.searching_results && !livenessData && (
-                <div className="rounded-lg overflow-hidden text-sm">
+                <div className="rounded-lg overflow-hidden text-sm w-full">
                     {Object.entries(result).map(([key, value], index) => {
                         if (['filename', 'meta', 'code', 'msg', 'data'].includes(key) || typeof value === 'object') return null;
                         return (
-                            <div key={key} className={`flex justify-between items-center p-3 border-b border-slate-100 dark:border-slate-700`}>
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{key.replace(/_/g, ' ')}</span>
-                                <span className="text-slate-900 dark:text-slate-100 font-medium font-mono text-right">{String(value)}</span>
+                            <div key={key} className={`flex justify-between items-center p-3 border-b border-slate-100 dark:border-slate-700 w-full overflow-hidden gap-2`}>
+                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 truncate">{key.replace(/_/g, ' ')}</span>
+                                <span className="text-slate-900 dark:text-slate-100 font-medium font-mono text-right truncate min-w-0">{String(value)}</span>
                             </div>
                         );
                     })}

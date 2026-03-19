@@ -562,13 +562,14 @@ class MockDB {
         for(let i=0; i<50; i++) {
              logs.push({
                  id: `req_${i}`,
-                 method: methods[Math.floor(Math.random()*methods.length)] as any,
-                 path: paths[Math.floor(Math.random()*paths.length)],
-                 statusCode: Math.random() > 0.1 ? 200 : 400,
-                 latency: Math.floor(Math.random() * 500) + 50,
-                 timestamp: new Date(now - i * 3600000).toISOString(),
-                 clientIp: '127.0.0.1',
-                 keyName: 'Mock Key',
+                 method: ['POST', 'GET'][Math.floor(Math.random() * 2)] as any,
+                 path: ['/api/v1/kyc/ocr/id-card', '/api/v1/kyc/face/compare'][Math.floor(Math.random() * 2)],
+                 statusCode: Math.random() > 0.1 ? 200 : [400, 401, 500][Math.floor(Math.random() * 3)],
+                 latency: Math.floor(Math.random() * 500) + 100,
+                 timestamp: new Date(Date.now() - Math.floor(Math.random() * 100000000)).toISOString(),
+                 createdAt: new Date(Date.now() - Math.floor(Math.random() * 100000000)).toISOString(),
+                 clientIp: `192.168.1.${Math.floor(Math.random() * 255)}`,
+                 keyName: 'Default API Key',
                  keyOwner: 'Demo User'
              });
         }

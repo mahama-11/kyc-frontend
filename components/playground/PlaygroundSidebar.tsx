@@ -75,7 +75,7 @@ export const PlaygroundSidebar: React.FC<PlaygroundSidebarProps> = ({
                 <label className="block text-xs font-bold uppercase text-slate-400 mb-2 tracking-wider">Target Region</label>
                 <div className="relative z-50">
                     <CustomSelect 
-                        options={COUNTRY_CAPABILITIES.map(c => ({
+                        options={COUNTRY_CAPABILITIES.map((c) => ({
                             value: c.code,
                             label: c.name,
                             icon: c.flag
