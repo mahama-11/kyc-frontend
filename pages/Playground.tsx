@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BookOpen, Key, ExternalLink, Unlock, Loader2, Zap, Lock, ListFilter, Code, Check, Copy, Eye, AlertCircle, Globe, ChevronDown, ArrowLeft, Smartphone } from 'lucide-react';
+import { BookOpen, Key, ExternalLink, Unlock, Loader2, Zap, Lock, ListFilter, Code, Check, Copy, Eye, AlertCircle, Globe, ChevronDown, ArrowLeft, Smartphone, ChevronLeft } from 'lucide-react';
 import { Button, Card, Badge, ConfirmDialog, Modal, CustomSelect } from '../components/UI';
 import { useTheme } from '../App';
 import { TRANSLATIONS, OCR_TYPE_MAPPING, MOCK_OCR_RESULT, FEATURE_CONFIG, FeatureConfig, COUNTRY_CAPABILITIES, EnhancedCountryConfig } from '../constants';
@@ -302,7 +302,8 @@ export const Playground: React.FC = () => {
     setAuthError(null);
     setIsAuthError(false);
 
-    if (!user) {
+    // Allow bypass of user check in H5 embed mode if a custom token is provided
+    if (!user && !isH5Mode) {
         setAuthError("You must be logged in to use the playground.");
         setIsAuthError(true);
         return;
@@ -606,7 +607,7 @@ export const Playground: React.FC = () => {
 
         <div className={`grid grid-cols-1 ${!isH5Mode ? 'lg:grid-cols-12 gap-6 h-auto lg:min-h-[800px]' : 'gap-4 h-full min-h-[100dvh]'}`}>
           
-          {/* SIDEBAR Component (Always visible) */}
+          {/* SIDEBAR Component */}
           {!isH5Mode && (
           <div className="lg:col-span-2">
               <PlaygroundSidebar 
@@ -680,7 +681,7 @@ export const Playground: React.FC = () => {
               ) : (
               // Standard Split View
               <>
-                <div className={`${isH5Mode ? 'col-span-1' : 'lg:col-span-5'} flex flex-col gap-6 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.6 : 1 }}>
+                <div className={`${isH5Mode && result ? 'hidden' : isH5Mode ? 'col-span-1' : 'lg:col-span-5'} flex flex-col gap-6 min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.6 : 1 }}>
                     <Card className="flex-grow overflow-hidden relative flex flex-col shadow-md">
                         {/* Visual Header Strip based on Theme */}
                         <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500`}></div>
@@ -773,12 +774,22 @@ export const Playground: React.FC = () => {
                     </Card>
                 </div>
 
-                <div className={`${isH5Mode ? 'col-span-1 border-t-8 border-slate-100 dark:border-slate-900 mt-2' : 'lg:col-span-5'} min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.5 : 1 }}>
+                <div className={`${isH5Mode && !result ? 'hidden' : isH5Mode ? 'col-span-1 h-full' : 'lg:col-span-5'} min-h-[500px] lg:h-full lg:min-h-0 transition-opacity duration-200 animate-fade-in`} style={{ opacity: isSwitching ? 0.5 : 1 }}>
                     <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col min-h-0 relative overflow-hidden">
                         <div className={`absolute top-0 left-0 right-0 h-1 bg-${themeColor}-500 opacity-50`}></div>
 
                         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center pt-5">
-                            <h3 className="font-semibold text-lg text-slate-900 dark:text-white">{t.playground.results}</h3>
+                            <div className="flex items-center gap-3">
+                                {isH5Mode && (
+                                    <button 
+                                        onClick={() => setResult(null)} 
+                                        className="p-1 -ml-2 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                                    >
+                                        <ChevronLeft size={20} />
+                                    </button>
+                                )}
+                                <h3 className="font-semibold text-lg text-slate-900 dark:text-white">{t.playground.results}</h3>
+                            </div>
                             <div className="flex items-center gap-2">
                                 <button 
                                     onClick={handleCopyResult}

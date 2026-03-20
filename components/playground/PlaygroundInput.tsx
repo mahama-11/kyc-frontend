@@ -313,32 +313,78 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
     const startCamera = async (id: string) => {
         const input = inputs.find(i => i.id === id);
         if (!input) return;
+        
         setActiveInputId(id);
         setShowCamera(true);
         setRecordedChunks([]);
+        setIsRecording(false);
+        setFlash(false);
         
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: input.type === 'video' });
+            // Determine camera facing mode based on visual type or feature
+            // 'user' for face/selfie, 'environment' for ID cards/documents
+            const isDocument = 
+                featureId === 'id_card_ocr' || 
+                featureId.includes('doc') || 
+                featureId === 'general_ocr' || 
+                (mode === 'dual-image' && comparisonType === 'face_id' && id === 'target_image');
+            
+            const facingMode = isDocument ? 'environment' : 'user';
+
+            const videoConstraints: MediaTrackConstraints = { 
+                facingMode: facingMode,
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            };
+            
+            // If it's environment camera (back camera), add constraints to help with focus
+            if (facingMode === 'environment') {
+                // @ts-ignore - focusMode is not fully typed in all TS definitions yet
+                videoConstraints.advanced = [{ focusMode: "continuous" }];
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: input.type === 'video' });
             setCameraStream(stream);
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
-                videoRef.current.play();
             }
         } catch (err: any) {
-            if (input.type === 'video') {
+             console.error("Error accessing camera with audio:", err);
+             if (input.type === 'video') {
                  // Fallback to no audio
                  try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    const isDocument = 
+                        featureId === 'id_card_ocr' || 
+                        featureId.includes('doc') || 
+                        featureId === 'general_ocr' || 
+                        (mode === 'dual-image' && comparisonType === 'face_id' && id === 'target_image');
+                    
+                    const facingMode = isDocument ? 'environment' : 'user';
+
+                    const videoConstraints: MediaTrackConstraints = { 
+                    facingMode: facingMode,
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                };
+                
+                // If it's environment camera (back camera), add constraints to help with focus
+                if (facingMode === 'environment') {
+                    // @ts-ignore
+                    videoConstraints.advanced = [{ focusMode: "continuous" }];
+                }
+
+                const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
                     setCameraStream(stream);
                     if (videoRef.current) {
                         videoRef.current.srcObject = stream;
-                        videoRef.current.play();
                     }
                     return;
-                 } catch(e) {}
-            }
-            onError(`Camera error: ${err.message || 'Access Denied'}`);
-            setShowCamera(false);
+                 } catch (e) {
+                     console.error("Error accessing camera without audio:", e);
+                 }
+             }
+             onError(`Camera error: ${err.message || 'Access Denied'}`);
+             setShowCamera(false);
         }
     };
 

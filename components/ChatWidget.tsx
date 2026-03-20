@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, X, Send, History, ChevronLeft, Trash2, Plus, Minimize2, Sparkles, User, Bot } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { useSearchParams } from 'react-router-dom';
 import { useTheme } from '../App';
 import { sendMessageToGemini, ChatMessage } from '../lib/ai';
 import { TRANSLATIONS } from '../constants';
@@ -16,11 +17,15 @@ interface ChatSession {
 export const ChatWidget: React.FC = () => {
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang].chat;
+  const [searchParams] = useSearchParams();
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState<'chat' | 'history'>('chat');
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
+  // Hide ChatWidget entirely if in embed/H5 mode
+  const isH5Mode = searchParams.get('embed') === 'true';
+
   // Current active chat state
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -151,6 +156,8 @@ export const ChatWidget: React.FC = () => {
           setMessages([{ ...messages[0], text: t.welcome }]);
       }
   }, [lang]);
+
+  if (isH5Mode) return null;
 
   if (!isOpen) {
     return (
