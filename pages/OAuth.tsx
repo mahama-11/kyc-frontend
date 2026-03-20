@@ -718,7 +718,7 @@ export const OAuth: React.FC = () => {
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         {canWrite ? (
-                                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex items-center justify-end gap-1">
                                                 <button 
                                                     onClick={() => setEditingClient(client)}
                                                     className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
@@ -751,14 +751,14 @@ export const OAuth: React.FC = () => {
                                                 )}
                                                 <button 
                                                     onClick={() => setDeleteId(client.client_id)}
-                                                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                                                     title="Delete Client"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         ) : (
-                                            <span className="text-xs text-slate-300 italic">Read Only</span>
+                                            <span className="text-xs text-slate-400">No access</span>
                                         )}
                                     </td>
                                 </tr>
