@@ -21,17 +21,14 @@ export const Credentials: React.FC = () => {
   const [loadingKeys, setLoadingKeys] = useState(true);
 
   // Scope Filter State
-  const hasOrgAccess = can('keys.read'); // Assuming 'keys.read' allows seeing all keys, or maybe 'org.keys.read'?
-  // Actually, standard developers usually can 'keys.read' their OWN keys. 
-  // Admin usually has 'org.keys.read' or similar implicit power.
-  // Let's check permissions. usually 'keys.read' is basic.
-  // But wait, can('keys.write') is used below.
-  // Let's assume if user is 'owner' or 'admin', they have org access.
+  const canRead = can('keys.read');
+  const hasOrgAccess = canRead; 
   const isOrgAdmin = user?.orgRole === 'owner' || user?.orgRole === 'admin';
   const [scope, setScope] = useState<'org' | 'personal'>(isOrgAdmin ? 'org' : 'personal');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  const isViewer = user?.orgRole === 'viewer' || user?.orgRole === 'member';
+  // Using dynamic permission check instead of hardcoded role check
+  const isViewer = !canRead;
 
   // Reset scope if role changes
   useEffect(() => {

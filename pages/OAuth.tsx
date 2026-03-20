@@ -38,7 +38,8 @@ export const OAuth: React.FC = () => {
     // Permission Checks
     const canWrite = can('oauth.write'); 
     const canRead = can('oauth.read');
-    const isViewer = user?.orgRole === 'viewer' || user?.orgRole === 'member';
+    // Using dynamic permission check instead of hardcoded role check
+    const isViewer = !canRead;
 
     const fetchClients = async () => {
         setLoading(true);
