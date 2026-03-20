@@ -164,7 +164,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const userNavItems = [
     { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: true },
-    { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: can('oauth.read') && FEATURE_FLAGS.OAUTH_APPS },
+    { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: FEATURE_FLAGS.OAUTH_APPS }, // Removed can('oauth.read') to allow all users to see the menu item, but show access denied inside
     { icon: Plug, label: t.console.integration, path: '/console/integration', show: FEATURE_FLAGS.INTEGRATION_PAGE }, // 灰度控制
     { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },
     { icon: TerminalSquare, label: t.console.logs, path: '/console/logs', show: can('logs.read') && FEATURE_FLAGS.LOGS_PAGE },

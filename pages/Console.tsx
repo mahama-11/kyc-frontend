@@ -30,7 +30,7 @@ export const Console: React.FC = () => {
   return (
     <Routes>
         <Route path="/" element={<Overview />} />
-        <Route path="/credentials" element={<Credentials />} />
+        {/* We removed API Credentials page */}
         {FEATURE_FLAGS.OAUTH_APPS && <Route path="/oauth" element={<OAuth />} />}
         <Route path="/usage" element={<Usage />} />
         {FEATURE_FLAGS.LOGS_PAGE && <Route path="/logs" element={<RequestLogs />} />}
