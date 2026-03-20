@@ -150,12 +150,12 @@ export const Overview: React.FC = () => {
                    <div>
                        <h2 className="text-2xl font-bold mb-2">Welcome to Verilocale! 🚀</h2>
                        <p className="text-blue-100 max-w-xl">
-                           You haven't made any API requests yet. Get started by creating your first API Key and integrating our SDK.
+                           You haven't made any API requests yet. Get started by creating your first OAuth App and integrating our SDK.
                        </p>
                    </div>
                    <div className="flex gap-3">
-                       <Link to="/console/credentials">
-                           <Button variant="secondary" className="bg-white text-primary-600 border-none hover:bg-blue-50">Create API Key</Button>
+                       <Link to="/console/oauth">
+                           <Button variant="secondary" className="bg-white text-primary-600 border-none hover:bg-blue-50">Create OAuth App</Button>
                        </Link>
                        <Button variant="outline" className="text-white border-white/30 hover:bg-white/10">Read Docs</Button>
                    </div>
