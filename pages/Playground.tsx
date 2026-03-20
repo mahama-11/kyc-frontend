@@ -11,6 +11,7 @@ import { keyService } from '../services/keys';
 import { orgService } from '../services/org';
 import { mockDb } from '../services/mockDb';
 import { CONFIG } from '../services/config';
+import { authService } from '../services/auth';
 import { OrgQuota, ApiKey, AnalysisResult } from '../types';
 
 // New Sub-components
@@ -58,17 +59,12 @@ export const Playground: React.FC = () => {
   const [quotaLoading, setQuotaLoading] = useState(false);
   const [showQuotaModal, setShowQuotaModal] = useState(false);
   
-  const [activeKeys, setActiveKeys] = useState<ApiKey[]>([]);
-  const [keysLoading, setKeysLoading] = useState(false);
-  const [selectedKeyId, setSelectedKeyId] = useState<string>('');
+  // STS Token (Replaces manual API Key selection)
   const [customToken, setCustomToken] = useState(embedToken);
+  const [tokenLoading, setTokenLoading] = useState(false);
   
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthError, setIsAuthError] = useState(false); 
-
-  const [showRevealConfirm, setShowRevealConfirm] = useState(false);
-  const [isRevealing, setIsRevealing] = useState(false);
-  const [isCreatingKey, setIsCreatingKey] = useState(false);
 
   const [apiConfig, setApiConfig] = useState({
     baseUrl: CONFIG.API_BASE_URL,
@@ -166,47 +162,37 @@ export const Playground: React.FC = () => {
       setTimeout(() => { setIsSwitching(false); }, 300);
   };
 
-  // --- Fetch Keys on mount ---
+  // --- Fetch STS Token on mount ---
   useEffect(() => {
-      const loadKeys = async () => {
+      const fetchToken = async () => {
+          // If we already have a token from URL (embed_token), use it
+          if (embedToken) {
+              setCustomToken(embedToken);
+              return;
+          }
+
           if (!user) return;
-          setKeysLoading(true);
+          
+          setTokenLoading(true);
           try {
-              const res = await keyService.getKeys();
+              const res = await authService.getSandboxToken(selectedFeature);
               if (res.success && res.data) {
-                  const active = res.data.filter(k => k.status === 'active');
-                  setActiveKeys(active);
-                  if (active.length > 0 && !selectedKeyId) {
-                      setSelectedKeyId(active[0].id);
-                  }
-                  
-                  console.log('Active keys:', active);
-                  if (active.length === 0 && !isCreatingKey) {
-                      console.log('No active keys, creating default key');
-                      setIsCreatingKey(true);
-                      try {
-                          await createApiKey('Default Key', ['ocr:read', 'face:read', 'liveness:read']);
-                          const freshRes = await keyService.getKeys();
-                          if(freshRes.success && freshRes.data) {
-                              const newActive = freshRes.data.filter(k => k.status === 'active');
-                              setActiveKeys(newActive);
-                              if (newActive.length > 0) setSelectedKeyId(newActive[0].id);
-                          }
-                      } catch(e) {
-                          console.error("Failed to auto-create key", e);
-                      } finally {
-                          setIsCreatingKey(false);
-                      }
-                  }
+                  setCustomToken(res.data.token);
+              } else {
+                  setAuthError("Failed to initialize playground session.");
+                  setIsAuthError(true);
               }
           } catch(e) {
-              console.error("Failed to load keys", e);
+              console.error("Failed to load STS token", e);
+              setAuthError("Failed to connect to playground service.");
+              setIsAuthError(true);
           } finally {
-              setKeysLoading(false);
+              setTokenLoading(false);
           }
       };
-      loadKeys();
-  }, [user]);
+      
+      fetchToken();
+  }, [user, selectedFeature, embedToken]);
 
   const fetchQuota = async () => {
       if (!user) return;
@@ -227,29 +213,7 @@ export const Playground: React.FC = () => {
       fetchQuota();
   }, [user, selectedFeature]); 
 
-  // Auto-reveal key
-  useEffect(() => {
-      const autoReveal = async () => {
-          if (!user || !selectedKeyId) return;
-          if (customToken) return;
-
-          try {
-              setIsRevealing(true);
-              const res = await keyService.revealSecret(user.id, selectedKeyId);
-              if (res.success && res.data) {
-                  setCustomToken(res.data.secret);
-              }
-          } catch (e) {
-              console.warn("Auto-reveal failed, falling back to manual trigger", e);
-          } finally {
-              setIsRevealing(false);
-          }
-      };
-      
-      if (selectedKeyId) {
-          autoReveal(); 
-      }
-  }, [selectedKeyId]);
+  // Auto-reveal key logic is removed as we now use STS token
 
   useEffect(() => {
       setApiConfig(prev => ({ 
@@ -263,29 +227,7 @@ export const Playground: React.FC = () => {
     client.updateConfig(apiConfig);
   }, [apiConfig, client]);
 
-  const handleRevealClick = () => {
-      if (!user || !selectedKeyId) return;
-      performReveal();
-  };
-
-  const performReveal = async () => {
-      if (!user || !selectedKeyId) return;
-      setIsRevealing(true);
-      try {
-          const res = await keyService.revealSecret(user.id, selectedKeyId);
-          if (res.success && res.data) {
-              setCustomToken(res.data.secret);
-          } else {
-              setAuthError("Failed to fetch secret key: " + res.error);
-              setIsAuthError(true);
-          }
-      } catch (e) {
-          console.error(e);
-      } finally {
-          setIsRevealing(false);
-          setShowRevealConfirm(false);
-      }
-  };
+  // handleRevealClick and performReveal are removed as they are no longer needed
 
   // Quota Logic
   const currentQuota = useMemo(() => {
@@ -309,8 +251,13 @@ export const Playground: React.FC = () => {
         return;
     }
 
+    if (tokenLoading) {
+        setAuthError("Initializing secure session...");
+        return;
+    }
+
     if (!customToken && !CONFIG.USE_MOCK) {
-        setAuthError("Please reveal or enter a valid API Key.");
+        setAuthError("Failed to obtain secure session token. Please refresh.");
         setIsAuthError(true);
         return;
     }
@@ -488,16 +435,6 @@ export const Playground: React.FC = () => {
       <div className={`mx-auto ${isH5Mode ? 'w-full px-2' : 'max-w-[1600px] px-4 sm:px-6 lg:px-8'}`}>
         
         {/* Modals and Dialogs */}
-        <ConfirmDialog 
-            isOpen={showRevealConfirm}
-            onClose={() => setShowRevealConfirm(false)}
-            onConfirm={performReveal}
-            title="Fetch Secret Key"
-            message="This action will retrieve the secret key from the secure vault to run this demo. An audit log will be created."
-            confirmText="Fetch & Use"
-            isLoading={isRevealing}
-        />
-
         <MobileDemoModal 
           isOpen={showMobileDemo} 
           onClose={() => setShowMobileDemo(false)} 
@@ -537,63 +474,6 @@ export const Playground: React.FC = () => {
                 <p className="text-slate-600 dark:text-slate-400">{t.playground.subtitle}</p>
             </div>
             <div className="flex gap-2 sm:gap-3 items-center">
-                 {/* Key Selector - Height Fixed to h-10, White BG */}
-                 {user && (
-                     <div className="h-10 flex items-center gap-1 sm:gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 shadow-sm max-w-full overflow-hidden">
-                         <div className="flex flex-col">
-                             {activeKeys.length > 0 ? (
-                                <div className="flex items-center gap-1 sm:gap-2">
-                                    <Key size={16} className="text-slate-400 shrink-0" />
-                                    <select 
-                                        value={selectedKeyId}
-                                        onChange={(e) => setSelectedKeyId(e.target.value)}
-                                        className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-300 outline-none cursor-pointer w-20 sm:w-32"
-                                    >
-                                        {activeKeys.map(k => (
-                                            <option key={k.id} value={k.id}>{k.name}</option>
-                                        ))}
-                                    </select>
-                                    <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0"></div>
-                                    <div className="flex items-center relative">
-                                        <input 
-                                            type="password"
-                                            placeholder="Key..."
-                                            value={customToken}
-                                            onChange={(e) => setCustomToken(e.target.value)}
-                                            className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] h-7 w-20 sm:w-28 rounded-l px-2 focus:ring-1 focus:ring-primary-500 outline-none"
-                                        />
-                                        {!customToken ? (
-                                            <button 
-                                                onClick={handleRevealClick}
-                                                disabled={!selectedKeyId || isRevealing}
-                                                className="h-7 px-2 bg-primary-50 dark:bg-primary-900/30 text-primary-600 hover:bg-primary-100 dark:hover:bg-primary-900/50 border-y border-r border-slate-200 dark:border-slate-700 rounded-r text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-colors"
-                                            >
-                                                {isRevealing ? <Loader2 size={10} className="animate-spin"/> : <Eye size={10} />} <span className="hidden sm:inline">Get</span>
-                                            </button>
-                                        ) : (
-                                            <div className="h-7 px-2 bg-green-50 dark:bg-green-900/20 text-green-600 border-y border-r border-slate-200 dark:border-slate-700 rounded-r flex items-center justify-center">
-                                                <Check size={12} />
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                             ) : (
-                                <div className="flex items-center gap-2 px-2 h-7">
-                                    {isCreatingKey ? (
-                                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                                            <Loader2 size={12} className="animate-spin" /> Creating Key...
-                                        </div>
-                                    ) : (
-                                        <Link to="/console/credentials" className="text-sm text-red-500 hover:underline">
-                                            {t.playground.create_key_prompt}
-                                        </Link>
-                                    )}
-                                </div>
-                             )}
-                         </div>
-                     </div>
-                 )}
-
                 <Link to="/developers">
                     {/* UPDATED: Height Fixed to h-10, White BG, matching border */}
                     <Button variant="outline" size="sm" className="h-10 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 px-2 sm:px-3 shrink-0 shadow-sm">

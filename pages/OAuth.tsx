@@ -38,10 +38,7 @@ export const OAuth: React.FC = () => {
     // Permission Checks
     const canWrite = can('oauth.write'); 
     const canRead = can('oauth.read');
-    console.log('canRead:', canRead);
-    console.log('canWrite:', canWrite);
-
-
+    const isViewer = user?.orgRole === 'viewer' || user?.orgRole === 'member';
 
     const fetchClients = async () => {
         setLoading(true);
@@ -58,9 +55,12 @@ export const OAuth: React.FC = () => {
     };
 
     useEffect(() => {
-        if (user && canRead) fetchClients();
-        else setLoading(false);
-    }, [user, canRead]);
+        if (!isViewer) {
+            fetchClients();
+        } else {
+            setLoading(false);
+        }
+    }, [isViewer]);
 
     if (!user) return (
         <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -175,6 +175,23 @@ export const OAuth: React.FC = () => {
             </button>
         );
     };
+
+    if (isViewer) {
+        return (
+            <div className="p-8 max-w-5xl mx-auto flex items-center justify-center min-h-[60vh]">
+                <div className="text-center space-y-4 max-w-md">
+                    <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
+                        <AlertTriangle className="text-slate-400" size={32} />
+                    </div>
+                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Access Denied</h2>
+                    <p className="text-slate-500 dark:text-slate-400">
+                        Your current role (<span className="font-mono">{user?.orgRole}</span>) does not have permission to view or manage OAuth Applications. 
+                        Please contact your organization administrator to request access.
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6 animate-fade-in">

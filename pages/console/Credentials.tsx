@@ -31,6 +31,8 @@ export const Credentials: React.FC = () => {
   const [scope, setScope] = useState<'org' | 'personal'>(isOrgAdmin ? 'org' : 'personal');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
+  const isViewer = user?.orgRole === 'viewer' || user?.orgRole === 'member';
+
   // Reset scope if role changes
   useEffect(() => {
       if (!isOrgAdmin && scope === 'org') {
@@ -58,6 +60,10 @@ export const Credentials: React.FC = () => {
   const canManageKeys = can('keys.write');
 
   const fetchKeys = async () => {
+      if (isViewer) {
+          setLoadingKeys(false);
+          return;
+      }
       setLoadingKeys(true);
       const res = await keyService.getKeys();
       if (res.success && res.data) {
@@ -187,6 +193,23 @@ export const Credentials: React.FC = () => {
         ))}
     </div>
   );
+
+  if (isViewer) {
+    return (
+        <div className="p-8 max-w-5xl mx-auto flex items-center justify-center min-h-[60vh]">
+            <div className="text-center space-y-4 max-w-md">
+                <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
+                    <AlertTriangle className="text-slate-400" size={32} />
+                </div>
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Access Denied</h2>
+                <p className="text-slate-500 dark:text-slate-400">
+                    Your current role (<span className="font-mono">{user?.orgRole}</span>) does not have permission to view or manage API Credentials. 
+                    Please contact your organization administrator to request access.
+                </p>
+            </div>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in relative">

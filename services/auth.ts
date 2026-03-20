@@ -299,5 +299,24 @@ export const authService = {
       if (!CONFIG.USE_MOCK) {
           apiClient.clearToken();
       }
+  },
+  
+  async getSandboxToken(featureId?: string): Promise<ServiceResponse<{token: string, expires_in: number}>> {
+      if (CONFIG.USE_MOCK) {
+          await delay(300);
+          return { 
+              success: true, 
+              data: { 
+                  token: "mock_sts_token_" + Date.now(),
+                  expires_in: 900 
+              } 
+          };
+      }
+      
+      const res = await apiClient.post<{token: string, expires_in: number}>('/console/sandbox/token', {
+          feature_id: featureId
+      });
+      
+      return res;
   }
 };

@@ -5,6 +5,7 @@ import { Button } from '../../components/UI';
 import { useTheme } from '../../App';
 import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
+import { authService } from '../../services/auth';
 import { useAuth } from '../../AuthContext';
 import { keyService } from '../../services/keys';
 import { 
@@ -91,21 +92,17 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
         return;
       }
 
-      // 2. Fallback to user session (Playground mode)
+      // 2. Fallback to user session (Playground mode via STS)
       if (!user) return;
       try {
-        const keysRes = await keyService.getKeys();
-        if (keysRes.success && keysRes.data && keysRes.data.length > 0) {
-          const activeKey = keysRes.data.find(k => k.status === 'active');
-          if (activeKey) {
-            const secretRes = await keyService.revealSecret(user.id, activeKey.id);
-            if (secretRes.success && secretRes.data) {
-              setToken(secretRes.data.secret);
-            }
-          }
+        const tokenRes = await authService.getSandboxToken('action_liveness');
+        if (tokenRes.success && tokenRes.data) {
+          setToken(tokenRes.data.token);
+        } else {
+          console.error('Failed to fetch STS token for ActionLiveness');
         }
       } catch (e) {
-        console.error('Failed to fetch token:', e);
+        console.error('Failed to fetch STS token:', e);
       }
     };
     fetchToken();
