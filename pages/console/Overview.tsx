@@ -7,8 +7,9 @@ import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
 import { Card, Button } from '../../components/UI';
 import { consoleService } from '../../services/console';
+import { oauthService } from '../../services/oauth';
 import { keyService } from '../../services/keys';
-import { UsageMetric, ApiKey, DetailedUsageStats } from '../../types';
+import { UsageMetric, ApiKey, OAuthClient, DetailedUsageStats } from '../../types';
 import { Link } from 'react-router-dom';
 
 export const Overview: React.FC = () => {
@@ -16,42 +17,64 @@ export const Overview: React.FC = () => {
   const { can } = usePermissions();
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang]; 
-  
-  const [detailedStats, setDetailedStats] = useState<DetailedUsageStats | null>(null);
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  // Scope Filter State
-  const hasOrgAccess = can('org.usage.read');
-  const [scope, setScope] = useState<'org' | 'personal'>(hasOrgAccess ? 'org' : 'personal');
+  // RBAC permissions check for widgets
+  const canReadKeys = can('keys.read');
+  const canReadOAuth = can('oauth.read');
+  
+  const hasOrgAccess = canReadKeys || canReadOAuth; 
+  const isOrgAdmin = user?.orgRole === 'owner' || user?.orgRole === 'admin';
+  
+  const [scope, setScope] = useState<'org' | 'personal'>(isOrgAdmin ? 'org' : 'personal');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Reset scope if permissions change
+  const [detailedStats, setDetailedStats] = useState<DetailedUsageStats | null>(null);
+  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
+  const [oauthClients, setOAuthClients] = useState<OAuthClient[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Reset scope if role changes
   useEffect(() => {
-      if (!hasOrgAccess && scope === 'org') {
+      if (!isOrgAdmin && scope === 'org') {
           setScope('personal');
       }
-  }, [hasOrgAccess]);
+  }, [isOrgAdmin]);
 
   useEffect(() => {
       const loadData = async () => {
           setLoading(true);
           try {
-              // Fetch Data based on scope
-              const [statsRes, keysRes] = await Promise.all([
-                  consoleService.getDetailedUsageStats('30d'), // Scope is handled by backend based on user context/role usually, or we add scope param to detailed stats if needed. For now assuming detailed stats respects auth context.
-                  keyService.getKeys()
-              ]);
+              const fetchPromises: Promise<any>[] = [
+                  consoleService.getDetailedUsageStats('30d')
+              ];
+              
+              if (canReadKeys) {
+                  fetchPromises.push(keyService.getKeys());
+              } else {
+                  fetchPromises.push(Promise.resolve({ success: true, data: [] }));
+              }
+              
+              if (canReadOAuth) {
+                  fetchPromises.push(oauthService.getClients());
+              } else {
+                  fetchPromises.push(Promise.resolve({ success: true, data: [] }));
+              }
+
+              const [statsRes, keysRes, oauthRes] = await Promise.all(fetchPromises);
 
               if (statsRes.success && statsRes.data) {
                   setDetailedStats(statsRes.data);
               }
 
               let filteredKeys = keysRes.success && keysRes.data ? keysRes.data : [];
+              let filteredOAuth = oauthRes.success && oauthRes.data ? oauthRes.data : [];
+              
               if (scope === 'personal') {
-                  filteredKeys = filteredKeys.filter(k => k.createdBy?.userId === user?.id);
+                  filteredKeys = filteredKeys.filter((k: any) => k.createdBy?.userId === user?.id);
+                  filteredOAuth = filteredOAuth.filter((c: any) => c.ownerId === user?.id);
               }
               setApiKeys(filteredKeys);
+              setOAuthClients(filteredOAuth);
 
           } catch (e) {
               console.error("Failed to load dashboard", e);
@@ -60,7 +83,7 @@ export const Overview: React.FC = () => {
           }
       }
       loadData();
-  }, [scope, user?.id]); 
+  }, [scope, user?.id, canReadKeys, canReadOAuth]); 
 
   if (!user) return null;
 
@@ -68,6 +91,8 @@ export const Overview: React.FC = () => {
   const maxReq = usageData.length > 0 ? Math.max(...usageData.map(u => u.requests)) : 100;
   
   const activeKeysCount = apiKeys.filter(k => k.status === 'active').length;
+  const activeOAuthCount = oauthClients.filter(c => c.status === 'active').length;
+  
   const errorRate = detailedStats?.totalRequests && detailedStats.totalRequests > 0 
       ? ((detailedStats.totalErrors / detailedStats.totalRequests) * 100).toFixed(2) 
       : '0.00';
@@ -75,10 +100,11 @@ export const Overview: React.FC = () => {
   const stats = {
       totalReqs: detailedStats?.totalRequests || 0,
       errorRate,
-      activeKeys: activeKeysCount
+      activeKeys: activeKeysCount,
+      activeOAuth: activeOAuthCount
   };
 
-  const isEmptyState = !loading && (detailedStats?.totalRequests || 0) === 0 && apiKeys.length === 0;
+  const isEmptyState = !loading && (detailedStats?.totalRequests || 0) === 0 && apiKeys.length === 0 && oauthClients.length === 0;
 
   return (
     <div className="space-y-6 animate-fade-in" onClick={() => isFilterOpen && setIsFilterOpen(false)}>
@@ -152,7 +178,7 @@ export const Overview: React.FC = () => {
        )}
 
        {/* Key Metrics Grid */}
-       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <MetricCard 
               icon={Activity} 
               label="Total Requests" 
@@ -177,6 +203,14 @@ export const Overview: React.FC = () => {
               color="purple"
               link="/console/credentials" // 指向 Keys 管理页
           />
+          <MetricCard 
+              icon={Code} 
+              label="Active OAuth Apps" 
+              value={stats.activeOAuth} 
+              subValue={scope === 'org' ? 'Across organization' : 'Owned by you'}
+              color="teal"
+              link="/console/oauth" 
+          />
           {scope === 'org' ? (
               <MetricCard 
                   icon={CreditCard} 
@@ -192,7 +226,7 @@ export const Overview: React.FC = () => {
                   label="Quota Used" 
                   value={`${detailedStats?.quotaStatus.percentUsed.toFixed(1) || '0.0'}%`}
                   subValue="Free Tier limit"
-                  color="teal"
+                  color="blue"
                   link="/console/usage" // 配额详情在 Usage
               />
           )}
@@ -239,6 +273,7 @@ export const Overview: React.FC = () => {
               </Card>
 
               {/* Active Keys List */}
+              {canReadKeys && (
               <Card title={scope === 'org' ? "Top Active Keys" : "My Active Keys"}>
                   <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left">
@@ -281,6 +316,55 @@ export const Overview: React.FC = () => {
                       </table>
                   </div>
               </Card>
+              )}
+
+              {/* Active OAuth Clients List */}
+              {canReadOAuth && (
+              <Card title={scope === 'org' ? "Top OAuth Apps" : "My OAuth Apps"}>
+                  <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                          <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50">
+                              <tr>
+                                  <th className="px-4 py-3">App Name</th>
+                                  <th className="px-4 py-3">Client ID</th>
+                                  {scope === 'org' && <th className="px-4 py-3">Owner</th>}
+                                  <th className="px-4 py-3 text-right">Status</th>
+                              </tr>
+                          </thead>
+                          <tbody>
+                              {oauthClients.slice(0, 5).map(client => (
+                                  <tr key={client.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                                          <div className="flex items-center gap-2">
+                                              <div className={`w-2 h-2 rounded-full ${client.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                              {client.name}
+                                          </div>
+                                      </td>
+                                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{client.id}</td>
+                                      {scope === 'org' && (
+                                          <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                                              {client.ownerId === user?.id ? 'You' : 'Member'}
+                                          </td>
+                                      )}
+                                      <td className="px-4 py-3 text-right">
+                                          <span className={`px-2 py-1 text-xs rounded-full ${client.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}`}>
+                                              {client.status}
+                                          </span>
+                                      </td>
+                                  </tr>
+                              ))}
+                              {oauthClients.length === 0 && (
+                                  <tr>
+                                      <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
+                                          No OAuth apps found. <Link to="/console/oauth" className="text-primary-600 hover:underline">Create one</Link>
+                                      </td>
+                                  </tr>
+                              )}
+                          </tbody>
+                      </table>
+                  </div>
+              </Card>
+              )}
           </div>
 
           {/* Sidebar Widgets */}
