@@ -63,15 +63,8 @@ export const Products: React.FC = () => {
 
       setLoadingModule(moduleId);
       try {
-          // Check if user has any active keys via service
-          const keysRes = await keyService.getKeys();
-          const hasActiveKey = keysRes.success && keysRes.data && keysRes.data.some(k => k.status === 'active');
-          
-          if (!hasActiveKey) {
-              // Auto-create a default key for the demo
-              await createApiKey('Default Key', ['ocr:read', 'face:read', 'liveness:read']);
-          }
-          
+          // Previously we checked for API keys here. 
+          // Now with STS, Playground handles token generation automatically.
           navigate(`/playground?cat=${moduleId}`);
       } catch (error) {
           console.error("Failed to prepare demo environment", error);

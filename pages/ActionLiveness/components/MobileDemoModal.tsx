@@ -54,13 +54,14 @@ export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClos
         url = `${baseUrl}/#/playground/${featureId}?embed=true&country=${countryCode}`;
       }
       
+      // If a custom token is provided (like STS token from Playground), append it
       if (token) {
         url += `&embed_token=${encodeURIComponent(token)}`;
       }
       
       setDemoUrl(url);
     }
-  }, [isOpen, token, featureId, countryCode]);
+  }, [isOpen, featureId, token, countryCode]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(demoUrl);
