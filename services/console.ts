@@ -102,8 +102,8 @@ export const consoleService = {
         return apiClient.get<UsageMetric[]>(`/orgs/usage/daily?period=${period}&scope=${scope}`);
     },
 
-    // New: Detailed Usage Stats for Dashboard
-    async getDetailedUsageStats(period: '30d' | '7d' = '30d'): Promise<ServiceResponse<DetailedUsageStats>> {
+    // Updated: Detailed Usage Stats for Dashboard connecting to real backend
+    async getDetailedUsageStats(period: '30d' | '7d' = '30d', scope: 'org' | 'personal' = 'org'): Promise<ServiceResponse<DetailedUsageStats>> {
         if (CONFIG.USE_MOCK) {
             await delay(500);
             const userStr = localStorage.getItem('vl_user_enterprise');
@@ -139,63 +139,56 @@ export const consoleService = {
                 });
             }
 
-            // Mock Aggregates
-            const byService: UsageBreakdownItem[] = [
-                { id: 'ocr', label: 'OCR', count: Math.floor(totalRequests * 0.6), percentage: 60, trend: 5.2 },
-                { id: 'face', label: 'Face Verification', count: Math.floor(totalRequests * 0.3), percentage: 30, trend: 1.8 },
-                { id: 'liveness', label: 'Liveness Detection', count: Math.floor(totalRequests * 0.1), percentage: 10, trend: -0.5 },
-            ];
-
-            const byEndpoint: UsageBreakdownItem[] = [
-                { id: '/kyc/ocr/id-card', label: 'ID Card OCR', count: Math.floor(totalRequests * 0.4), percentage: 40 },
-                { id: '/kyc/face/compare', label: 'Face Compare', count: Math.floor(totalRequests * 0.25), percentage: 25 },
-                { id: '/kyc/ocr/driver-license', label: 'Driver License OCR', count: Math.floor(totalRequests * 0.2), percentage: 20 },
-                { id: '/kyc/liveness', label: 'Liveness Check', count: Math.floor(totalRequests * 0.1), percentage: 10 },
-                { id: '/kyc/other', label: 'Other', count: Math.floor(totalRequests * 0.05), percentage: 5 },
-            ];
-
-            const byKey: UsageBreakdownItem[] = user.apiKeys?.map((k: any) => ({
-                id: k.id,
-                label: k.name,
-                count: Math.floor(totalRequests / (user.apiKeys.length || 1)), // Distribute evenly for mock
-                percentage: Math.floor(100 / (user.apiKeys.length || 1))
-            })) || [];
-
-            // Mock Quota Status
-            const limit = user.organization?.quotas?.['global']?.limit || 50000;
-            const used = totalRequests; // Just using the period total as 'used' for simplicity in mock
-            const remaining = Math.max(0, limit - used);
-            const percentUsed = (used / limit) * 100;
-            
-            // Forecast: Simple linear projection
-            const avgDaily = totalRequests / days;
-            const daysLeft = avgDaily > 0 ? Math.floor(remaining / avgDaily) : 999;
-            const forecastDate = new Date();
-            forecastDate.setDate(forecastDate.getDate() + daysLeft);
-
             return {
                 success: true,
                 data: {
                     totalRequests,
                     totalErrors,
-                    period,
                     timeline,
-                    byService,
-                    byEndpoint,
-                    byKey,
-                    quotaStatus: {
-                        used,
-                        limit,
-                        remaining,
-                        percentUsed,
-                        resetDate: user.organization?.quotas?.['global']?.resetAt || null,
-                        forecastDepletionDate: daysLeft < 90 ? forecastDate.toISOString().split('T')[0] : undefined
-                    }
-                }
+                    byService: [
+                        { name: 'OCR', count: Math.floor(totalRequests * 0.6), percentage: 60, color: 'blue' },
+                        { name: 'Face Match', count: Math.floor(totalRequests * 0.3), percentage: 30, color: 'purple' },
+                        { name: 'Liveness', count: Math.floor(totalRequests * 0.1), percentage: 10, color: 'green' }
+                    ]
+                } as any
             };
         }
 
-        return apiClient.get<DetailedUsageStats>(`/orgs/usage/detailed?period=${period}`);
+        // Call the real backend endpoint
+        const res = await apiClient.get<any>(`/orgs/usage/daily?period=${period}&scope=${scope}`);
+        
+        if (res.success && res.data) {
+            const data = res.data;
+            const timeline = data.timeline || [];
+            const totalRequests = data.totalRequests || 0;
+            
+            // Aggregate service totals from timeline
+            let ocrTotal = 0, faceTotal = 0, livenessTotal = 0;
+            timeline.forEach((day: any) => {
+                if (day.services) {
+                    ocrTotal += day.services.ocr || 0;
+                    faceTotal += day.services.face || 0;
+                    livenessTotal += day.services.liveness || 0;
+                }
+            });
+            
+            const calcPercentage = (val: number) => totalRequests > 0 ? Math.round((val / totalRequests) * 100) : 0;
+            
+            return {
+                success: true,
+                data: {
+                    totalRequests: data.totalRequests || 0,
+                    totalErrors: data.totalErrors || 0,
+                    timeline: timeline,
+                    byService: [
+                        { name: 'OCR', count: ocrTotal, percentage: calcPercentage(ocrTotal), color: 'blue' },
+                        { name: 'Face Match', count: faceTotal, percentage: calcPercentage(faceTotal), color: 'purple' },
+                        { name: 'Liveness', count: livenessTotal, percentage: calcPercentage(livenessTotal), color: 'green' }
+                    ]
+                } as any
+            };
+        }
+        return { success: false, error: res.error || "Failed to load usage stats" };
     },
 
     // Updated: Fetch Organization Audit Logs with backend mapping

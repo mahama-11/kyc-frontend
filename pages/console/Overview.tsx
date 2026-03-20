@@ -42,7 +42,7 @@ export const Overview: React.FC = () => {
           setLoading(true);
           try {
               const fetchPromises: Promise<any>[] = [
-                  consoleService.getDetailedUsageStats('30d')
+                  consoleService.getDetailedUsageStats('30d', scope)
               ];
               
               if (canReadOAuth) {
