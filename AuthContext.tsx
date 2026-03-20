@@ -110,7 +110,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     if (res.success && res.data) {
                         // 注意：这里也要传入旧的组织列表作为 backup，除非后端接口确保每次都带 orgs
                         const freshUser = ensureOrgContext(res.data, storedUser.organizations);
-                        setUser(freshUser);
+                        
+                        // Prevent infinite re-renders by doing deep comparison or specific field checks
+                        // If we just blindly setUser, it might trigger other useEffects that call initializeAuth
+                        setUser(prevUser => {
+                            // Simple check to see if we really need to update state
+                            if (prevUser && prevUser.id === freshUser.id && prevUser.permissions?.length === freshUser.permissions?.length) {
+                                return prevUser; // Return same reference to avoid trigger
+                            }
+                            return freshUser;
+                        });
                         syncApiClient(freshUser);
                         localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
                     }
@@ -126,6 +135,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // Poll for user updates (permissions, roles, status) every 60 seconds
+  // NOTE: Disabled continuous polling to prevent infinite loops and reduce network spam.
+  // We now rely on explicit refresh triggers when data changes (e.g. org switch, profile update).
+  /*
   useEffect(() => {
       if (!user) return;
       
@@ -135,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return () => clearInterval(interval);
   }, [user?.id]); // Restart if user ID changes
+  */
 
   const login = async (email: string, password?: string) => {
     setIsLoading(true);

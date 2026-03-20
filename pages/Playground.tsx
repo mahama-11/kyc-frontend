@@ -164,15 +164,15 @@ export const Playground: React.FC = () => {
 
   // --- Fetch STS Token on mount ---
   useEffect(() => {
-      const fetchToken = async () => {
-          // If we already have a token from URL (embed_token), use it
-          if (embedToken) {
-              setCustomToken(embedToken);
-              return;
-          }
+      // If we already have a token from URL (embed_token), use it
+      if (embedToken) {
+          setCustomToken(embedToken);
+          return;
+      }
 
-          if (!user) return;
-          
+      if (!user) return;
+      
+      const fetchToken = async () => {
           setTokenLoading(true);
           try {
               const res = await authService.getSandboxToken(selectedFeature);
@@ -192,7 +192,8 @@ export const Playground: React.FC = () => {
       };
       
       fetchToken();
-  }, [user, selectedFeature, embedToken]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, selectedFeature, embedToken]);
 
   const fetchQuota = async () => {
       if (!user) return;
@@ -211,7 +212,8 @@ export const Playground: React.FC = () => {
 
   useEffect(() => {
       fetchQuota();
-  }, [user, selectedFeature]); 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, selectedFeature]); 
 
   // Auto-reveal key logic is removed as we now use STS token
 
