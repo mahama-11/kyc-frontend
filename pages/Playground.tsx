@@ -29,7 +29,7 @@ export const Playground: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { featureId } = useParams();
-  const { user, createApiKey } = useAuth();
+  const { user } = useAuth();
   
   // -- Unified Embed Mode --
   const isH5Mode = searchParams.get('embed') === 'true';

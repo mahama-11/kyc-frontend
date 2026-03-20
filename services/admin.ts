@@ -26,7 +26,7 @@ export const adminService = {
               success: true,
               data: {
                   totalUsers: users.length,
-                  activeKeys: users.reduce((acc, u) => acc + u.apiKeys.filter(k => k.status === 'active').length, 0),
+                  activeKeys: users.reduce((acc, u) => acc + (u.oauthClients ? u.oauthClients.filter(k => k.status === 'active').length : 0), 0),
                   totalRequests: 154200, 
                   systemHealth: 100
               }

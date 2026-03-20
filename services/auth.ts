@@ -24,10 +24,6 @@ export const authService = {
             // Mask secrets for security simulation
             const safeUser = {
                 ...user,
-                apiKeys: user.apiKeys?.map(k => {
-                    const { secret, ...rest } = k as any;
-                    return rest;
-                }) || [],
                 isPlatformAdmin: user.role === 'admin'
             };
             return { success: true, data: safeUser };
@@ -36,10 +32,11 @@ export const authService = {
         // Auto-create for demo convenience in mock mode
         const newUser = mockDb.createNewUserObject(email.split('@')[0], email);
         mockDb.createUser(newUser);
-        // Mask secret for return
-        // Casting to any to access secret from mock object
-        const { secret, ...restKey } = (newUser.apiKeys?.[0] || {}) as any;
-        const safeNewUser = { ...newUser, apiKeys: [restKey] };
+        
+        const safeNewUser = {
+            ...newUser,
+            isPlatformAdmin: newUser.role === 'admin'
+        };
         
         return { success: true, data: safeNewUser };
     } else {
@@ -73,7 +70,6 @@ export const authService = {
             // 4. Sanitize potentially unsafe user object immediately after login
             if (user) {
                 if (!user.permissions) user.permissions = [];
-                if (!user.apiKeys) user.apiKeys = [];
                 // Fallback for platform admin if backend missed it
                 if (user.role === 'admin' && user.isPlatformAdmin === undefined) {
                     user.isPlatformAdmin = true;
@@ -96,10 +92,6 @@ export const authService = {
           if (admin) {
               const safeAdmin = {
                   ...admin,
-                  apiKeys: admin.apiKeys?.map(k => {
-                      const { secret, ...rest } = k as any;
-                      return rest;
-                  }) || [],
                   isPlatformAdmin: true
               };
               return { success: true, data: safeAdmin };
@@ -123,10 +115,10 @@ export const authService = {
         newUser.avatar = defaultAvatar;
         mockDb.createUser(newUser);
         
-        // Mask secret for return
-        // Casting to any to access secret from mock object
-        const { secret, ...restKey } = (newUser.apiKeys?.[0] || {}) as any;
-        const safeNewUser = { ...newUser, apiKeys: [restKey] };
+        const safeNewUser = {
+            ...newUser,
+            isPlatformAdmin: newUser.role === 'admin'
+        };
 
         return { success: true, data: safeNewUser };
     } else {
@@ -161,11 +153,7 @@ export const authService = {
         const updated = mockDb.updateUser(userId, data);
         if (updated) {
              const safeUpdated = {
-                ...updated,
-                apiKeys: updated.apiKeys?.map(k => {
-                    const { secret, ...rest } = k as any;
-                    return rest;
-                }) || []
+                ...updated
             };
             return { success: true, data: safeUpdated };
         }
@@ -253,14 +241,8 @@ export const authService = {
           if (!userId) return { success: false, error: "No session" };
           const user = mockDb.getUserById(userId);
           if (user) {
-              // SECURITY SIMULATION: Remove secrets from nested API keys
               const safeUser = {
                   ...user,
-                  apiKeys: user.apiKeys?.map(k => {
-                      // Destructure secret out to exclude it
-                      const { secret, ...rest } = k as any;
-                      return rest;
-                  }) || [],
                   isPlatformAdmin: user.role === 'admin'
               };
               return { success: true, data: safeUser };
@@ -274,22 +256,16 @@ export const authService = {
               // 1. Ensure permissions exist if backend misses it
               if (!u.permissions) u.permissions = [];
               
-              // 2. Ensure apiKeys is array
-              if (!u.apiKeys) u.apiKeys = [];
-              
               // 3. Map Legacy Fields if necessary
-              if (Array.isArray(u.apiKeys)) {
-                  u.apiKeys = u.apiKeys.map((k: any) => ({
-                      ...k,
-                      createdAt: k.createdAt || k.created_at || new Date().toISOString(),
-                      lastUsed: k.lastUsed || k.last_used_at || k.last_used || null,
-                      // Ensure secret is NOT present (Backend should handle this, but double check)
-                      secret: undefined
-                  }));
+              if (!u.organizations) {
+                  u.organizations = [{
+                      id: u.currentOrgId || 'org_1',
+                      name: (u as any).company || 'Default Org',
+                      role: u.orgRole || 'owner'
+                  }];
               }
-
-              // 4. Calculate Platform Admin flag
-              u.isPlatformAdmin = u.role === 'admin' || !!u.isPlatformAdmin;
+              
+              return { success: true, data: u };
           }
           return response;
       }

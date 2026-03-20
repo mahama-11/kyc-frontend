@@ -11,7 +11,7 @@ import { PRODUCT_STRUCTURE, TRANSLATIONS } from '../constants';
 export const Products: React.FC = () => {
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang].products;
-  const { user, createApiKey } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   

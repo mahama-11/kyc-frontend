@@ -193,20 +193,6 @@ class MockDB {
             currentOrgId: orgId,
             organizations: [{ id: orgId, name: org.name, role: 'owner' }],
             permissions: ['*'],
-            apiKeys: [
-                {
-                    id: 'key_prod',
-                    name: 'Production Server',
-                    prefix: 'pk_live_8372',
-                    secret: 'sk_live_demo_secret_key_12345',
-                    status: 'active',
-                    scopes: ['ocr:read', 'face:read'],
-                    organizationId: orgId,
-                    createdBy: { userId: ownerId, name: 'Demo Owner', avatar: '' },
-                    createdAt: new Date().toISOString(),
-                    stats: { totalRequests24h: 1205, successRate: 99.8 }
-                } as ApiKeyWithSecret
-            ],
             webhooks: [],
             oauthClients: [],
             status: 'active',
@@ -224,12 +210,11 @@ class MockDB {
             // Added required organizations property to fix User interface compliance
             organizations: [],
             permissions: [],
-            apiKeys: [],
-            oauthClients: [],
             status: 'active',
-            notifications: []
+            lastLogin: new Date().toISOString(),
+            oauthClients: []
         };
-
+        
         org.members = [{
             id: 'mem_1',
             userId: ownerId,
@@ -337,9 +322,6 @@ class MockDB {
             organization: org,
             currentOrgId: orgId,
             organizations: [{ id: orgId, name: org.name, role: 'owner' }],
-            apiKeys: [
-               generateApiKey('Default Demo Key', ['ocr:read', 'face:read', 'liveness:read'], { id, name, avatar: '' }, orgId)
-            ],
             webhooks: [],
             oauthClients: [],
             status: 'active',
@@ -581,6 +563,7 @@ class MockDB {
         if (!user) throw new Error("User not found");
 
         const client: OAuthClient = {
+            id: `client_${Math.random().toString(36).substr(2, 12)}`,
             client_id: `client_${Math.random().toString(36).substr(2, 12)}`,
             client_secret: `sec_${Math.random().toString(36).substr(2, 32)}`, 
             name: data.name,

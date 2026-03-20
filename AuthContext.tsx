@@ -20,8 +20,6 @@ interface AuthContextType {
   updatePassword: (current: string, newPass: string) => Promise<{ success: boolean; error?: string }>;
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
   switchOrganization: (orgId: string) => Promise<boolean>;
-  createApiKey: (name: string, scopes: ApiScope[]) => Promise<ServiceResponse<ApiKeyWithSecret>>;
-  revokeApiKey: (id: string) => Promise<void>;
   toggleUserStatus: (userId: string) => Promise<void>;
   inviteMember: (email: string, role: OrgRole) => Promise<void>;
   updateMemberRole: (memberId: string, role: OrgRole) => Promise<void>;
@@ -281,25 +279,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // ... (其余方法保持不变)
-  const createApiKey = async (name: string, scopes: ApiScope[]) => {
-    if (!user) return { success: false, error: "User not authenticated" };
-    console.log('Creating key for user:', user.id);
-    const response = await keyService.createKey(user.id, name, scopes);
-    console.log('Create key response:', response);
-    if (response.success) {
-        await refreshUser();
-    }
-    return response;
-  };
-
-  const revokeApiKey = async (id: string) => {
-    if (!user) return;
-    const response = await keyService.revokeKey(user.id, id);
-    if (response.success) {
-        await refreshUser();
-    }
-  };
-
   const toggleUserStatus = async (targetUserId: string) => {
       if (!user || !user.isPlatformAdmin) return;
       await orgService.toggleUserStatus(user.id, targetUserId);
@@ -365,7 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login, adminLogin, register, requestPasswordReset, logout, 
         updateUserProfile, updatePassword, deleteAccount,
         switchOrganization,
-        createApiKey, revokeApiKey, toggleUserStatus, 
+        toggleUserStatus, 
         inviteMember, removeMember, updatePlan, updateMemberRole, getAvailableRoles,
         isLoading, refreshUser
     }}>

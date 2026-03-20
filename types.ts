@@ -60,14 +60,17 @@ export interface ApiKeyWithSecret extends ApiKey {
 }
 
 export interface OAuthClient {
-    client_id: string;
-    client_secret?: string;
-    name: string;
-    description?: string;
-    redirect_uri: string;
-    scopes: string;
-    status: 'active' | 'inactive';
-    created_at: string;
+  id: string;
+  client_id?: string;
+  client_secret?: string;
+  name: string;
+  description?: string;
+  redirect_uri: string;
+  scopes: string;
+  status: string;
+  ownerId?: string;
+  created_at?: string;
+  createdAt?: string;
 }
 
 export interface Webhook {
@@ -252,7 +255,6 @@ export interface User {
   organization?: Organization; 
   organizations: UserOrg[]; // 对应后端返回的 data.user.orgs
   permissions: string[]; 
-  apiKeys?: ApiKey[]; 
   oauthClients?: OAuthClient[];
   webhooks?: Webhook[];
   status: 'active' | 'suspended';

@@ -14,12 +14,9 @@ export const Integration: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'web' | 'ios' | 'android'>('web');
     const [copied, setCopied] = useState(false);
 
-    // FIX: Safe access to API keys to prevent crash if array is empty or undefined
-    const activeKey = user?.apiKeys?.find(k => k.status === 'active');
-    // Fallback to first key if no active key, or a placeholder string
-    // Secret is optional on ApiKey type, so we use optional chaining
-    const apiKey = activeKey?.secret || user?.apiKeys?.[0]?.secret || '<YOUR_API_KEY>';
-    const hasKeys = user?.apiKeys && user.apiKeys.length > 0;
+    const activeOAuthApp = user?.oauthClients?.find(c => c.status === 'active');
+    const oauthClientId = activeOAuthApp?.id || '<YOUR_CLIENT_ID>';
+    const hasApps = user?.oauthClients && user.oauthClients.length > 0;
 
     const handleCopy = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -31,7 +28,7 @@ export const Integration: React.FC = () => {
         web: `import { Verilocale } from '@verilocale/js-sdk';
 
 // Initialize
-const vl = new Verilocale('${apiKey}');
+const vl = new Verilocale('${oauthClientId}');
 
 // Capture & Verify ID
 vl.mount('#verify-container', {
@@ -43,7 +40,7 @@ vl.mount('#verify-container', {
         ios: `import VerilocaleSDK
 
 // AppDelegate.swift
-Verilocale.configure(apiKey: "${apiKey}")
+Verilocale.configure(clientId: "${oauthClientId}")
 
 // ViewController.swift
 let config = VLConfig(flow: .documentVerification)
@@ -53,7 +50,7 @@ present(vc, animated: true)`,
         android: `import com.verilocale.sdk.Verilocale
 
 // MainActivity.kt
-Verilocale.init(this, "${apiKey}")
+Verilocale.init(this, "${oauthClientId}")
 
 // Launch Flow
 val intent = Verilocale.createIntent(this, VerilocaleFlow.DOCUMENT_VERIFICATION)
@@ -67,14 +64,14 @@ startActivityForResult(intent, REQUEST_CODE)`
                 <p className="text-sm text-slate-500 dark:text-slate-400">Drop-in SDKs for web and mobile applications.</p>
             </div>
 
-            {!hasKeys && (
+            {!hasApps && (
                 <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-900 p-4 rounded-lg flex items-start gap-3">
                     <AlertTriangle className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" size={20} />
                     <div>
-                        <h4 className="text-sm font-bold text-yellow-800 dark:text-yellow-200">No API Key Detected</h4>
+                        <h4 className="text-sm font-bold text-yellow-800 dark:text-yellow-200">No OAuth App Detected</h4>
                         <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                            You need an API key to use the SDK. 
-                            <Link to="/console/credentials" className="underline ml-1 font-medium hover:text-yellow-900">Create one here</Link>.
+                            You need an OAuth App to use the SDK. 
+                            <Link to="/console/oauth" className="underline ml-1 font-medium hover:text-yellow-900">Create one here</Link>.
                         </p>
                     </div>
                 </div>

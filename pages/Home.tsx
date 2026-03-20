@@ -62,7 +62,7 @@ const VisualDemo: React.FC = () => {
 export const Home: React.FC = () => {
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang];
-  const { user, createApiKey } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [isDemoLoading, setIsDemoLoading] = useState(false);
 
@@ -76,15 +76,8 @@ export const Home: React.FC = () => {
 
       setIsDemoLoading(true);
       try {
-          // 2. Check Key via Service (Fresh data)
-          const keysRes = await keyService.getKeys();
-          const hasActiveKey = keysRes.success && keysRes.data && keysRes.data.some(k => k.status === 'active');
-          
-          if (!hasActiveKey) {
-              await createApiKey('Default Key', ['ocr:read', 'face:read', 'liveness:read']);
-          }
-          
-          // 3. Navigate
+          // Since API Key auto-create is removed, just navigate to Playground
+          // The Playground will automatically fetch an STS token.
           navigate('/playground');
       } catch (error) {
           console.error("Failed to prepare demo environment", error);

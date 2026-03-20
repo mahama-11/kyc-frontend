@@ -44,16 +44,16 @@ export const Profile: React.FC = () => {
   }
 
   // Get the first active key or the first key available
-  const activeKey = user.apiKeys?.find(k => k.status === 'active') || user.apiKeys?.[0];
-  // Casting to any because secret is not on ApiKey type
-  const displayKey = (activeKey as any)?.secret || '';
+  const activeOAuthApp = user.oauthClients?.find(c => c.status === 'active') || user.oauthClients?.[0];
+  // Casting to any because secret is not on OAuthClient type
+  const displayClientId = activeOAuthApp?.id || '';
 
   const handleCopyKey = () => {
-    if (displayKey) {
-        navigator.clipboard.writeText(displayKey);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-    }
+      if (displayClientId) {
+          navigator.clipboard.writeText(displayClientId);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+      }
   };
 
   const handleAcceptInvite = async (invite: Invitation) => {
@@ -129,20 +129,20 @@ export const Profile: React.FC = () => {
 
         {/* Settings Column */}
         <div className="md:col-span-2 space-y-6">
-           {/* API Key Card */}
-           <Card title={t.common.api_key}>
+           {/* OAuth App Card */}
+           <Card title="Active OAuth App">
                <div className="flex flex-col gap-2">
                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">
-                       {t.profile.key_desc}
+                       Your primary active OAuth Client ID for quick integration.
                    </p>
                    <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
                        <Key size={18} className="text-primary-500 flex-shrink-0"/>
                        <code className="flex-grow font-mono text-sm text-slate-700 dark:text-slate-300 truncate">
-                           {displayKey || t.profile.no_key}
+                           {displayClientId || 'No active apps'}
                        </code>
                        <button 
                         onClick={handleCopyKey}
-                        disabled={!displayKey}
+                        disabled={!displayClientId}
                         className="text-slate-500 hover:text-primary-600 p-1 rounded disabled:opacity-50"
                        >
                            {copied ? <Check size={18}/> : <Copy size={18}/>}

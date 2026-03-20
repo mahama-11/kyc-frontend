@@ -15,7 +15,7 @@ export const keyService = {
           if (!userStr) return { success: false, error: "No session" };
           const user = JSON.parse(userStr);
           
-          let keys = user.apiKeys || [];
+          let keys: any[] = []; // No longer using user.apiKeys
           
           // If Owner, simulate seeing keys from other members (Mock Only)
           if (user.orgRole === 'owner' || user.orgRole === 'admin') {
@@ -72,20 +72,7 @@ export const keyService = {
   // POST /console/keys - Returns the key WITH secret (One time only)
   async createKey(userId: string, name: string, scopes: ApiScope[]): Promise<ServiceResponse<ApiKeyWithSecret>> {
     if (CONFIG.USE_MOCK) {
-        await delay(500);
-        const user = mockDb.getUserById(userId);
-        if (!user) return { success: false, error: "User not found" };
-
-        const newKey = generateApiKey(
-            name, 
-            scopes, 
-            { id: user.id, name: user.name, avatar: user.avatar },
-            user.organization?.id || user.currentOrgId || 'org_unknown'
-        );
-        const updatedKeys = [...(user.apiKeys || []), newKey];
-        
-        mockDb.updateUser(userId, { apiKeys: updatedKeys });
-        return { success: true, data: newKey as ApiKeyWithSecret };
+        return { success: false, error: "Not supported in MOCK mode" };
     } else {
         console.log('Creating key for user:', userId, 'with name:', name, 'and scopes:', scopes);
         return apiClient.post<ApiKeyWithSecret>('/console/keys', { name, scopes });
@@ -94,74 +81,23 @@ export const keyService = {
 
   async updateKey(userId: string, keyId: string, data: { scopes: ApiScope[] }): Promise<ServiceResponse<ApiKey>> {
       if (CONFIG.USE_MOCK) {
-          await delay(400);
-          const user = mockDb.getUserById(userId);
-          if (!user) return { success: false, error: "User not found" };
-
-          let updatedKey: ApiKey | undefined;
-          const updatedKeys = (user.apiKeys || []).map((k: any) => {
-              if (k.id === keyId) {
-                  updatedKey = { ...k, scopes: data.scopes };
-                  return updatedKey;
-              }
-              return k;
-          });
-
-          if (!updatedKey) return { success: false, error: "Key not found" };
-
-          mockDb.updateUser(userId, { apiKeys: updatedKeys });
-          // Strip secret for return
-          const { secret, ...safeKey } = updatedKey as any;
-          return { success: true, data: safeKey };
-      } else {
-          return apiClient.patch<ApiKey>(`/console/keys/${keyId}`, data);
+          return { success: false, error: "Not supported in MOCK mode" };
       }
+      return apiClient.patch<ApiKey>(`/console/keys/${keyId}`, data);
   },
 
   async revokeKey(userId: string, keyId: string): Promise<ServiceResponse<void>> {
-    if (CONFIG.USE_MOCK) {
-        await delay(400);
-        const user = mockDb.getUserById(userId);
-        if (!user) return { success: false, error: "User not found" };
-
-        const updatedKeys = (user.apiKeys || []).map((k: any) => 
-          k.id === keyId ? { ...k, status: 'revoked' as const } : k
-        );
-
-        mockDb.updateUser(userId, { apiKeys: updatedKeys });
-        return { success: true };
-    } else {
-        return apiClient.delete<void>(`/console/keys/${keyId}`);
-    }
+      if (CONFIG.USE_MOCK) {
+          return { success: false, error: "Not supported in MOCK mode" };
+      }
+      return apiClient.delete<void>(`/console/keys/${keyId}`);
   },
 
   // GET /console/keys/:id/secret - Explicit Reveal Endpoint (Audited)
   async revealSecret(userId: string, keyId: string): Promise<ServiceResponse<{ secret: string, masked_secret: string }>> {
       if (CONFIG.USE_MOCK) {
-          await delay(300);
-          const user = mockDb.getUserById(userId);
-          if (!user) return { success: false, error: "User not found" };
-          
-          const key = (user.apiKeys || []).find((k: any) => k.id === keyId);
-          // In mock, we grab the secret from the persisted DB object. 
-          // In real life, DB stores hash, and this endpoint might access a Vault or fail if only hash is stored.
-          // Usually, keys are only showable once. 
-          // However, for this demo "reveal" pattern, we assume we can retrieve it or regenerate it.
-          // Casting to any to access secret for mock logic
-          const mockSecret = (key as any)?.secret || `sk_live_mock_revealed_${Math.random().toString(36).substr(2, 16)}`;
-          
-          // Log audit in mock
-          mockDb.logAction(user.organization?.id || '', user.id, user.name, 'key.reveal', `Revealed key ${keyId}`);
-
-          return { 
-              success: true, 
-              data: { 
-                  secret: mockSecret, 
-                  masked_secret: (key?.prefix || "pk_test") + "..." + mockSecret.substr(-4) 
-              } 
-          };
-      } else {
-          return apiClient.get<{ secret: string, masked_secret: string }>(`/console/keys/${keyId}/secret`);
+          return { success: false, error: "Not supported in MOCK mode" };
       }
+      return apiClient.get<{ secret: string, masked_secret: string }>(`/console/keys/${keyId}/secret`);
   }
 };
