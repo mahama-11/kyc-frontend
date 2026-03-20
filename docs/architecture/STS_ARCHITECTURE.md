@@ -80,6 +80,7 @@
 ## 4. 实施路线图
 
 1.  [x] **Phase 1**: 路由层支持 `allowEmbed` 控制（已完成）。
-2.  [x] **Phase 2**: Playground 增加二维码生成功能（已完成，Mobile Demo Modal）。
-3.  [ ] **Phase 3**: 后端实现 STS 接口与 JWT 签发（待开发）。
-4.  [ ] **Phase 4**: 前端对接 STS Token，废弃 `embed_token`（待开发）。
+2.  [x] **Phase 2**: Playground 增加二维码生成功能（已完成，Mobile Demo Modal 已泛化到所有模块）。
+3.  [x] **Phase 2.1**: H5 页面交互优化，支持前/后置摄像头自动对焦与单页流转视图（已完成）。
+4.  [ ] **Phase 3**: 后端实现 STS 接口与 JWT 签发（待开发）。
+5.  [ ] **Phase 4**: 前端对接 STS Token，废弃 `embed_token` 传 API Key 的不安全模式（待开发）。

@@ -1,21 +1,29 @@
-# H5 活体鉴权第三方集成指南（MVP）
+# H5 移动端与第三方集成指南（MVP）
 
 ## 目标
 
-- 为第三方应用提供可嵌入的“动作活体鉴权”能力，兼容移动端浏览器与内嵌 WebView。
+- 为第三方应用提供可嵌入的 AI 能力（包含动作活体鉴权、证件 OCR、人脸比对等），兼容移动端浏览器与内嵌 WebView。
 
 ## 集成模式
 
-- 直链嵌入（iframe）
-  - URL：`#/action-liveness?embed=true&embed_token=<API_KEY>`
-    - `embed=true`: 必选参数，用于启用 H5 极简模式。
+- 直链嵌入（iframe 或 Webview）
+  - URL 模式 A (活体专属)：`#/action-liveness?embed=true&embed_token=<API_KEY>`
+  - URL 模式 B (通用 Playground)：`#/playground/<feature_id>?embed=true&embed_token=<API_KEY>`
+    - `embed=true`: 必选参数，用于启用 H5 极简沉浸式模式（隐藏控制台导航、Sidebar 等）。
     - `embed_token`: **必选**（当前 MVP 方案），直接传递 API Key 进行鉴权。请注意不要在公网暴露高权限 Key，建议使用受限 Key。
   - 通信：`postMessage`（父子窗口事件），约定 `event.type` 与数据结构，并严格使用 `targetOrigin`
   - 目标源（targetOrigin）：通过环境变量 `VITE_EMBED_TARGET_ORIGIN` 配置允许的目标源；发送消息时使用该值，不建议使用 `'*'`
 - SDK 封装（后续迭代）
   - 封装录制/上传/轮询与事件回调；内部基于 iframe/postMessage 或直链API
-- 深链（Deep Link）
-  - 在移动端通过 URL scheme 拉起指定页面与会话参数（如 `session_id` 或短令牌）
+
+## 硬件与设备支持
+
+- **智能摄像头调度**：
+  - `facingMode` 自动适配：当请求证件 OCR 或通用文档时，H5 将默认调用设备的**后置摄像头 (`environment`)** 并开启连续自动对焦 (`focusMode: continuous`)。
+  - 当请求人脸比对或活体检测时，H5 将默认调用设备的**前置摄像头 (`user`)**。
+- **UI 适配**：
+  - 在 H5/Embed 模式下，系统采用 Paging（单页切换）视图，用户完成输入后，输入区将隐藏并全屏展示结果，提供原生的移动端体验。
+  - 移除了所有不必要的系统级浮窗（如 VeriBot AI），确保沉浸式体验。
 
 ## 参数与安全
 
