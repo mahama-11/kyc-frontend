@@ -11,7 +11,13 @@
     "ci:quick": "npm run typecheck && npm run build",
     "ci:all": "npm run ci:quick",
     "dev:playwright": "vite --host 127.0.0.1 --port 3000",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "tsc -p tsconfig.json --noEmit"
+    ]
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
@@ -23,9 +29,13 @@
     "react-router-dom": "^7.9.6"
   },
   "devDependencies": {
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
     "@playwright/test": "^1.58.2",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }
