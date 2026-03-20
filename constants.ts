@@ -49,10 +49,10 @@ export const OCR_LANGUAGES: OCRLanguageOption[] = [
 ];
 
 export const API_SCOPES: { id: ApiScope; label: string; desc: string }[] = [
-  { id: 'ocr:read', label: 'OCR Read', desc: 'Allow reading document data' },
-  { id: 'liveness:read', label: 'Liveness Check', desc: 'Perform liveness detection' },
-  { id: 'face:read', label: 'Face Verify', desc: 'Perform 1:1 face verification' },
-  { id: 'face:write', label: 'Face Enrollment', desc: 'Add faces to database' },
+  { id: 'ocr:read', label: 'OCR Text Recognition', desc: 'Extract text from images and documents' },
+  { id: 'face:read', label: 'Face Recognition', desc: 'Compare and search faces' },
+  { id: 'face:write', label: 'Face Management', desc: 'Add or remove faces from collections' },
+  { id: 'liveness:read', label: 'Liveness Detection', desc: 'Verify physical presence and anti-spoofing' },
 ];
 
 export const PRICING_PLANS: Plan[] = [
