@@ -1,1 +1,22 @@
-npx lint-staged
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "======================================"
+echo "⚡ Frontend Pre-commit: Code Quality Check"
+echo "======================================"
+
+echo "[1/2] Running lint-staged (typecheck)..."
+if ! npx lint-staged; then
+  echo "❌ Typecheck or lint failed. Please fix the errors above."
+  exit 1
+fi
+echo "✅ lint-staged passed."
+
+echo "[2/2] Running AI Documentation Sync Check..."
+if ! ./scripts/ai-doc-check.sh; then
+  echo "❌ AI Documentation check failed or aborted by user."
+  exit 1
+fi
+
+echo "✅ Frontend Pre-commit checks passed!"
+exit 0
