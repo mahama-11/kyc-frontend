@@ -1,12 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Copy, Check, AlertTriangle, Eye, RotateCw } from 'lucide-react';
+import { Key, Plus, Trash2, Copy, Check, Edit, RefreshCw, ArrowRightLeft, ShieldAlert, AlertTriangle, Eye } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { usePermissions } from '../PermissionContext';
 import { useTheme } from '../App';
 import { TRANSLATIONS, API_SCOPES } from '../constants';
 import { Button, Card, Badge, Modal, ConfirmDialog } from '../components/UI';
 import { oauthService } from '../services/oauth';
+import { orgService } from '../services/org';
+import { useToast } from '../components/Toast';
 import { OAuthClient, ApiScope } from '../types';
 
 export const OAuth: React.FC = () => {
@@ -14,6 +16,7 @@ export const OAuth: React.FC = () => {
     const { can } = usePermissions(); // Use Permission Context
     const { lang } = useTheme();
     const t = TRANSLATIONS[lang].oauth;
+    const toast = useToast();
     
     const [clients, setClients] = useState<OAuthClient[]>([]);
     const [loading, setLoading] = useState(true);
@@ -25,9 +28,23 @@ export const OAuth: React.FC = () => {
     const [newClientDesc, setNewClientDesc] = useState('');
     const [redirectUri, setRedirectUri] = useState('');
     const [selectedScopes, setSelectedScopes] = useState<ApiScope[]>(['ocr:read']);
+    const [createAssigneeId, setCreateAssigneeId] = useState('');
 
     // Success/Secret Modal (Used for Creation, Reveal, Reset)
     const [secretModalData, setSecretModalData] = useState<{ id: string, secret: string, type: 'create' | 'reveal' | 'reset' } | null>(null);
+    
+    // Manage States
+    const [editingClient, setEditingClient] = useState<OAuthClient | null>(null);
+    const [editLoading, setEditLoading] = useState(false);
+    
+    const [transferringClient, setTransferringClient] = useState<OAuthClient | null>(null);
+    const [transferLoading, setTransferLoading] = useState(false);
+    const [selectedMemberId, setSelectedMemberId] = useState('');
+    const [orgMembers, setOrgMembers] = useState<any[]>([]);
+    
+    const [rotatingClient, setRotatingClient] = useState<OAuthClient | null>(null);
+    const [rotateLoading, setRotateLoading] = useState(false);
+    const [rotateConfirmText, setRotateConfirmText] = useState('');
     
     // Action States
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -55,13 +72,27 @@ export const OAuth: React.FC = () => {
         }
     };
 
+    const fetchOrgMembers = async () => {
+        try {
+            const res = await orgService.getMembers();
+            if (res.success && res.data) {
+                setOrgMembers(res.data);
+            }
+        } catch (e) {
+            console.error("Failed to load org members", e);
+        }
+    };
+
     useEffect(() => {
         if (!isViewer) {
             fetchClients();
+            if (user?.orgRole === 'admin' || user?.orgRole === 'owner') {
+                fetchOrgMembers();
+            }
         } else {
             setLoading(false);
         }
-    }, [isViewer]);
+    }, [isViewer, user]);
 
     if (!user) return (
         <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -86,9 +117,10 @@ export const OAuth: React.FC = () => {
             const res = await oauthService.registerClient(user.id, {
                 name: newClientName,
                 description: newClientDesc,
-                redirect_uri: '',
-                scopes: selectedScopes.join(' ')
-            });
+                redirect_uri: redirectUri,
+                scopes: selectedScopes.join(' '),
+                owner_id: createAssigneeId || undefined
+            } as any);
 
             if (res.success && res.data) {
                 setSecretModalData({ 
@@ -101,10 +133,13 @@ export const OAuth: React.FC = () => {
                 setNewClientDesc('');
                 setRedirectUri('');
                 setSelectedScopes(['ocr:read']);
+                setCreateAssigneeId('');
                 fetchClients();
+            } else {
+                toast.error(res.error || 'Failed to create client');
             }
-        } catch (e) {
-            console.error(e);
+        } catch (e: any) {
+            toast.error(e.message || 'An error occurred');
         } finally {
             setCreateLoading(false);
         }
@@ -163,6 +198,75 @@ export const OAuth: React.FC = () => {
         );
     };
 
+    const handleEditClient = async () => {
+        if (!editingClient || !editingClient.name) return;
+        setEditLoading(true);
+        try {
+            const res = await oauthService.updateClient(editingClient.client_id, {
+                name: editingClient.name,
+                description: editingClient.description,
+                redirect_uri: editingClient.redirect_uri,
+                scopes: editingClient.scopes,
+            });
+            if (res.success) {
+                toast.success('Client updated successfully');
+                setEditingClient(null);
+                fetchClients();
+            } else {
+                toast.error(res.error || 'Failed to update client');
+            }
+        } catch (e: any) {
+            toast.error(e.message || 'An error occurred');
+        } finally {
+            setEditLoading(false);
+        }
+    };
+
+    const handleTransfer = async () => {
+        if (!transferringClient || !selectedMemberId) return;
+        setTransferLoading(true);
+        try {
+            const res = await oauthService.transferOwnership(transferringClient.client_id, selectedMemberId);
+            if (res.success) {
+                toast.success('Ownership transferred successfully');
+                setTransferringClient(null);
+                setSelectedMemberId('');
+                fetchClients();
+            } else {
+                toast.error(res.error || 'Failed to transfer ownership');
+            }
+        } catch (e: any) {
+            toast.error(e.message || 'An error occurred');
+        } finally {
+            setTransferLoading(false);
+        }
+    };
+
+    const handleRotate = async () => {
+        if (!rotatingClient) return;
+        if (rotateConfirmText !== rotatingClient.name) {
+            toast.error('Please type the exact client name to confirm');
+            return;
+        }
+        setRotateLoading(true);
+        try {
+            const res = await oauthService.resetSecret(user.id, rotatingClient.client_id);
+            if (res.success && res.data) {
+                toast.success('Secret rotated successfully');
+                setSecretModalData({ id: rotatingClient.client_id, secret: res.data.client_secret, type: 'reset' });
+                setRotatingClient(null);
+                setRotateConfirmText('');
+                fetchClients();
+            } else {
+                toast.error(res.error || 'Failed to rotate secret');
+            }
+        } catch (e: any) {
+            toast.error(e.message || 'An error occurred');
+        } finally {
+            setRotateLoading(false);
+        }
+    };
+
     const CopyButton = ({ text }: { text: string }) => {
         const [copied, setCopied] = useState(false);
         const handleCopy = () => {
@@ -210,7 +314,189 @@ export const OAuth: React.FC = () => {
                 )}
             </div>
 
-            {/* Create Client Modal */}
+            {/* Edit Client Modal */}
+            {editingClient && (
+                <Modal
+                    isOpen={!!editingClient}
+                    onClose={() => setEditingClient(null)}
+                    title="Edit OAuth Client"
+                    footer={
+                        <>
+                            <Button variant="outline" onClick={() => setEditingClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button onClick={handleEditClient} isLoading={editLoading} disabled={!editingClient.name}>
+                                Save Changes
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.client_name}</label>
+                            <input 
+                                type="text" 
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
+                                value={editingClient.name}
+                                onChange={(e) => setEditingClient({...editingClient, name: e.target.value})}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.description}</label>
+                            <input 
+                                type="text" 
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
+                                value={editingClient.description || ''}
+                                onChange={(e) => setEditingClient({...editingClient, description: e.target.value})}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{t.scopes}</label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {API_SCOPES.map(scope => {
+                                    const isSelected = editingClient.scopes.includes(scope.id);
+                                    return (
+                                        <div 
+                                            key={scope.id}
+                                            onClick={() => {
+                                                const currentScopes = editingClient.scopes.split(' ').filter(Boolean);
+                                                const newScopes = isSelected 
+                                                    ? currentScopes.filter(s => s !== scope.id)
+                                                    : [...currentScopes, scope.id];
+                                                setEditingClient({...editingClient, scopes: newScopes.join(' ')});
+                                            }}
+                                            className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                                                isSelected 
+                                                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300' 
+                                                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="font-medium text-sm">{scope.label}</span>
+                                                {isSelected && <Check size={14} />}
+                                            </div>
+                                            <div className="text-xs opacity-80">{scope.desc}</div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.redirect_uri}</label>
+                            <input 
+                                type="text" 
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm"
+                                value={editingClient.redirect_uri || ''}
+                                onChange={(e) => setEditingClient({...editingClient, redirect_uri: e.target.value})}
+                            />
+                        </div>
+                    </div>
+                </Modal>
+            )}
+
+            {/* Transfer Ownership Modal */}
+            {transferringClient && (
+                <Modal
+                    isOpen={!!transferringClient}
+                    onClose={() => setTransferringClient(null)}
+                    title="Transfer Client Ownership"
+                    footer={
+                        <>
+                            <Button variant="outline" onClick={() => setTransferringClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button 
+                                onClick={handleTransfer} 
+                                isLoading={transferLoading} 
+                                disabled={!selectedMemberId || selectedMemberId === transferringClient.owner?.id}
+                                className="bg-purple-600 hover:bg-purple-700 text-white"
+                            >
+                                Transfer
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className="space-y-4">
+                        <div className="p-4 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 rounded-lg text-sm flex gap-3">
+                            <AlertTriangle size={20} className="shrink-0" />
+                            <p>
+                                You are about to transfer ownership of <strong>{transferringClient.name}</strong>. 
+                                The new owner will have full control over this client, including the ability to rotate secrets and delete it.
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">Select New Owner</label>
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+                                {orgMembers.filter(m => m.status === 'active').map(member => (
+                                    <div 
+                                        key={member.user_id}
+                                        onClick={() => setSelectedMemberId(member.user_id)}
+                                        className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                            selectedMemberId === member.user_id 
+                                                ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' 
+                                                : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                                        }`}
+                                    >
+                                        <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-medium text-slate-600 dark:text-slate-300 shrink-0">
+                                            {member.name ? member.name[0].toUpperCase() : member.email[0].toUpperCase()}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-medium text-sm text-slate-900 dark:text-white truncate">{member.name || member.email.split('@')[0]}</div>
+                                            <div className="text-xs text-slate-500 truncate">{member.email}</div>
+                                        </div>
+                                        {selectedMemberId === member.user_id && <Check size={18} className="text-purple-600" />}
+                                    </div>
+                                ))}
+                                {orgMembers.length === 0 && (
+                                    <div className="text-sm text-slate-500 text-center py-4">No active members found in this organization.</div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </Modal>
+            )}
+
+            {/* Rotate Secret Confirm Modal */}
+            {rotatingClient && (
+                <Modal
+                    isOpen={!!rotatingClient}
+                    onClose={() => setRotatingClient(null)}
+                    title="Rotate Client Secret"
+                    footer={
+                        <>
+                            <Button variant="outline" onClick={() => setRotatingClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button 
+                                onClick={handleRotate} 
+                                isLoading={rotateLoading} 
+                                disabled={rotateConfirmText !== rotatingClient.name}
+                                className="bg-orange-600 hover:bg-orange-700 text-white"
+                            >
+                                Rotate Secret
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className="space-y-4">
+                        <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 rounded-lg text-sm flex gap-3">
+                            <ShieldAlert size={20} className="shrink-0" />
+                            <div>
+                                <p className="font-bold mb-1">DANGER: Breaking Change</p>
+                                <p>Rotating the secret will <strong>immediately invalidate the current secret</strong>. Any applications or services currently using this client will fail to authenticate until they are updated with the new secret.</p>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">
+                                Type <strong>{rotatingClient.name}</strong> to confirm
+                            </label>
+                            <input 
+                                type="text" 
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-orange-500 outline-none"
+                                value={rotateConfirmText}
+                                onChange={(e) => setRotateConfirmText(e.target.value)}
+                                placeholder={rotatingClient.name}
+                            />
+                        </div>
+                    </div>
+                </Modal>
+            )}
             <Modal
                 isOpen={isCreating}
                 onClose={() => setIsCreating(false)}
@@ -275,6 +561,35 @@ export const OAuth: React.FC = () => {
                             ))}
                         </div>
                     </div>
+                    <div>
+                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.redirect_uri}</label>
+                        <input 
+                            type="text" 
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm"
+                            placeholder="https://yourapp.com/callback"
+                            value={redirectUri}
+                            onChange={(e) => setRedirectUri(e.target.value)}
+                        />
+                    </div>
+                    
+                    {(user?.orgRole === 'admin' || user?.orgRole === 'owner') && (
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">Assign To (Optional)</label>
+                            <select 
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none text-sm"
+                                value={createAssigneeId}
+                                onChange={(e) => setCreateAssigneeId(e.target.value)}
+                            >
+                                <option value="">Assign to myself</option>
+                                {orgMembers.filter(m => m.status === 'active' && m.user_id !== user?.id).map(member => (
+                                    <option key={member.user_id} value={member.user_id}>
+                                        {member.name || member.email}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="text-xs text-slate-500 mt-1">If not selected, the client will be owned by you.</p>
+                        </div>
+                    )}
                 </div>
             </Modal>
 
@@ -351,6 +666,7 @@ export const OAuth: React.FC = () => {
                             <tr>
                                 <th className="px-6 py-3 font-semibold text-slate-500">{t.client_name}</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Client ID</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">Owner</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">{t.scopes}</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">{TRANSLATIONS[lang].common.status}</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500 text-right">{TRANSLATIONS[lang].common.actions}</th>
@@ -358,24 +674,37 @@ export const OAuth: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {loading ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
                             ) : clients.length === 0 ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-500">No OAuth clients registered.</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-500">No OAuth clients registered.</td></tr>
                             ) : clients.map(client => (
                                 <tr key={client.client_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
-                                    <td className="px-6 py-4">
+                                    <td className="px-6 py-4 align-middle">
                                         <div className="font-medium text-slate-900 dark:text-white">{client.name}</div>
-                                        {client.description && <div className="text-xs text-slate-500 mt-0.5">{client.description}</div>}
+                                        <div className="text-xs text-slate-500">{client.description || 'No description'}</div>
+                                        <div className="text-xs text-slate-400 mt-1 font-mono">{client.redirect_uri}</div>
                                     </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <code className="text-xs bg-slate-100 dark:bg-slate-900 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 font-mono">
-                                                {client.client_id}
-                                            </code>
+                                    <td className="px-6 py-4 align-middle">
+                                        <div className="flex items-center text-sm font-mono text-slate-600 dark:text-slate-300">
+                                            {client.client_id.substring(0, 8)}...
                                             <CopyButton text={client.client_id} />
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
+                                    <td className="px-6 py-4 align-middle">
+                                        {client.owner ? (
+                                            <div className="flex items-center space-x-2">
+                                                <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0">
+                                                    {client.owner.name ? client.owner.name[0].toUpperCase() : client.owner.email[0].toUpperCase()}
+                                                </div>
+                                                <div className="flex flex-col">
+                                                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{client.owner.name || 'User'}</span>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-slate-400">System</span>
+                                        )}
+                                    </td>
+                                    <td className="px-6 py-4 align-middle">
                                         <div className="flex flex-wrap gap-1 max-w-xs">
                                             {client.scopes.split(' ').map(s => (
                                                 <span key={s} className="text-[10px] bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900">
@@ -391,6 +720,13 @@ export const OAuth: React.FC = () => {
                                         {canWrite ? (
                                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button 
+                                                    onClick={() => setEditingClient(client)}
+                                                    className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
+                                                    title="Edit Client"
+                                                >
+                                                    <Edit size={16} />
+                                                </button>
+                                                <button 
                                                     onClick={() => setRevealId(client.client_id)}
                                                     className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded transition-colors"
                                                     title="Reveal Secret"
@@ -398,12 +734,21 @@ export const OAuth: React.FC = () => {
                                                     <Eye size={16} />
                                                 </button>
                                                 <button 
-                                                    onClick={() => setResetId(client.client_id)}
-                                                    className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
-                                                    title="Reset Secret"
+                                                    onClick={() => setRotatingClient(client)}
+                                                    className="p-2 text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors"
+                                                    title="Rotate Secret"
                                                 >
-                                                    <RotateCw size={16} />
+                                                    <RefreshCw size={16} />
                                                 </button>
+                                                {(user?.orgRole === 'admin' || user?.orgRole === 'owner') && (
+                                                    <button 
+                                                        onClick={() => setTransferringClient(client)}
+                                                        className="p-2 text-slate-400 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors"
+                                                        title="Transfer Ownership"
+                                                    >
+                                                        <ArrowRightLeft size={16} />
+                                                    </button>
+                                                )}
                                                 <button 
                                                     onClick={() => setDeleteId(client.client_id)}
                                                     className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"

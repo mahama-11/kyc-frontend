@@ -16,7 +16,7 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "tsc -p tsconfig.json --noEmit"
+      "bash -c 'npm run typecheck'"
     ]
   },
   "dependencies": {

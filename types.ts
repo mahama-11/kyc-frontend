@@ -71,6 +71,12 @@ export interface OAuthClient {
   ownerId?: string;
   created_at?: string;
   createdAt?: string;
+  owner?: {
+    id: string;
+    name: string;
+    email: string;
+    avatar: string;
+  };
 }
 
 export interface Webhook {
