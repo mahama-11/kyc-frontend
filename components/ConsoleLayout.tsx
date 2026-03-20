@@ -164,7 +164,6 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const userNavItems = [
     { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: true },
-    { icon: Key, label: t.console.credentials, path: '/console/credentials', show: can('keys.read') },
     { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: can('oauth.read') && FEATURE_FLAGS.OAUTH_APPS },
     { icon: Plug, label: t.console.integration, path: '/console/integration', show: FEATURE_FLAGS.INTEGRATION_PAGE }, // 灰度控制
     { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },

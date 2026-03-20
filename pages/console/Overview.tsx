@@ -8,28 +8,25 @@ import { TRANSLATIONS } from '../../constants';
 import { Card, Button } from '../../components/UI';
 import { consoleService } from '../../services/console';
 import { oauthService } from '../../services/oauth';
-import { keyService } from '../../services/keys';
-import { UsageMetric, ApiKey, OAuthClient, DetailedUsageStats } from '../../types';
+import { UsageMetric, OAuthClient, DetailedUsageStats } from '../../types';
 import { Link } from 'react-router-dom';
 
 export const Overview: React.FC = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
   const { lang } = useTheme();
-  const t = TRANSLATIONS[lang]; 
+  const t = TRANSLATIONS[lang];
 
   // RBAC permissions check for widgets
-  const canReadKeys = can('keys.read');
   const canReadOAuth = can('oauth.read');
   
-  const hasOrgAccess = canReadKeys || canReadOAuth; 
+  const hasOrgAccess = canReadOAuth; 
   const isOrgAdmin = user?.orgRole === 'owner' || user?.orgRole === 'admin';
   
   const [scope, setScope] = useState<'org' | 'personal'>(isOrgAdmin ? 'org' : 'personal');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [detailedStats, setDetailedStats] = useState<DetailedUsageStats | null>(null);
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [oauthClients, setOAuthClients] = useState<OAuthClient[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,32 +45,23 @@ export const Overview: React.FC = () => {
                   consoleService.getDetailedUsageStats('30d')
               ];
               
-              if (canReadKeys) {
-                  fetchPromises.push(keyService.getKeys());
-              } else {
-                  fetchPromises.push(Promise.resolve({ success: true, data: [] }));
-              }
-              
               if (canReadOAuth) {
                   fetchPromises.push(oauthService.getClients());
               } else {
                   fetchPromises.push(Promise.resolve({ success: true, data: [] }));
               }
 
-              const [statsRes, keysRes, oauthRes] = await Promise.all(fetchPromises);
+              const [statsRes, oauthRes] = await Promise.all(fetchPromises);
 
               if (statsRes.success && statsRes.data) {
                   setDetailedStats(statsRes.data);
               }
 
-              let filteredKeys = keysRes.success && keysRes.data ? keysRes.data : [];
               let filteredOAuth = oauthRes.success && oauthRes.data ? oauthRes.data : [];
               
               if (scope === 'personal') {
-                  filteredKeys = filteredKeys.filter((k: any) => k.createdBy?.userId === user?.id);
                   filteredOAuth = filteredOAuth.filter((c: any) => c.ownerId === user?.id);
               }
-              setApiKeys(filteredKeys);
               setOAuthClients(filteredOAuth);
 
           } catch (e) {
@@ -83,14 +71,13 @@ export const Overview: React.FC = () => {
           }
       }
       loadData();
-  }, [scope, user?.id, canReadKeys, canReadOAuth]); 
+  }, [scope, user?.id, canReadOAuth]); 
 
   if (!user) return null;
 
   const usageData = detailedStats?.timeline || [];
   const maxReq = usageData.length > 0 ? Math.max(...usageData.map(u => u.requests)) : 100;
   
-  const activeKeysCount = apiKeys.filter(k => k.status === 'active').length;
   const activeOAuthCount = oauthClients.filter(c => c.status === 'active').length;
   
   const errorRate = detailedStats?.totalRequests && detailedStats.totalRequests > 0 
@@ -100,11 +87,10 @@ export const Overview: React.FC = () => {
   const stats = {
       totalReqs: detailedStats?.totalRequests || 0,
       errorRate,
-      activeKeys: activeKeysCount,
       activeOAuth: activeOAuthCount
   };
 
-  const isEmptyState = !loading && (detailedStats?.totalRequests || 0) === 0 && apiKeys.length === 0 && oauthClients.length === 0;
+  const isEmptyState = !loading && (detailedStats?.totalRequests || 0) === 0 && oauthClients.length === 0;
 
   return (
     <div className="space-y-6 animate-fade-in" onClick={() => isFilterOpen && setIsFilterOpen(false)}>
@@ -178,7 +164,7 @@ export const Overview: React.FC = () => {
        )}
 
        {/* Key Metrics Grid */}
-       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard 
               icon={Activity} 
               label="Total Requests" 
@@ -194,14 +180,6 @@ export const Overview: React.FC = () => {
               subValue="Target < 1.0%"
               color={parseFloat(stats.errorRate) > 1 ? 'red' : 'green'}
               link="/console/usage" // 错误率详情也在 Usage 或 Logs
-          />
-          <MetricCard 
-              icon={Key} 
-              label="Active Keys" 
-              value={stats.activeKeys} 
-              subValue={scope === 'org' ? 'Across organization' : 'Owned by you'}
-              color="purple"
-              link="/console/credentials" // 指向 Keys 管理页
           />
           <MetricCard 
               icon={Code} 
@@ -271,52 +249,6 @@ export const Overview: React.FC = () => {
                       </div>
                   )}
               </Card>
-
-              {/* Active Keys List */}
-              {canReadKeys && (
-              <Card title={scope === 'org' ? "Top Active Keys" : "My Active Keys"}>
-                  <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                          <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50">
-                              <tr>
-                                  <th className="px-4 py-3">Key Name</th>
-                                  <th className="px-4 py-3">Prefix</th>
-                                  {scope === 'org' && <th className="px-4 py-3">Owner</th>}
-                                  <th className="px-4 py-3 text-right">24h Usage</th>
-                              </tr>
-                          </thead>
-                          <tbody>
-                              {apiKeys.slice(0, 5).map(key => (
-                                  <tr key={key.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/30">
-                                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                                          <div className="flex items-center gap-2">
-                                              <div className={`w-2 h-2 rounded-full ${key.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                              {key.name}
-                                          </div>
-                                      </td>
-                                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{key.prefix}...</td>
-                                      {scope === 'org' && (
-                                          <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                                              {key.createdBy?.name || 'System'}
-                                          </td>
-                                      )}
-                                      <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
-                                          {key.stats?.totalRequests24h?.toLocaleString() || 0}
-                                      </td>
-                                  </tr>
-                              ))}
-                              {apiKeys.length === 0 && (
-                                  <tr>
-                                      <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                                          No keys found. <Link to="/console/credentials" className="text-primary-600 hover:underline">Create one</Link>
-                                      </td>
-                                  </tr>
-                              )}
-                          </tbody>
-                      </table>
-                  </div>
-              </Card>
-              )}
 
               {/* Active OAuth Clients List */}
               {canReadOAuth && (
