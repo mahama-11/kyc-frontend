@@ -160,7 +160,7 @@ export const Usage: React.FC = () => {
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Quota Used</p>
                             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                                {stats?.quotaStatus.percentUsed.toFixed(1)}%
+                                {stats?.quotaStatus?.percentUsed ? stats.quotaStatus.percentUsed.toFixed(1) : '0.0'}%
                             </h3>
                         </div>
                         <div className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-lg">
@@ -169,11 +169,11 @@ export const Usage: React.FC = () => {
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full mt-4 overflow-hidden">
                         <div 
-                            className={`h-full rounded-full ${(stats?.quotaStatus.percentUsed || 0) > 90 ? 'bg-red-500' : 'bg-green-500'}`} 
-                            style={{width: `${Math.min(stats?.quotaStatus.percentUsed || 0, 100)}%`}}
+                            className={`h-full rounded-full ${(stats?.quotaStatus?.percentUsed || 0) > 90 ? 'bg-red-500' : 'bg-green-500'}`} 
+                            style={{width: `${Math.min(stats?.quotaStatus?.percentUsed || 0, 100)}%`}}
                         ></div>
                     </div>
-                    <p className="text-xs text-slate-400 mt-2">{stats?.quotaStatus.remaining.toLocaleString()} remaining</p>
+                    <p className="text-xs text-slate-400 mt-2">{stats?.quotaStatus?.remaining?.toLocaleString() || 'Unlimited'} remaining</p>
                 </Card>
 
                 {/* New: Forecast Card */}
@@ -182,7 +182,7 @@ export const Usage: React.FC = () => {
                         <div>
                             <p className="text-sm font-medium text-slate-500 mb-1">Est. Depletion</p>
                             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                                {stats?.quotaStatus.forecastDepletionDate ? stats.quotaStatus.forecastDepletionDate : 'Safe'}
+                                {stats?.quotaStatus?.forecastDepletionDate ? stats.quotaStatus.forecastDepletionDate : 'Safe'}
                             </h3>
                         </div>
                         <div className="p-2 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-lg">

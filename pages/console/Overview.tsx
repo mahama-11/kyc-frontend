@@ -202,7 +202,7 @@ export const Overview: React.FC = () => {
               <MetricCard 
                   icon={Zap} 
                   label="Quota Used" 
-                  value={`${detailedStats?.quotaStatus.percentUsed.toFixed(1) || '0.0'}%`}
+                  value={`${detailedStats?.quotaStatus?.percentUsed ? detailedStats.quotaStatus.percentUsed.toFixed(1) : '0.0'}%`}
                   subValue="Free Tier limit"
                   color="blue"
                   link="/console/usage" // 配额详情在 Usage
