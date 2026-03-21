@@ -6,7 +6,7 @@ import {
   BarChart3, Users, CreditCard, Settings, MonitorPlay, Building, 
   BookKey, Shield, Menu, X, Sun, Moon, Globe, ChevronDown, Bell, 
   Mail, LogOut, Briefcase, BadgeCheck, Package, PlusCircle, Check,
-  User as UserIcon, ExternalLink, RefreshCw, Loader2, ShieldCheck
+  User as UserIcon, ExternalLink, RefreshCw, Loader2, ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
@@ -162,17 +162,31 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       setUnreadCount(0);
   };
 
-  const userNavItems = [
-    { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: true },
-    { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: FEATURE_FLAGS.OAUTH_APPS }, // Removed can('oauth.read') to allow all users to see the menu item, but show access denied inside
-    { icon: Plug, label: t.console.integration, path: '/console/integration', show: FEATURE_FLAGS.INTEGRATION_PAGE }, // 灰度控制
-    { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },
-    { icon: TerminalSquare, label: t.console.logs, path: '/console/logs', show: can('logs.read') && FEATURE_FLAGS.LOGS_PAGE },
-    { icon: FileText, label: t.admin.audit || 'Audit Logs', path: '/console/audit', show: can('org.audit') && FEATURE_FLAGS.AUDIT_LOGS },
-    { icon: BarChart3, label: t.console.usage, path: '/console/usage', show: true }, // Usage should be visible to everyone (Developer & Admin)
-    { icon: Users, label: t.console.team, path: '/console/team', show: can('team.read') },
-    { icon: CreditCard, label: t.console.billing, path: '/console/billing', show: can('billing.read') && FEATURE_FLAGS.BILLING_PAGE },
-    { icon: Settings, label: 'Org Settings', path: '/console/settings', show: can('org.update') },
+  const userNavGroups = [
+    {
+      title: 'General',
+      items: [
+        { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: true },
+        { icon: BarChart3, label: t.console.usage, path: '/console/usage', show: true },
+      ]
+    },
+    {
+      title: 'Developers',
+      items: [
+        { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: FEATURE_FLAGS.OAUTH_APPS },
+        { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },
+        { icon: TerminalSquare, label: t.console.logs, path: '/console/logs', show: can('logs.read') && FEATURE_FLAGS.LOGS_PAGE },
+      ]
+    },
+    {
+      title: 'Administration',
+      items: [
+        { icon: Users, label: t.console.team, path: '/console/team', show: can('team.read') },
+        { icon: CreditCard, label: t.console.billing, path: '/console/billing', show: can('billing.read') && FEATURE_FLAGS.BILLING_PAGE },
+        { icon: FileText, label: t.admin.audit || 'Audit Logs', path: '/console/audit', show: can('org.audit') && FEATURE_FLAGS.AUDIT_LOGS },
+        { icon: Settings, label: 'Org Settings', path: '/console/settings', show: can('org.update') },
+      ]
+    }
   ];
 
   const adminNavItems = [
@@ -186,7 +200,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     { icon: FileText, label: t.admin.audit, path: '/admin/audit' },
   ];
 
-  const navItems = isAdminView ? adminNavItems : userNavItems.filter(i => i.show);
+  const navItems = isAdminView ? adminNavItems : [];
   
   // 核心修复：优先从组织列表中查找当前组织名称，确保 UI 响应及时
   const currentOrg = userOrgs.find(o => o.id === user?.currentOrgId);
@@ -302,24 +316,73 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                 )}
            </div>
 
-           <nav className="space-y-1">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === '/console' || item.path === '/admin'}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                    isActive 
-                    ? (isAdminView ? 'bg-red-600 text-white shadow-lg shadow-red-900/20' : 'bg-primary-600 text-white shadow-lg shadow-primary-900/20') 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                  }`}
-                >
-                  <item.icon size={18} />
-                  {item.label}
-                </NavLink>
-              ))}
-           </nav>
+           {isAdminView ? (
+               <nav className="space-y-1 mt-2">
+                  {navItems.map((item) => (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={item.path === '/console' || item.path === '/admin'}
+                      onClick={() => setSidebarOpen(false)}
+                      className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                        isActive 
+                        ? 'bg-red-600 text-white shadow-lg shadow-red-900/20' 
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      }`}
+                    >
+                      <item.icon size={18} />
+                      {item.label}
+                    </NavLink>
+                  ))}
+               </nav>
+           ) : (
+               <nav className="flex-1 space-y-6 mt-4 pb-8">
+                  {userNavGroups.map((group) => {
+                    const visibleItems = group.items.filter(item => item.show);
+                    if (visibleItems.length === 0) return null;
+
+                    return (
+                      <div key={group.title} className="px-3">
+                        <h3 className="px-3 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 select-none">
+                          {group.title}
+                        </h3>
+                        <div className="space-y-0.5">
+                          {visibleItems.map((item) => (
+                            <NavLink
+                              key={item.path}
+                              to={item.path}
+                              end={item.path === '/console'}
+                              onClick={() => setSidebarOpen(false)}
+                              className={({ isActive }) => `
+                                group flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200
+                                ${isActive 
+                                  ? 'bg-primary-500/10 text-primary-400' 
+                                  : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                                }
+                              `}
+                            >
+                              {({ isActive }) => (
+                                <>
+                                  <item.icon 
+                                    size={18} 
+                                    strokeWidth={isActive ? 2.5 : 2}
+                                    className={`shrink-0 transition-colors duration-200 ${
+                                      isActive 
+                                        ? 'text-primary-400' 
+                                        : 'text-slate-400 group-hover:text-slate-300'
+                                    }`} 
+                                  />
+                                  <span className="truncate">{item.label}</span>
+                                </>
+                              )}
+                            </NavLink>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+               </nav>
+           )}
         </div>
 
         {hasPlatformAdmin && (
