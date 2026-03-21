@@ -278,11 +278,11 @@ export const Overview: React.FC = () => {
                                       OAuth App <span className="font-bold">"{client.name}"</span> was created
                                   </p>
                                   <div className="flex items-center gap-2 mt-1">
-                                      <span className="text-xs text-slate-500 font-mono">{client.id.substring(0, 8)}...</span>
+                                      <span className="text-xs text-slate-500 font-mono">{client.id ? client.id.substring(0, 8) : 'Unknown'}...</span>
                                       <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                                       <span className="text-xs text-slate-500 flex items-center gap-1">
                                           <Clock size={12} />
-                                          {new Date(client.createdAt).toLocaleDateString()}
+                                          {client.createdAt ? new Date(client.createdAt).toLocaleDateString() : 'N/A'}
                                       </span>
                                   </div>
                               </div>
