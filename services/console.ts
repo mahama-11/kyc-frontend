@@ -22,6 +22,9 @@ export interface AuditLogQueryParams {
     action?: string;
     startDate?: string;
     endDate?: string;
+    userId?: string;
+    ip?: string;
+    logId?: string;
 }
 
 export const consoleService = {
@@ -193,7 +196,7 @@ export const consoleService = {
 
     // Updated: Fetch Organization Audit Logs with backend mapping
     async getOrgAuditLogs(params: AuditLogQueryParams = {}): Promise<ServiceResponse<PaginatedResponse<AuditLog>>> {
-        const { page = 1, limit = 15, action, startDate, endDate } = params;
+        const { page = 1, limit = 50, action, startDate, endDate, userId, ip, logId } = params;
 
         if (CONFIG.USE_MOCK) {
             await delay(400);
@@ -205,6 +208,15 @@ export const consoleService = {
             
             if (action && action !== 'all') {
                 logs = logs.filter(l => l.action === action);
+            }
+            if (userId) {
+                logs = logs.filter(l => l.userId === userId);
+            }
+            if (ip) {
+                logs = logs.filter(l => l.ip.includes(ip));
+            }
+            if (logId) {
+                logs = logs.filter(l => l.id === logId);
             }
             // Mock date filter logic omitted for brevity in mock mode
 
@@ -224,6 +236,9 @@ export const consoleService = {
             ...(action && action !== 'all' && { action }),
             ...(startDate && { start_date: startDate }),
             ...(endDate && { end_date: endDate }),
+            ...(userId && { user_id: userId }),
+            ...(ip && { ip }),
+            ...(logId && { log_id: logId }),
         });
 
         // The response data structure is { items: [], pagination: {} }
@@ -243,7 +258,8 @@ export const consoleService = {
                 target: log.message || log.resource || '', // Prefer message as it's more descriptive
                 ip: log.ip,
                 timestamp: log.created_at,
-                status: log.status
+                status: log.status || 'success',
+                details: log.details || null
             }));
 
             return {

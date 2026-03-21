@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity, Filter, Search, Calendar } from 'lucide-react';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
 import { AuditLog } from '../../types';
@@ -16,6 +16,14 @@ export const OrgAuditLogs: React.FC = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [actionFilter, setActionFilter] = useState('all');
     
+    // New Advanced Filters
+    const [showFilters, setShowFilters] = useState(false);
+    const [logIdFilter, setLogIdFilter] = useState('');
+    const [userIdFilter, setUserIdFilter] = useState('');
+    const [ipFilter, setIpFilter] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+
     const [availableActions, setAvailableActions] = useState<string[]>([]);
     const [isExporting, setIsExporting] = useState(false);
     
@@ -38,7 +46,16 @@ export const OrgAuditLogs: React.FC = () => {
 
     const fetchLogs = async () => {
         setLoading(true);
-        const res = await consoleService.getOrgAuditLogs({ page, limit: 50, action: actionFilter });
+        const res = await consoleService.getOrgAuditLogs({ 
+            page, 
+            limit: 50, 
+            action: actionFilter,
+            logId: logIdFilter || undefined,
+            userId: userIdFilter || undefined,
+            ip: ipFilter || undefined,
+            startDate: startDate || undefined,
+            endDate: endDate || undefined
+        });
         if (res.success && res.data) {
             setLogs(res.data.items || []);
             setTotalPages(res.data.totalPages || 1);
@@ -51,6 +68,24 @@ export const OrgAuditLogs: React.FC = () => {
     useEffect(() => {
         fetchLogs();
     }, [page, actionFilter]);
+
+    // Handle manual search trigger for text inputs
+    const handleSearch = () => {
+        setPage(1);
+        fetchLogs();
+    };
+
+    const clearFilters = () => {
+        setLogIdFilter('');
+        setUserIdFilter('');
+        setIpFilter('');
+        setStartDate('');
+        setEndDate('');
+        setActionFilter('all');
+        setPage(1);
+        // fetchLogs will be triggered by effect due to actionFilter/page change or manually if needed
+        setTimeout(fetchLogs, 0);
+    };
 
     const handleExport = async () => {
         setIsExporting(true);
@@ -88,20 +123,15 @@ export const OrgAuditLogs: React.FC = () => {
                 </div>
                 
                 <div className="flex gap-3">
-                    <div className="relative">
-                        <select 
-                            value={actionFilter}
-                            onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
-                            className="appearance-none block bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-3 pr-8 py-2 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-primary-500"
-                        >
-                            <option value="all">All Actions</option>
-                            {availableActions.map(action => (
-                                <option key={action} value={action}>{action}</option>
-                            ))}
-                        </select>
-                        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
-                    </div>
-
+                    <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setShowFilters(!showFilters)}
+                        className={showFilters ? 'bg-slate-100 dark:bg-slate-800 flex items-center gap-2' : 'flex items-center gap-2'}
+                    >
+                        <Filter size={16} />
+                        Filters
+                    </Button>
                     <Button 
                         size="sm" 
                         variant="outline" 
@@ -114,12 +144,95 @@ export const OrgAuditLogs: React.FC = () => {
                     </Button>
                 </div>
             </div>
+
+            {/* Advanced Filters Panel */}
+            {showFilters && (
+                <Card className="p-4 bg-slate-50/50 dark:bg-slate-800/30 border-dashed animate-fade-in mb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Action Type</label>
+                            <div className="relative">
+                                <select 
+                                    value={actionFilter}
+                                    onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
+                                    className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-3 pr-8 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                                >
+                                    <option value="all">All Actions</option>
+                                    {availableActions.map(action => (
+                                        <option key={action} value={action}>{action}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Log ID</label>
+                            <input 
+                                type="text" 
+                                placeholder="Exact Log ID"
+                                value={logIdFilter}
+                                onChange={e => setLogIdFilter(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500 font-mono"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">User ID</label>
+                            <input 
+                                type="text" 
+                                placeholder="Actor ID"
+                                value={userIdFilter}
+                                onChange={e => setUserIdFilter(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">IP Address</label>
+                            <input 
+                                type="text" 
+                                placeholder="e.g. 192.168.1.1"
+                                value={ipFilter}
+                                onChange={e => setIpFilter(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500 font-mono"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Start Date</label>
+                            <input 
+                                type="date" 
+                                value={startDate}
+                                onChange={e => setStartDate(e.target.value)}
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">End Date</label>
+                            <input 
+                                type="date" 
+                                value={endDate}
+                                onChange={e => setEndDate(e.target.value)}
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                            />
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2 mt-4">
+                        <Button size="sm" variant="outline" onClick={clearFilters}>Clear All</Button>
+                        <Button size="sm" onClick={handleSearch} className="flex items-center gap-2">
+                            <Search size={14} />
+                            Apply Filters
+                        </Button>
+                    </div>
+                </Card>
+            )}
+
             <Card>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
-                                <th className="px-6 py-3 font-semibold text-slate-500">Timestamp</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">Log ID / Timestamp</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Actor</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Action</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Target</th>
@@ -151,9 +264,14 @@ export const OrgAuditLogs: React.FC = () => {
                                                 ) : (
                                                     <CheckCircle2 size={16} className="text-green-500 shrink-0" />
                                                 )}
-                                                <span className="text-xs text-slate-500 font-mono">
-                                                    {new Date(log.timestamp).toLocaleString()}
-                                                </span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-mono text-slate-400 mb-0.5">
+                                                        {log.id.substring(0, 8)}...
+                                                    </span>
+                                                    <span className="text-xs text-slate-700 dark:text-slate-300 font-mono">
+                                                        {new Date(log.timestamp).toLocaleString()}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
@@ -243,13 +361,16 @@ export const OrgAuditLogs: React.FC = () => {
                                         ) : (
                                             <Badge color="red">Failed</Badge>
                                         )}
-                                        <span className="text-sm text-slate-500 font-mono">
+                                        <span className="text-sm text-slate-500 font-mono ml-2">
                                             {new Date(selectedLog.timestamp).toLocaleString()}
                                         </span>
                                     </div>
-                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-2">
+                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-2 flex items-center gap-3">
                                         {selectedLog.action}
                                     </h3>
+                                    <div className="text-xs font-mono text-slate-400 mt-2 bg-slate-100 dark:bg-slate-800 inline-block px-2 py-1 rounded">
+                                        ID: {selectedLog.id}
+                                    </div>
                                 </div>
                             </div>
 
