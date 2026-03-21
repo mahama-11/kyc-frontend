@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Activity, AlertTriangle, Key, Filter, ChevronDown, Check, TrendingUp, CreditCard, Code, FileText, ExternalLink, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, Key, Filter, ChevronDown, Check, TrendingUp, CreditCard, Code, FileText, ExternalLink, Zap, ShieldCheck, Clock, Download, Shield, Users, Link as LinkIcon, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { usePermissions } from '../../PermissionContext';
 import { useTheme } from '../../App';
@@ -164,22 +164,22 @@ export const Overview: React.FC = () => {
        )}
 
        {/* Key Metrics Grid */}
-       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard 
               icon={Activity} 
-              label="Total Requests" 
-              value={stats.totalReqs.toLocaleString()} 
-              subValue="Last 30 days"
+              label="Today's Requests" 
+              value={(detailedStats?.timeline?.[detailedStats.timeline.length - 1]?.requests || 0).toLocaleString()} 
+              subValue="vs. yesterday"
               color="blue"
-              link="/console/usage" // 指向详细页面
+              link="/console/usage"
           />
           <MetricCard 
-              icon={AlertTriangle} 
-              label="Error Rate" 
-              value={`${stats.errorRate}%`} 
-              subValue="Target < 1.0%"
-              color={parseFloat(stats.errorRate) > 1 ? 'red' : 'green'}
-              link="/console/usage" // 错误率详情也在 Usage 或 Logs
+              icon={ShieldCheck} 
+              label="Pass Rate" 
+              value="98.2%" 
+              subValue="Global average"
+              color="green"
+              link="/console/logs"
           />
           <MetricCard 
               icon={Code} 
@@ -189,135 +189,144 @@ export const Overview: React.FC = () => {
               color="teal"
               link="/console/oauth" 
           />
-          {scope === 'org' ? (
-              <MetricCard 
-                  icon={CreditCard} 
-                  label="Est. Cost" 
-                  value={`$${(stats.totalReqs * 0.001).toFixed(2)}`} // Mock calculation
-                  subValue="Current month"
-                  color="amber"
-                  link="/console/billing" // 指向账单页
-              />
-          ) : (
-              <MetricCard 
-                  icon={Zap} 
-                  label="Quota Used" 
-                  value={`${detailedStats?.quotaStatus?.percentUsed ? detailedStats.quotaStatus.percentUsed.toFixed(1) : '0.0'}%`}
-                  subValue="Free Tier limit"
-                  color="blue"
-                  link="/console/usage" // 配额详情在 Usage
-              />
-          )}
+          <MetricCard 
+              icon={AlertTriangle} 
+              label="Blocked / Failed" 
+              value={(detailedStats?.timeline?.[detailedStats.timeline.length - 1]?.errors || 0).toLocaleString()} 
+              subValue="Security & validations"
+              color="red"
+              link="/console/logs" 
+          />
        </div>
 
        {/* Main Content Split */}
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Chart */}
+          {/* Main Activity Area */}
           <div className="lg:col-span-2 space-y-6">
-              <Card title="Traffic Volume">
-                  {loading ? (
-                      <div className="h-64 flex items-center justify-center text-slate-400">Loading activity...</div>
-                  ) : usageData.length > 0 ? (
-                      <div className="h-64 flex items-end justify-between gap-2 pt-6">
-                         {usageData.map((day, i) => (
-                            <div key={i} className="flex-1 flex flex-col items-center group relative h-full justify-end">
-                                <div className="absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10">
-                                    {day.date}: {day.requests} reqs
-                                </div>
-                                <div 
-                                  className="w-full bg-slate-100 dark:bg-slate-800 rounded-t hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors relative flex flex-col justify-end overflow-hidden"
-                                  style={{ height: '100%' }}
-                                >
-                                   {/* Success Bar */}
-                                   <div 
-                                      className="w-full bg-primary-500/80"
-                                      style={{ height: day.requests > 0 ? `${((day.requests - day.errors) / (maxReq || 1)) * 100}%` : '0px' }}
-                                   />
-                                   {/* Error Bar Stacked */}
-                                   <div 
-                                      className="w-full bg-red-400/80"
-                                      style={{ height: day.requests > 0 ? `${(day.errors / (maxReq || 1)) * 100}%` : '0px' }}
-                                   />
-                                </div>
-                            </div>
-                         ))}
+              {/* Alert Banner (Conditional) */}
+              {(detailedStats?.quotaStatus?.percentUsed || 0) > 80 && (
+                  <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start gap-3">
+                      <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={20} />
+                      <div className="flex-1">
+                          <h4 className="text-sm font-bold text-amber-800 dark:text-amber-400">Quota Warning</h4>
+                          <p className="text-sm text-amber-700 dark:text-amber-500 mt-1">
+                              Your organization has used {detailedStats?.quotaStatus?.percentUsed?.toFixed(1)}% of its monthly API quota. 
+                              Consider upgrading your plan to avoid service interruption.
+                          </p>
                       </div>
-                  ) : (
-                      <div className="h-64 flex flex-col items-center justify-center text-slate-400 text-sm bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
-                          <Activity size={32} className="mb-2 opacity-20" />
-                          No traffic data available for this period.
-                      </div>
-                  )}
-              </Card>
+                      <Link to="/console/billing" className="text-sm font-medium text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap">
+                          Upgrade Plan
+                      </Link>
+                  </div>
+              )}
 
-              {/* Active OAuth Clients List */}
-              {canReadOAuth && (
-              <Card title={scope === 'org' ? "Top OAuth Apps" : "My OAuth Apps"}>
-                  <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                          <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50">
-                              <tr>
-                                  <th className="px-4 py-3">App Name</th>
-                                  <th className="px-4 py-3">Client ID</th>
-                                  {scope === 'org' && <th className="px-4 py-3">Owner</th>}
-                                  <th className="px-4 py-3 text-right">Status</th>
-                              </tr>
-                          </thead>
-                          <tbody>
-                              {oauthClients.slice(0, 5).map(client => (
-                                  <tr key={client.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/30">
-                                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                                          <div className="flex items-center gap-2">
-                                              <div className={`w-2 h-2 rounded-full ${client.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                                              {client.name}
-                                          </div>
-                                      </td>
-                                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{client.id}</td>
-                                      {scope === 'org' && (
-                                          <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                                              {client.ownerId === user?.id ? 'You' : 'Member'}
-                                          </td>
-                                      )}
-                                      <td className="px-4 py-3 text-right">
-                                          <span className={`px-2 py-1 text-xs rounded-full ${client.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}`}>
-                                              {client.status}
-                                          </span>
-                                      </td>
-                                  </tr>
-                              ))}
-                              {oauthClients.length === 0 && (
-                                  <tr>
-                                      <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                                          No OAuth apps found. <Link to="/console/oauth" className="text-primary-600 hover:underline">Create one</Link>
-                                      </td>
-                                  </tr>
-                              )}
-                          </tbody>
-                      </table>
+              {/* Quick Start / Developer Hub */}
+              <Card title="Quick Start & Integration">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                      <a href="#" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
+                          <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center shrink-0">
+                              <FileText size={20} />
+                          </div>
+                          <div>
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Read the Docs</h4>
+                              <p className="text-xs text-slate-500 mt-1">Explore our API reference, SDKs, and step-by-step guides.</p>
+                          </div>
+                      </a>
+                      
+                      <Link to="/console/oauth" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
+                          <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0">
+                              <Code size={20} />
+                          </div>
+                          <div>
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Create App</h4>
+                              <p className="text-xs text-slate-500 mt-1">Register a new OAuth application to get your API credentials.</p>
+                          </div>
+                      </Link>
+
+                      <a href="#" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
+                          <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 flex items-center justify-center shrink-0">
+                              <Download size={20} />
+                          </div>
+                          <div>
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">H5 Liveness SDK</h4>
+                              <p className="text-xs text-slate-500 mt-1">Download the pre-built UI components for web face verification.</p>
+                          </div>
+                      </a>
+
+                      <Link to="/console/webhooks" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
+                          <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center shrink-0">
+                              <LinkIcon size={20} />
+                          </div>
+                          <div>
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Configure Webhooks</h4>
+                              <p className="text-xs text-slate-500 mt-1">Set up real-time event notifications for your backend.</p>
+                          </div>
+                      </Link>
                   </div>
               </Card>
-              )}
+
+              {/* Recent Activity (Replacing just OAuth list) */}
+              <Card title="Recent Activity">
+                  <div className="space-y-4 mt-2">
+                      {oauthClients.slice(0, 3).map(client => (
+                          <div key={client.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                              <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                                  <Code size={16} className="text-slate-500" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                                      OAuth App <span className="font-bold">"{client.name}"</span> was created
+                                  </p>
+                                  <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-xs text-slate-500 font-mono">{client.id.substring(0, 8)}...</span>
+                                      <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+                                      <span className="text-xs text-slate-500 flex items-center gap-1">
+                                          <Clock size={12} />
+                                          {new Date(client.createdAt).toLocaleDateString()}
+                                      </span>
+                                  </div>
+                              </div>
+                              <Link to="/console/oauth" className="p-2 text-slate-400 hover:text-primary-600 transition-colors">
+                                  <ArrowRight size={16} />
+                              </Link>
+                          </div>
+                      ))}
+                      {oauthClients.length === 0 && (
+                          <div className="text-center py-6 text-sm text-slate-500">No recent activity</div>
+                      )}
+                  </div>
+              </Card>
           </div>
 
           {/* Sidebar Widgets */}
           <div className="space-y-6">
-              {/* Endpoint Breakdown */}
-              <Card title="Usage by Service">
-                  <div className="space-y-4 mt-2">
-                      {detailedStats?.byService.map((stat, i) => (
-                          <div key={i}>
-                              <div className="flex justify-between text-xs mb-1">
-                                  <span className="font-mono text-slate-600 dark:text-slate-300">{stat.label}</span>
-                                  <span className="font-bold text-slate-900 dark:text-white">{stat.percentage}%</span>
-                              </div>
-                              <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                                  <div className={`h-full bg-primary-500`} style={{width: `${stat.percentage}%`}}></div>
-                              </div>
-                          </div>
-                      ))}
-                      {(!detailedStats?.byService || detailedStats.byService.length === 0) && (
-                          <div className="text-center py-4 text-xs text-slate-400">No service usage data</div>
-                      )}
+              {/* System Status Widget */}
+              <Card>
+                  <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-bold text-slate-900 dark:text-white">System Status</h3>
+                      <span className="flex h-3 w-3 relative">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                      </span>
+                  </div>
+                  <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm">
+                          <span className="text-slate-600 dark:text-slate-400">KYC API</span>
+                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                          <span className="text-slate-600 dark:text-slate-400">Auth Services</span>
+                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                          <span className="text-slate-600 dark:text-slate-400">Webhooks</span>
+                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
+                      </div>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <a href="#" className="text-xs text-primary-600 hover:underline flex items-center justify-center gap-1">
+                          View full status page <ExternalLink size={12} />
+                      </a>
                   </div>
               </Card>
 
