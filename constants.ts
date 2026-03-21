@@ -273,7 +273,7 @@ export interface FeatureToggle {
 // true = 开放, false = 灰度/隐藏
 export const FEATURE_FLAGS: Record<string, boolean> = {
     INTEGRATION_PAGE: false, // 暂不开放 Integration 页面
-    LOGS_PAGE: true, 
+    LOGS_PAGE: false, // API Logs 暂时隐藏
     WEBHOOKS_PAGE: true,
     AUDIT_LOGS: true,
     BILLING_PAGE: true,
