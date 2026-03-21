@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity } from 'lucide-react';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
 import { AuditLog } from '../../types';
@@ -18,6 +18,9 @@ export const OrgAuditLogs: React.FC = () => {
     
     const [availableActions, setAvailableActions] = useState<string[]>([]);
     const [isExporting, setIsExporting] = useState(false);
+    
+    // Drawer state
+    const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
     useEffect(() => {
         const fetchActions = async () => {
@@ -35,7 +38,7 @@ export const OrgAuditLogs: React.FC = () => {
 
     const fetchLogs = async () => {
         setLoading(true);
-        const res = await consoleService.getOrgAuditLogs({ page, limit: 15, action: actionFilter });
+        const res = await consoleService.getOrgAuditLogs({ page, limit: 50, action: actionFilter });
         if (res.success && res.data) {
             setLogs(res.data.items || []);
             setTotalPages(res.data.totalPages || 1);
@@ -117,41 +120,72 @@ export const OrgAuditLogs: React.FC = () => {
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Timestamp</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">User</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">Actor</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Action</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">Details</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">IP Address</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">Target</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">Context</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500"></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                              {loading ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
                              ) : logs.length === 0 ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-500">No audit records found.</td></tr>
-                             ) : logs.map(log => (
-                                <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                    <td className="px-6 py-4 text-xs text-slate-500 font-mono">
-                                        {new Date(log.timestamp).toLocaleString()}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold">
-                                                {log.userName?.charAt(0) || 'U'}
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-500">No audit records found.</td></tr>
+                             ) : logs.map(log => {
+                                 const isFailed = log.status !== 'success';
+                                 return (
+                                    <tr 
+                                        key={log.id} 
+                                        onClick={() => setSelectedLog(log)}
+                                        className={`cursor-pointer transition-colors ${
+                                            isFailed 
+                                                ? 'hover:bg-red-50/50 dark:hover:bg-red-900/10' 
+                                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                                        }`}
+                                    >
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-3">
+                                                {isFailed ? (
+                                                    <XCircle size={16} className="text-red-500 shrink-0" />
+                                                ) : (
+                                                    <CheckCircle2 size={16} className="text-green-500 shrink-0" />
+                                                )}
+                                                <span className="text-xs text-slate-500 font-mono">
+                                                    {new Date(log.timestamp).toLocaleString()}
+                                                </span>
                                             </div>
-                                            <span className="font-medium text-slate-900 dark:text-white">{log.userName}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Badge color="blue">{log.action}</Badge>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-600 dark:text-slate-400 text-xs">
-                                        {log.target}
-                                    </td>
-                                    <td className="px-6 py-4 text-xs font-mono text-slate-500">
-                                        {log.ip}
-                                    </td>
-                                </tr>
-                             ))}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                                    {log.userName?.charAt(0).toUpperCase() || 'U'}
+                                                </div>
+                                                <div className="flex flex-col">
+                                                    <span className="font-medium text-slate-900 dark:text-white truncate max-w-[120px]" title={log.userName}>{log.userName}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <Badge color={isFailed ? 'red' : 'blue'}>{log.action}</Badge>
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-600 dark:text-slate-400 text-xs max-w-xs truncate">
+                                            {log.target}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-1.5">
+                                                <MonitorSmartphone size={14} className="text-slate-400" />
+                                                <span className="text-xs font-mono text-slate-500">{log.ip}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <button className="text-slate-400 hover:text-primary-600 transition-colors p-1">
+                                                <ExternalLink size={16} />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                 );
+                             })}
                         </tbody>
                     </table>
                 </div>
@@ -177,6 +211,109 @@ export const OrgAuditLogs: React.FC = () => {
                     </div>
                 </div>
             </Card>
+
+            {/* Side Drawer for Details */}
+            {selectedLog && (
+                <>
+                    <div 
+                        className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40"
+                        onClick={() => setSelectedLog(null)}
+                    />
+                    <div className="fixed top-0 right-0 h-full w-[500px] bg-white dark:bg-slate-900 shadow-2xl z-50 border-l border-slate-200 dark:border-slate-800 flex flex-col animate-slide-left">
+                        <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800">
+                            <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                                <Activity size={18} className="text-slate-400" />
+                                Event Details
+                            </h2>
+                            <button 
+                                onClick={() => setSelectedLog(null)}
+                                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-500 transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            {/* Header Info */}
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <div className="flex items-center gap-2 mb-1">
+                                        {selectedLog.status === 'success' ? (
+                                            <Badge color="green">Success</Badge>
+                                        ) : (
+                                            <Badge color="red">Failed</Badge>
+                                        )}
+                                        <span className="text-sm text-slate-500 font-mono">
+                                            {new Date(selectedLog.timestamp).toLocaleString()}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-2">
+                                        {selectedLog.action}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            {/* Actor Info */}
+                            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-100 dark:border-slate-700">
+                                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Actor</h4>
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-lg font-bold text-slate-600 dark:text-slate-300">
+                                        {selectedLog.userName?.charAt(0).toUpperCase() || 'U'}
+                                    </div>
+                                    <div>
+                                        <div className="font-medium text-slate-900 dark:text-white">{selectedLog.userName}</div>
+                                        <div className="text-xs font-mono text-slate-500 mt-0.5">ID: {selectedLog.userId}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Context Info */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Target Resource</h4>
+                                    <div className="text-sm text-slate-900 dark:text-white break-all">
+                                        {selectedLog.target || 'N/A'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">IP Address</h4>
+                                    <div className="text-sm font-mono text-slate-900 dark:text-white">
+                                        {selectedLog.ip}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Metadata JSON */}
+                            <div>
+                                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                    <span>Raw Metadata</span>
+                                    <button 
+                                        className="text-primary-600 hover:text-primary-700 text-xs normal-case font-medium flex items-center gap-1"
+                                        onClick={() => {
+                                            navigator.clipboard.writeText(JSON.stringify(selectedLog.details || selectedLog, null, 2));
+                                            alert('Copied to clipboard');
+                                        }}
+                                    >
+                                        Copy JSON
+                                    </button>
+                                </h4>
+                                <div className="bg-slate-900 rounded-xl p-4 overflow-x-auto border border-slate-800">
+                                    <pre className="text-xs font-mono text-green-400">
+                                        <code>
+                                            {JSON.stringify(selectedLog.details || { 
+                                                id: selectedLog.id, 
+                                                action: selectedLog.action,
+                                                status: selectedLog.status,
+                                                message: selectedLog.target
+                                            }, null, 2)}
+                                        </code>
+                                    </pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
         </div>
     );
 };
