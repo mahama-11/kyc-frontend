@@ -1,13 +1,15 @@
 
 import React, { useState, useEffect } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Building, Shield, Key, FileText, Settings as SettingsIcon, AlertTriangle, Copy, Check, Upload } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { useTheme } from '../App';
 import { useToast } from '../components/Toast';
 import { TRANSLATIONS } from '../constants';
-import { Card, Button, ConfirmDialog } from '../components/UI';
+import { Card, Button, ConfirmDialog, Badge } from '../components/UI';
 import { orgService } from '../services/org';
 import { useNavigate } from 'react-router-dom';
+
+type TabId = 'general' | 'security' | 'compliance' | 'advanced';
 
 export const OrgSettings: React.FC = () => {
     const { user, refreshUser } = useAuth();
@@ -16,18 +18,31 @@ export const OrgSettings: React.FC = () => {
     const toast = useToast();
     const navigate = useNavigate();
     
-    const [orgData, setOrgData] = useState({ name: '' });
+    const [activeTab, setActiveTab] = useState<TabId>('general');
+    const [orgData, setOrgData] = useState({ name: '', orgId: '' });
     const [isUpdatingOrg, setIsUpdatingOrg] = useState(false);
     const [isDeletingOrg, setIsDeletingOrg] = useState(false);
     const [showDeleteOrgConfirm, setShowDeleteOrgConfirm] = useState(false);
+    const [deleteConfirmText, setDeleteConfirmText] = useState('');
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
         if (user && user.organization) {
-            setOrgData({ name: user.organization.name });
+            setOrgData({ 
+                name: user.organization.name,
+                orgId: user.organization.id
+            });
         }
     }, [user]);
 
     const isOrgOwner = user?.orgRole === 'owner';
+
+    const handleCopyOrgId = () => {
+        navigator.clipboard.writeText(orgData.orgId);
+        setCopied(true);
+        toast.success('Organization ID copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+    };
 
     const handleOrgUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -45,6 +60,10 @@ export const OrgSettings: React.FC = () => {
 
     const confirmDeleteOrg = async () => {
         if (!user?.organization?.id) return;
+        if (deleteConfirmText !== orgData.name) {
+            toast.error('Please type the exact organization name to confirm');
+            return;
+        }
         setIsDeletingOrg(true);
         const res = await orgService.deleteOrganization(user.organization.id);
         setIsDeletingOrg(false);
@@ -96,22 +115,34 @@ export const OrgSettings: React.FC = () => {
                 <div className="lg:col-span-2 space-y-6">
                     <Card title="Organization Details">
                         <form onSubmit={handleOrgUpdate} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1.5">Organization Name</label>
-                                <div className="flex gap-4">
-                                    <input 
-                                        type="text" 
-                                        value={orgData.name}
-                                        onChange={(e) => setOrgData({name: e.target.value})}
-                                        className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 outline-none focus:ring-2 focus:ring-primary-500"
-                                    />
-                                    <Button type="submit" isLoading={isUpdatingOrg} disabled={isUpdatingOrg || !orgData.name}>
-                                        Update Name
-                                    </Button>
+                            <div className="flex flex-col sm:flex-row gap-6">
+                                <div className="shrink-0">
+                                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-indigo-500/20">
+                                        {orgData.name.charAt(0).toUpperCase() || 'O'}
+                                    </div>
+                                    <button type="button" className="mt-3 text-xs font-medium text-primary-600 hover:text-primary-700 flex items-center gap-1.5 w-full justify-center opacity-50 cursor-not-allowed" disabled>
+                                        <Upload size={14} /> Upload Logo
+                                    </button>
                                 </div>
-                            </div>
-                            <div className="text-xs text-slate-500 pt-2">
-                                ID: <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">{user.organization?.id}</code>
+                                <div className="flex-1 space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium mb-1.5">Organization Name</label>
+                                        <div className="flex gap-4">
+                                            <input 
+                                                type="text" 
+                                                value={orgData.name}
+                                                onChange={(e) => setOrgData({...orgData, name: e.target.value})}
+                                                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 outline-none focus:ring-2 focus:ring-primary-500"
+                                            />
+                                            <Button type="submit" isLoading={isUpdatingOrg} disabled={isUpdatingOrg || !orgData.name}>
+                                                Update Name
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <div className="text-xs text-slate-500 pt-2">
+                                        ID: <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">{user.organization?.id}</code>
+                                    </div>
+                                </div>
                             </div>
                         </form>
                     </Card>
