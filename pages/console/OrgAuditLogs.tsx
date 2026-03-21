@@ -1,15 +1,17 @@
 
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity, Filter, Search, Calendar } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity, Filter, Search, Calendar, Copy, Check } from 'lucide-react';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
 import { AuditLog } from '../../types';
 import { Button, Card, Badge } from '../../components/UI';
 import { consoleService } from '../../services/console';
+import { useToast } from '../../components/Toast';
 
 export const OrgAuditLogs: React.FC = () => {
     const { lang } = useTheme();
     const t = TRANSLATIONS[lang].admin; 
+    const toast = useToast();
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -29,6 +31,15 @@ export const OrgAuditLogs: React.FC = () => {
     
     // Drawer state
     const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopyJSON = () => {
+        if (!selectedLog) return;
+        navigator.clipboard.writeText(JSON.stringify(selectedLog.details || selectedLog, null, 2));
+        setCopied(true);
+        toast.success('JSON payload copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+    };
 
     useEffect(() => {
         const fetchActions = async () => {
@@ -409,16 +420,25 @@ export const OrgAuditLogs: React.FC = () => {
                                 <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
                                     <span>Raw Metadata</span>
                                     <button 
-                                        className="text-primary-600 hover:text-primary-700 text-xs normal-case font-medium flex items-center gap-1"
-                                        onClick={() => {
-                                            navigator.clipboard.writeText(JSON.stringify(selectedLog.details || selectedLog, null, 2));
-                                            alert('Copied to clipboard');
-                                        }}
+                                        className={`text-xs normal-case font-medium flex items-center gap-1.5 transition-colors ${
+                                            copied ? 'text-green-600 dark:text-green-500' : 'text-primary-600 hover:text-primary-700 dark:text-primary-500 dark:hover:text-primary-400'
+                                        }`}
+                                        onClick={handleCopyJSON}
                                     >
-                                        Copy JSON
+                                        {copied ? (
+                                            <>
+                                                <Check size={14} />
+                                                Copied
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy size={14} />
+                                                Copy JSON
+                                            </>
+                                        )}
                                     </button>
                                 </h4>
-                                <div className="bg-slate-900 rounded-xl p-4 overflow-x-auto border border-slate-800">
+                                <div className="bg-slate-900 rounded-xl p-4 overflow-x-auto border border-slate-800 relative group">
                                     <pre className="text-xs font-mono text-green-400">
                                         <code>
                                             {JSON.stringify(selectedLog.details || { 
