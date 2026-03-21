@@ -268,7 +268,7 @@ export const Usage: React.FC = () => {
                 {/* Usage by Key */}
                 <Card title="Usage by Key">
                     <div className="space-y-4">
-                        {stats?.byKey.map(key => (
+                        {stats?.byKey?.map(key => (
                             <div key={key.id} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-100 dark:border-slate-700">
                                 <div>
                                     <div className="font-medium text-sm text-slate-900 dark:text-white">{key.label}</div>
@@ -280,14 +280,14 @@ export const Usage: React.FC = () => {
                                 </div>
                             </div>
                         ))}
-                        {!stats?.byKey.length && <p className="text-sm text-slate-500">No data available</p>}
+                        {(!stats?.byKey || stats.byKey.length === 0) && <p className="text-sm text-slate-500">No data available</p>}
                     </div>
                 </Card>
 
                 {/* Usage by Endpoint */}
                 <Card title="Usage by Endpoint">
                     <div className="space-y-3">
-                        {stats?.byEndpoint.map((ep, i) => (
+                        {stats?.byEndpoint?.map((ep, i) => (
                             <div key={i}>
                                 <div className="flex justify-between text-xs mb-1">
                                     <span className="font-mono text-slate-600 dark:text-slate-300">{ep.label}</span>
@@ -298,7 +298,7 @@ export const Usage: React.FC = () => {
                                 </div>
                             </div>
                         ))}
-                         {!stats?.byEndpoint.length && <p className="text-sm text-slate-500">No data available</p>}
+                         {(!stats?.byEndpoint || stats.byEndpoint.length === 0) && <p className="text-sm text-slate-500">No data available</p>}
                     </div>
                 </Card>
             </div>
