@@ -75,7 +75,7 @@ export const consoleService = {
         return apiClient.get<PaginatedResponse<RequestLog>>(`/console/logs?${query.toString()}`);
     },
 
-    async getUsageStats(period: '30d' | '7d' = '30d', scope: 'org' | 'personal' = 'org'): Promise<ServiceResponse<UsageMetric[]>> {
+    async getUsageStats(period: '30d' | '7d' | 'today' | 'this_month' = '30d', scope: 'org' | 'personal' = 'org'): Promise<ServiceResponse<UsageMetric[]>> {
         if (CONFIG.USE_MOCK) {
             await delay(300);
             const userStr = localStorage.getItem('vl_user_enterprise');
@@ -85,7 +85,9 @@ export const consoleService = {
             const user = JSON.parse(userStr);
             const data: UsageMetric[] = [];
             const today = new Date();
-            const days = period === '30d' ? 30 : 7;
+            let days = period === '30d' ? 30 : 7;
+            if (period === 'today') days = 1;
+            if (period === 'this_month') days = 30; // Approximation for mock
             
             // Mock difference based on scope
             const multiplier = scope === 'org' ? 1 : 0.2; // Personal usage is lower
@@ -99,14 +101,14 @@ export const consoleService = {
                     errors: Math.floor((Math.random() * 20) * multiplier),
                 });
             }
-            return { success: true, data: data };
+            return { success: true, data };
         }
         
         return apiClient.get<UsageMetric[]>(`/orgs/usage/daily?period=${period}&scope=${scope}`);
     },
 
     // Updated: Detailed Usage Stats for Dashboard connecting to real backend
-    async getDetailedUsageStats(period: '30d' | '7d' = '30d', scope: 'org' | 'personal' = 'org'): Promise<ServiceResponse<DetailedUsageStats>> {
+    async getDetailedUsageStats(period: '30d' | '7d' | 'today' | 'this_month' = '30d', scope: 'org' | 'personal' = 'org'): Promise<ServiceResponse<DetailedUsageStats>> {
         if (CONFIG.USE_MOCK) {
             await delay(500);
             const userStr = localStorage.getItem('vl_user_enterprise');
@@ -116,7 +118,10 @@ export const consoleService = {
             // Generate Timeline
             const timeline: UsageMetric[] = [];
             const today = new Date();
-            const days = period === '30d' ? 30 : 7;
+            let days = period === '30d' ? 30 : 7;
+            if (period === 'today') days = 1;
+            if (period === 'this_month') days = 30; // Approximation for mock
+            
             let totalRequests = 0;
             let totalErrors = 0;
 
@@ -158,37 +163,13 @@ export const consoleService = {
         }
 
         // Call the real backend endpoint
-        const res = await apiClient.get<any>(`/orgs/usage/daily?period=${period}&scope=${scope}`);
+        const res = await apiClient.get<any>(`/orgs/usage/detailed?period=${period}&scope=${scope}`);
         
         if (res.success && res.data) {
-            const data = res.data;
-            const timeline = data.timeline || [];
-            const totalRequests = data.totalRequests || 0;
-            
-            // Aggregate service totals from timeline
-            let ocrTotal = 0, faceTotal = 0, livenessTotal = 0;
-            timeline.forEach((day: any) => {
-                if (day.services) {
-                    ocrTotal += day.services.ocr || 0;
-                    faceTotal += day.services.face || 0;
-                    livenessTotal += day.services.liveness || 0;
-                }
-            });
-            
-            const calcPercentage = (val: number) => totalRequests > 0 ? Math.round((val / totalRequests) * 100) : 0;
-            
+            // Return raw backend data which already includes totalRequests, timeline, byEndpoint, quotaStatus, etc.
             return {
                 success: true,
-                data: {
-                    totalRequests: data.totalRequests || 0,
-                    totalErrors: data.totalErrors || 0,
-                    timeline: timeline,
-                    byService: [
-                        { name: 'OCR', count: ocrTotal, percentage: calcPercentage(ocrTotal), color: 'blue' },
-                        { name: 'Face Match', count: faceTotal, percentage: calcPercentage(faceTotal), color: 'purple' },
-                        { name: 'Liveness', count: livenessTotal, percentage: calcPercentage(livenessTotal), color: 'green' }
-                    ]
-                } as any
+                data: res.data
             };
         }
         return { success: false, error: res.error || "Failed to load usage stats" };

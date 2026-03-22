@@ -44,9 +44,14 @@ export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & {
   );
 };
 
-export const Card: React.FC<{ children: React.ReactNode; className?: string; title?: string }> = ({ children, className = '', title }) => (
+export const Card: React.FC<{ children: React.ReactNode; className?: string; title?: string; description?: string }> = ({ children, className = '', title, description }) => (
   <div className={`bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden ${className}`}>
-    {title && <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 font-semibold text-lg text-slate-900 dark:text-white">{title}</div>}
+    {title && (
+      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+        <h3 className="font-semibold text-lg text-slate-900 dark:text-white">{title}</h3>
+        {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+      </div>
+    )}
     <div className="p-6">{children}</div>
   </div>
 );
@@ -299,5 +304,36 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ options, value, onCh
                 </div>
             )}
         </div>
+    );
+};
+
+export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className = '', ...props }) => {
+    return (
+        <input 
+            className={`px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 w-full ${className}`}
+            {...props}
+        />
+    );
+};
+
+export const Switch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; className?: string }> = ({ checked, onChange, disabled = false, className = '' }) => {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            disabled={disabled}
+            onClick={() => onChange(!checked)}
+            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                checked ? 'bg-primary-600' : 'bg-slate-200 dark:bg-slate-700'
+            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+        >
+            <span
+                aria-hidden="true"
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    checked ? 'translate-x-5' : 'translate-x-0'
+                }`}
+            />
+        </button>
     );
 };

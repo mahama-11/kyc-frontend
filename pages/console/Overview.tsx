@@ -4,21 +4,25 @@ import { Activity, AlertTriangle, Key, Filter, ChevronDown, Check, TrendingUp, C
 import { useAuth } from '../../AuthContext';
 import { usePermissions } from '../../PermissionContext';
 import { useTheme } from '../../App';
+import { useToast } from '../../components/Toast';
 import { TRANSLATIONS } from '../../constants';
-import { Card, Button } from '../../components/UI';
+import { Card, Button, Badge } from '../../components/UI';
 import { consoleService } from '../../services/console';
 import { oauthService } from '../../services/oauth';
-import { UsageMetric, OAuthClient, DetailedUsageStats } from '../../types';
+import { apiClient } from '../../lib/api';
+import { UsageMetric, OAuthClient, DetailedUsageStats, AuditLog } from '../../types';
 import { Link } from 'react-router-dom';
 
 export const Overview: React.FC = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
   const { lang } = useTheme();
+  const toast = useToast();
   const t = TRANSLATIONS[lang];
 
   // RBAC permissions check for widgets
   const canReadOAuth = can('oauth.read');
+  const canReadAudit = can('audit.read');
   
   const hasOrgAccess = canReadOAuth; 
   const isOrgAdmin = user?.orgRole === 'owner' || user?.orgRole === 'admin';
@@ -28,6 +32,8 @@ export const Overview: React.FC = () => {
 
   const [detailedStats, setDetailedStats] = useState<DetailedUsageStats | null>(null);
   const [oauthClients, setOAuthClients] = useState<OAuthClient[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [sysHealth, setSysHealth] = useState(true);
   const [loading, setLoading] = useState(true);
 
   // Reset scope if role changes
@@ -42,7 +48,8 @@ export const Overview: React.FC = () => {
           setLoading(true);
           try {
               const fetchPromises: Promise<any>[] = [
-                  consoleService.getDetailedUsageStats('30d', scope)
+                  consoleService.getDetailedUsageStats('30d', scope),
+                  apiClient.get('/health')
               ];
               
               if (canReadOAuth) {
@@ -50,12 +57,19 @@ export const Overview: React.FC = () => {
               } else {
                   fetchPromises.push(Promise.resolve({ success: true, data: [] }));
               }
+              
+              if (canReadAudit) {
+                  fetchPromises.push(consoleService.getOrgAuditLogs({ limit: 5 }));
+              } else {
+                  fetchPromises.push(Promise.resolve({ success: true, data: { items: [] } }));
+              }
 
-              const [statsRes, oauthRes] = await Promise.all(fetchPromises);
+              const [statsRes, healthRes, oauthRes, auditRes] = await Promise.all(fetchPromises);
 
               if (statsRes.success && statsRes.data) {
                   setDetailedStats(statsRes.data);
               }
+              setSysHealth(healthRes.success);
 
               let filteredOAuth = oauthRes.success && oauthRes.data ? oauthRes.data : [];
               
@@ -64,6 +78,10 @@ export const Overview: React.FC = () => {
               }
               setOAuthClients(filteredOAuth);
 
+              if (auditRes.success && auditRes.data) {
+                  setAuditLogs(auditRes.data.items || []);
+              }
+
           } catch (e) {
               console.error("Failed to load dashboard", e);
           } finally {
@@ -71,7 +89,7 @@ export const Overview: React.FC = () => {
           }
       }
       loadData();
-  }, [scope, user?.id, canReadOAuth]); 
+  }, [scope, user?.id, canReadOAuth, canReadAudit]); 
 
   if (!user) return null;
 
@@ -91,6 +109,10 @@ export const Overview: React.FC = () => {
   };
 
   const isEmptyState = !loading && (detailedStats?.totalRequests || 0) === 0 && oauthClients.length === 0;
+
+  const passRate = detailedStats?.totalRequests && detailedStats.totalRequests > 0
+    ? (((detailedStats.totalRequests - detailedStats.totalErrors) / detailedStats.totalRequests) * 100).toFixed(1)
+    : '100.0';
 
   return (
     <div className="space-y-6 animate-fade-in" onClick={() => isFilterOpen && setIsFilterOpen(false)}>
@@ -167,16 +189,16 @@ export const Overview: React.FC = () => {
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <MetricCard 
               icon={Activity} 
-              label="Today's Requests" 
-              value={(detailedStats?.timeline?.[detailedStats.timeline.length - 1]?.requests || 0).toLocaleString()} 
-              subValue="vs. yesterday"
+              label="Total Requests (30d)" 
+              value={(detailedStats?.totalRequests || 0).toLocaleString()} 
+              subValue="API Call Volume"
               color="blue"
               link="/console/usage"
           />
           <MetricCard 
               icon={ShieldCheck} 
-              label="Pass Rate" 
-              value="98.2%" 
+              label="Pass Rate (30d)" 
+              value={`${passRate}%`} 
               subValue="Global average"
               color="green"
               link="/console/logs"
@@ -191,8 +213,8 @@ export const Overview: React.FC = () => {
           />
           <MetricCard 
               icon={AlertTriangle} 
-              label="Blocked / Failed" 
-              value={(detailedStats?.timeline?.[detailedStats.timeline.length - 1]?.errors || 0).toLocaleString()} 
+              label="Blocked / Failed (30d)" 
+              value={(detailedStats?.totalErrors || 0).toLocaleString()} 
               subValue="Security & validations"
               color="red"
               link="/console/logs" 
@@ -220,78 +242,68 @@ export const Overview: React.FC = () => {
                   </div>
               )}
 
-              {/* Quick Start / Developer Hub */}
-              <Card title="Quick Start & Integration">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                      <a href="#" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
-                          <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center shrink-0">
-                              <FileText size={20} />
+              {/* Current Plan & Quota (Replacing Quick Start) */}
+              <Card title="Current Plan & Quota">
+                  <div className="flex flex-col md:flex-row gap-6 items-center mt-2">
+                      <div className="flex-1 w-full space-y-4">
+                          <div className="flex items-center justify-between">
+                              <div>
+                                  <p className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">Active Plan</p>
+                                  <div className="flex items-center gap-2">
+                                      <span className="text-2xl font-bold text-slate-900 dark:text-white">Pro Tier</span>
+                                      <Badge color="blue" className="text-xs">Active</Badge>
+                                  </div>
+                              </div>
+                              <Button variant="outline" size="sm" onClick={() => toast.info('Redirecting to billing...')}>
+                                  Upgrade
+                              </Button>
                           </div>
-                          <div>
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Read the Docs</h4>
-                              <p className="text-xs text-slate-500 mt-1">Explore our API reference, SDKs, and step-by-step guides.</p>
+                          
+                          <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-5 border border-slate-100 dark:border-slate-700/50">
+                              <div className="flex justify-between text-sm mb-3">
+                                  <span className="font-medium text-slate-700 dark:text-slate-300">API Requests (This Month)</span>
+                                  <span className="text-slate-900 dark:text-white font-semibold">
+                                      {detailedStats?.quotaStatus?.used?.toLocaleString() || 0} <span className="text-slate-400 font-normal">/ {detailedStats?.quotaStatus?.limit?.toLocaleString() || '∞'}</span>
+                                  </span>
+                              </div>
+                              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 mb-2 overflow-hidden">
+                                  <div 
+                                      className={`h-full rounded-full transition-all duration-500 ${(detailedStats?.quotaStatus?.percentUsed || 0) > 80 ? 'bg-red-500' : 'bg-primary-500'}`} 
+                                      style={{ width: `${Math.min(detailedStats?.quotaStatus?.percentUsed || 0, 100)}%` }}
+                                  />
+                              </div>
+                              <p className="text-xs text-slate-500 text-right">
+                                  {detailedStats?.quotaStatus?.percentUsed?.toFixed(1) || 0}% used. Resets in 12 days.
+                              </p>
                           </div>
-                      </a>
-                      
-                      <Link to="/console/oauth" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
-                          <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0">
-                              <Code size={20} />
-                          </div>
-                          <div>
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Create App</h4>
-                              <p className="text-xs text-slate-500 mt-1">Register a new OAuth application to get your API credentials.</p>
-                          </div>
-                      </Link>
-
-                      <a href="#" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
-                          <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 flex items-center justify-center shrink-0">
-                              <Download size={20} />
-                          </div>
-                          <div>
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">H5 Liveness SDK</h4>
-                              <p className="text-xs text-slate-500 mt-1">Download the pre-built UI components for web face verification.</p>
-                          </div>
-                      </a>
-
-                      <Link to="/console/webhooks" className="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 hover:shadow-md transition-all group bg-white dark:bg-slate-800">
-                          <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center shrink-0">
-                              <LinkIcon size={20} />
-                          </div>
-                          <div>
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">Configure Webhooks</h4>
-                              <p className="text-xs text-slate-500 mt-1">Set up real-time event notifications for your backend.</p>
-                          </div>
-                      </Link>
+                      </div>
                   </div>
               </Card>
 
               {/* Recent Activity (Replacing just OAuth list) */}
               <Card title="Recent Activity">
                   <div className="space-y-4 mt-2">
-                      {oauthClients.slice(0, 3).map(client => (
-                          <div key={client.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      {auditLogs.slice(0, 5).map(log => (
+                          <div key={log.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                               <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                                  <Code size={16} className="text-slate-500" />
+                                  <Activity size={16} className="text-slate-500" />
                               </div>
                               <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                                      OAuth App <span className="font-bold">"{client.name}"</span> was created
+                                      {log.userName} performed <span className="font-bold">{log.action}</span>
                                   </p>
                                   <div className="flex items-center gap-2 mt-1">
-                                      <span className="text-xs text-slate-500 font-mono">{client.id ? client.id.substring(0, 8) : 'Unknown'}...</span>
+                                      <span className="text-xs text-slate-500 font-mono">{log.target}</span>
                                       <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                                       <span className="text-xs text-slate-500 flex items-center gap-1">
                                           <Clock size={12} />
-                                          {client.createdAt ? new Date(client.createdAt).toLocaleDateString() : 'N/A'}
+                                          {new Date(log.timestamp).toLocaleString()}
                                       </span>
                                   </div>
                               </div>
-                              <Link to="/console/oauth" className="p-2 text-slate-400 hover:text-primary-600 transition-colors">
-                                  <ArrowRight size={16} />
-                              </Link>
                           </div>
                       ))}
-                      {oauthClients.length === 0 && (
+                      {auditLogs.length === 0 && (
                           <div className="text-center py-6 text-sm text-slate-500">No recent activity</div>
                       )}
                   </div>
@@ -300,36 +312,6 @@ export const Overview: React.FC = () => {
 
           {/* Sidebar Widgets */}
           <div className="space-y-6">
-              {/* System Status Widget */}
-              <Card>
-                  <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-bold text-slate-900 dark:text-white">System Status</h3>
-                      <span className="flex h-3 w-3 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                      </span>
-                  </div>
-                  <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-600 dark:text-slate-400">KYC API</span>
-                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-600 dark:text-slate-400">Auth Services</span>
-                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-600 dark:text-slate-400">Webhooks</span>
-                          <span className="font-medium text-green-600 dark:text-green-500">Operational</span>
-                      </div>
-                  </div>
-                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                      <a href="#" className="text-xs text-primary-600 hover:underline flex items-center justify-center gap-1">
-                          View full status page <ExternalLink size={12} />
-                      </a>
-                  </div>
-              </Card>
-
               {/* Quick Resources */}
               <Card title="Quick Resources">
                   <div className="space-y-2">

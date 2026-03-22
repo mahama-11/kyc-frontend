@@ -175,32 +175,32 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <p className="text-xs text-slate-500 truncate">{user.email}</p>
                          </div>
 
-                         {/* Updated Link */}
-                         <Link to="/console/settings" className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                         {/* Theme Toggle in User Menu */}
+                         <div className="py-2 border-b border-slate-100 dark:border-slate-700">
+                             <button
+                               onClick={(e) => {
+                                 e.preventDefault();
+                                 toggleTheme();
+                               }}
+                               className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
+                             >
+                               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} 
+                               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                             </button>
+                         </div>
+
+                         <Link to="/console/settings" className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
                             <UserIcon size={16} /> User Settings
                          </Link>
 
-                         {/* Theme Toggle in User Menu */}
-                         <button
-                           onClick={(e) => {
-                             e.preventDefault();
-                             toggleTheme();
-                           }}
-                           className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
-                         >
-                           {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} 
-                           {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-                         </button>
+                         <Link to="/console" className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                            <LayoutDashboard size={16} /> {t.common.dashboard}
+                         </Link>
 
-                         {user.role === 'admin' && (
-                          <>
-                            <Link to="/console" className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                              <LayoutDashboard size={16} /> {t.common.dashboard}
-                            </Link>
-                              <Link to="/admin" className="block px-4 py-2 text-sm text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                         {user.isPlatformAdmin && (
+                            <Link to="/admin" className="block px-4 py-2 text-sm text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
                                 <Shield size={16} /> {t.common.admin_portal}
-                             </Link>
-                         </>
+                            </Link>
                          )}
                          <button 
                            onClick={handleLogout}

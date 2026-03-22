@@ -719,43 +719,67 @@ export const OAuth: React.FC = () => {
                                     <td className="px-6 py-4 text-right">
                                         {canWrite ? (
                                             <div className="flex items-center justify-end gap-1">
-                                                <button 
-                                                    onClick={() => setEditingClient(client)}
-                                                    className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
-                                                    title="Edit Client"
-                                                >
-                                                    <Edit size={16} />
-                                                </button>
-                                                <button 
-                                                    onClick={() => setRevealId(client.client_id)}
-                                                    className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded transition-colors"
-                                                    title="Reveal Secret"
-                                                >
-                                                    <Eye size={16} />
-                                                </button>
-                                                <button 
-                                                    onClick={() => setRotatingClient(client)}
-                                                    className="p-2 text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors"
-                                                    title="Rotate Secret"
-                                                >
-                                                    <RefreshCw size={16} />
-                                                </button>
-                                                {(user?.orgRole === 'admin' || user?.orgRole === 'owner') && (
+                                                <div className="relative group/tooltip">
                                                     <button 
-                                                        onClick={() => setTransferringClient(client)}
-                                                        className="p-2 text-slate-400 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors"
-                                                        title="Transfer Ownership"
+                                                        onClick={() => setEditingClient(client)}
+                                                        className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
                                                     >
-                                                        <ArrowRightLeft size={16} />
+                                                        <Edit size={16} />
                                                     </button>
+                                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
+                                                        Edit Client
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="relative group/tooltip">
+                                                    <button 
+                                                        onClick={() => setRevealId(client.client_id)}
+                                                        className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded transition-colors"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </button>
+                                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
+                                                        Reveal Secret
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="relative group/tooltip">
+                                                    <button 
+                                                        onClick={() => setRotatingClient(client)}
+                                                        className="p-2 text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors"
+                                                    >
+                                                        <RefreshCw size={16} />
+                                                    </button>
+                                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
+                                                        Rotate Secret
+                                                    </div>
+                                                </div>
+                                                
+                                                {(user?.orgRole === 'admin' || user?.orgRole === 'owner') && (
+                                                    <div className="relative group/tooltip">
+                                                        <button 
+                                                            onClick={() => setTransferringClient(client)}
+                                                            className="p-2 text-slate-400 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors"
+                                                        >
+                                                            <ArrowRightLeft size={16} />
+                                                        </button>
+                                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
+                                                            Transfer Ownership
+                                                        </div>
+                                                    </div>
                                                 )}
-                                                <button 
-                                                    onClick={() => setDeleteId(client.client_id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
-                                                    title="Delete Client"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                
+                                                <div className="relative group/tooltip">
+                                                    <button 
+                                                        onClick={() => setDeleteId(client.client_id)}
+                                                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
+                                                        Delete Client
+                                                    </div>
+                                                </div>
                                             </div>
                                         ) : (
                                             <span className="text-xs text-slate-400">No access</span>

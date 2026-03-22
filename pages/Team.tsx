@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
-import { Mail, Trash2, Shield, Edit2, Check, X, Info, AlertTriangle, Ban, CheckCircle, Clock, UserPlus, Loader2, Key, Lock } from 'lucide-react';
+import { Mail, Trash2, Shield, Edit2, Check, X, Info, AlertTriangle, Ban, CheckCircle, Clock, UserPlus, Loader2, Key, Users, ArrowRight } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { usePermissions } from '../PermissionContext';
 import { useTheme } from '../App';
 import { TRANSLATIONS } from '../constants';
-import { Card, Button, Badge, Modal, ConfirmDialog } from '../components/UI';
+import { Card, Button, Badge, Modal, ConfirmDialog, Input, CustomSelect } from '../components/UI';
 import { OrgRole, RoleDefinition, Member, Invitation } from '../types';
 import { orgService } from '../services/org';
 import { useToast } from '../components/Toast';
@@ -18,6 +18,9 @@ export const Team: React.FC = () => {
     const t = TRANSLATIONS[lang].team;
     
     const [activeTab, setActiveTab] = useState<'members' | 'pending'>('members');
+    
+    // Invite Modal State
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [inviteEmail, setInviteEmail] = useState('');
     const [inviteRole, setInviteRole] = useState<OrgRole>('viewer');
     const [availableRoles, setAvailableRoles] = useState<RoleDefinition[]>([]);
@@ -27,8 +30,6 @@ export const Team: React.FC = () => {
     const [loadingMembers, setLoadingMembers] = useState(true);
     
     const [isInviting, setIsInviting] = useState(false);
-    const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
-    const [inviteError, setInviteError] = useState<string | null>(null);
     
     const [editingMember, setEditingMember] = useState<string | null>(null);
     const [editRole, setEditRole] = useState<OrgRole>('viewer');
@@ -38,7 +39,6 @@ export const Team: React.FC = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isResetting, setIsResetting] = useState(false);
 
-    // B2B 交互优化: 使用 ConfirmDialog 状态
     const [revokeDialog, setRevokeDialog] = useState<{ isOpen: boolean, inviteId: string | null, email: string | null }>({ isOpen: false, inviteId: null, email: null });
     const [removeMemberDialog, setRemoveMemberDialog] = useState<{ isOpen: boolean, memberId: string | null, name: string | null }>({ isOpen: false, memberId: null, name: null });
     const [statusToggleDialog, setStatusToggleDialog] = useState<{ isOpen: boolean, memberId: string | null, currentStatus: string | null }>({ isOpen: false, memberId: null, currentStatus: null });
@@ -103,28 +103,26 @@ export const Team: React.FC = () => {
         );
     }
 
-    const handleInvite = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setInviteSuccess(null);
-        setInviteError(null);
+    const handleInvite = async () => {
         if (!inviteEmail) {
-            setInviteError("Please enter a valid email address.");
+            toast.error("Please enter a valid email address.");
             return;
         }
         setIsInviting(true);
         try {
             const res = await orgService.inviteMember(user.id, inviteEmail, inviteRole);
             if (res.success) {
+                toast.success(`Invitation sent to ${inviteEmail}`);
+                setIsInviteModalOpen(false);
                 setInviteEmail('');
-                setInviteSuccess(`Invitation sent to ${inviteEmail}`);
+                setInviteRole('viewer');
                 await fetchMembers();
                 setActiveTab('pending');
-                setTimeout(() => setInviteSuccess(null), 3000);
             } else {
-                setInviteError(res.error || "Failed to send invitation.");
+                toast.error(res.error || "Failed to send invitation.");
             }
         } catch (error) {
-            setInviteError("An unexpected error occurred.");
+            toast.error("An unexpected error occurred.");
         } finally {
             setIsInviting(false);
         }
@@ -193,8 +191,23 @@ export const Team: React.FC = () => {
         }
     };
 
+    const getRoleBadgeColor = (role: string) => {
+        switch(role) {
+            case 'owner': return 'yellow';
+            case 'admin': return 'blue';
+            case 'developer': return 'green';
+            default: return 'blue'; // fallback to standard blue-ish for viewer or custom
+        }
+    };
+
+    // Mock Seat Data
+    const maxSeats = 5;
+    const usedSeats = members.length;
+    const seatPercentage = Math.min((usedSeats / maxSeats) * 100, 100);
+
     return (
-        <div className="space-y-6 animate-fade-in">
+        <div className="space-y-6 animate-fade-in max-w-6xl mx-auto">
+            {/* Dialogs */}
             <ConfirmDialog 
                 isOpen={revokeDialog.isOpen}
                 onClose={() => setRevokeDialog({ isOpen: false, inviteId: null, email: null })}
@@ -224,13 +237,6 @@ export const Team: React.FC = () => {
                 confirmText={statusToggleDialog.currentStatus === 'active' ? 'Suspend' : 'Activate'}
             />
 
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{TRANSLATIONS[lang].console.team}</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage who has access to your organization.</p>
-                </div>
-            </div>
-
             <Modal
                 isOpen={!!passwordResetMember}
                 onClose={() => setPasswordResetMember(null)}
@@ -251,18 +257,16 @@ export const Team: React.FC = () => {
                     </div>
                     <div>
                         <label className="block text-sm font-medium mb-1">New Password</label>
-                        <input 
+                        <Input 
                             type="password" 
-                            className="w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                         />
                     </div>
                     <div>
                         <label className="block text-sm font-medium mb-1">Confirm Password</label>
-                        <input 
+                        <Input 
                             type="password" 
-                            className="w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                         />
@@ -270,195 +274,275 @@ export const Team: React.FC = () => {
                 </div>
             </Modal>
 
-            {canInvite && (
-                <Card className="mb-8 border-primary-100 dark:border-primary-900/50 shadow-md">
-                    <div className="mb-4">
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Invite New Member</h3>
-                        <p className="text-sm text-slate-500">Send an invitation email to add a new user to your team.</p>
+            {/* Invite Modal */}
+            <Modal
+                isOpen={isInviteModalOpen}
+                onClose={() => setIsInviteModalOpen(false)}
+                title="Invite New Member"
+                footer={
+                    <>
+                        <Button variant="outline" onClick={() => setIsInviteModalOpen(false)}>Cancel</Button>
+                        <Button onClick={handleInvite} isLoading={isInviting}>Send Invitation</Button>
+                    </>
+                }
+            >
+                <div className="space-y-6">
+                    <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/50 p-4 rounded-lg flex gap-3 items-start">
+                        <Info className="text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" size={18} />
+                        <div>
+                            <p className="text-sm text-primary-900 dark:text-primary-100 font-medium">Adding a member will consume 1 seat.</p>
+                            <p className="text-xs text-primary-700 dark:text-primary-300 mt-1">You currently have {maxSeats - usedSeats} seats available on your Pro plan.</p>
+                        </div>
                     </div>
-                    <form onSubmit={handleInvite} className="flex flex-col md:flex-row gap-4 items-start">
-                        <div className="flex-1 w-full">
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
-                            <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                <input 
-                                    type="email" 
-                                    value={inviteEmail}
-                                    onChange={(e) => {
-                                        setInviteEmail(e.target.value);
-                                        if(inviteError) setInviteError(null);
-                                    }}
-                                    placeholder={t.invite_placeholder}
-                                    disabled={isInviting}
-                                    required
-                                    className={`w-full pl-10 pr-4 py-2 rounded-lg border ${inviteError ? 'border-red-300 focus:ring-red-500' : 'border-slate-300 dark:border-slate-600 focus:ring-primary-500'} dark:bg-slate-900 focus:ring-2 outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all`}
-                                />
-                            </div>
-                            {inviteError && <p className="text-xs text-red-500 mt-1 flex items-center"><Info size={12} className="mr-1" /> {inviteError}</p>}
+                    
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Email Address</label>
+                        <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                            <Input 
+                                type="email" 
+                                value={inviteEmail}
+                                onChange={(e) => setInviteEmail(e.target.value)}
+                                placeholder="colleague@company.com"
+                                className="pl-10"
+                                autoFocus
+                            />
                         </div>
-                        <div className="w-full md:w-48">
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Role</label>
-                            <select 
-                                value={inviteRole}
-                                onChange={(e) => setInviteRole(e.target.value as OrgRole)}
-                                disabled={isInviting}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none disabled:opacity-50"
-                            >
-                                {availableRoles.map(r => (
-                                    <option key={r.id} value={r.id}>{r.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="pt-6 w-full md:w-auto">
-                            <Button type="submit" className="w-full md:w-auto" disabled={isInviting} isLoading={isInviting}>{t.invite_member}</Button>
-                        </div>
-                    </form>
-                    {inviteSuccess && (
-                        <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg text-sm flex items-center">
-                            <CheckCircle size={16} className="mr-2" />
-                            {inviteSuccess}
-                        </div>
-                    )}
-                </Card>
-            )}
+                    </div>
+                    
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Role Assignment</label>
+                        <select 
+                            value={inviteRole}
+                            onChange={(e) => setInviteRole(e.target.value as OrgRole)}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none bg-white"
+                        >
+                            {availableRoles.map(r => (
+                                <option key={r.id} value={r.id}>{r.name} - {r.description}</option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-slate-500 mt-2">
+                            {availableRoles.find(r => r.id === inviteRole)?.description || 'Select a role to define permissions.'}
+                        </p>
+                    </div>
+                </div>
+            </Modal>
 
-            <div className="flex border-b border-slate-200 dark:border-slate-700 mb-4">
-                <button
-                    onClick={() => setActiveTab('members')}
-                    className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
-                >
-                    Active Members ({members.length})
-                </button>
+            {/* Header Area */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Team Members</h1>
+                    <p className="text-sm text-slate-500 mt-1">Manage who has access to this workspace and their roles.</p>
+                </div>
                 {canInvite && (
-                    <button
-                        onClick={() => setActiveTab('pending')}
-                        className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pending' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
-                    >
-                        Pending Invitations ({invitations.length})
-                    </button>
+                    <Button onClick={() => setIsInviteModalOpen(true)} className="shrink-0">
+                        <UserPlus size={18} className="mr-2" />
+                        Invite Member
+                    </Button>
                 )}
             </div>
 
-            <Card>
-                <div className="overflow-x-auto min-h-[300px]">
-                    {activeTab === 'members' ? (
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Member</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">{t.role}</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Last Active</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">{t.status}</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500 text-right">{t.actions}</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {loadingMembers ? (
-                                    <tr><td colSpan={5} className="py-8 text-center text-slate-400">Loading members...</td></tr>
-                                ) : members.map((member) => (
-                                    <tr key={member.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                                        <td className="py-4 px-4">
-                                            <div className="flex items-center gap-3">
-                                                <img src={member.avatar} alt={member.name} className="w-8 h-8 rounded-full" />
-                                                <div>
-                                                    <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2">
-                                                        {member.name}
-                                                        {member.userId === user.id && <Badge color="blue">You</Badge>}
-                                                    </div>
-                                                    <div className="text-xs text-slate-500">{member.email}</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-4">
-                                            {editingMember === member.id ? (
-                                                <select 
-                                                    value={editRole}
-                                                    onChange={(e) => setEditRole(e.target.value as OrgRole)}
-                                                    className="px-2 py-1 rounded border border-primary-300 dark:border-primary-700 bg-white dark:bg-slate-900 text-xs focus:ring-1 focus:ring-primary-500"
-                                                    autoFocus
-                                                >
-                                                    {availableRoles.map(r => (
-                                                        <option key={r.id} value={r.id}>{r.name}</option>
-                                                    ))}
-                                                </select>
-                                            ) : (
-                                                <div className="flex items-center gap-2">
-                                                    {member.role === 'owner' && <Shield size={14} className="text-amber-500"/>}
-                                                    <span className={`capitalize text-sm ${member.role === 'owner' ? 'font-bold text-slate-800 dark:text-slate-200' : 'text-slate-600 dark:text-slate-400'}`}>{member.role}</span>
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="py-4 px-4 text-slate-600 dark:text-slate-400 text-xs">
-                                            <div className="flex items-center gap-1.5">
-                                                <Clock size={12} className="text-slate-400" />
-                                                {member.lastActive ? new Date(member.lastActive).toLocaleDateString() : 'Never'}
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-4">
-                                            <Badge color={member.status === 'active' ? 'green' : member.status === 'suspended' ? 'red' : 'yellow'}>
-                                                {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
-                                            </Badge>
-                                        </td>
-                                        <td className="py-4 px-4 text-right">
-                                            {canManage && member.role !== 'owner' ? (
-                                                editingMember === member.id ? (
-                                                    <div className="flex justify-end gap-2">
-                                                        <button onClick={() => saveEdit(member.id)} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200"><Check size={14}/></button>
-                                                        <button onClick={() => setEditingMember(null)} className="p-1.5 bg-slate-100 text-slate-600 rounded hover:bg-slate-200"><X size={14}/></button>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <button onClick={() => openPasswordReset(member)} className="p-1.5 text-slate-400 hover:text-amber-600" title="Reset Password"><Key size={16} /></button>
-                                                        <button onClick={() => startEdit(member)} className="p-1.5 text-slate-400 hover:text-blue-600" title="Edit Role"><Edit2 size={16} /></button>
-                                                        <button onClick={() => setStatusToggleDialog({ isOpen: true, memberId: member.id, currentStatus: member.status })} className="p-1.5 text-slate-400 hover:text-yellow-600" title={member.status === 'active' ? 'Suspend' : 'Activate'}>
-                                                            {member.status === 'active' ? <Ban size={16} /> : <CheckCircle size={16} />}
-                                                        </button>
-                                                        <button onClick={() => setRemoveMemberDialog({ isOpen: true, memberId: member.id, name: member.name })} className="p-1.5 text-slate-400 hover:text-red-500" title={t.remove_member}><Trash2 size={16} /></button>
-                                                    </div>
-                                                )
-                                            ) : <span className="text-xs text-slate-300 italic">No actions</span>}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    ) : (
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Email</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Role</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Sent By</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500">Sent At</th>
-                                    <th className="py-3 px-4 font-semibold text-slate-500 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {invitations.length === 0 ? (
-                                    <tr><td colSpan={5} className="py-8 text-center text-slate-500">No pending invitations.</td></tr>
-                                ) : invitations.map(invite => (
-                                    <tr key={invite.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/30">
-                                        <td className="py-4 px-4 font-medium text-slate-900 dark:text-white">{invite.email}</td>
-                                        <td className="py-4 px-4 capitalize">{invite.role}</td>
-                                        <td className="py-4 px-4 text-slate-600 dark:text-slate-400">{invite.inviterName}</td>
-                                        <td className="py-4 px-4 text-xs text-slate-500">{new Date(invite.sentAt).toLocaleDateString()}</td>
-                                        <td className="py-4 px-4 text-right">
-                                            <Button 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                onClick={() => setRevokeDialog({ isOpen: true, inviteId: invite.id, email: invite.email })}
-                                                className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10"
-                                            >
-                                                <Trash2 size={14} className="mr-1" /> Revoke
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
+            {/* Seat Usage Metric */}
+            <Card className="bg-gradient-to-r from-slate-50 to-white dark:from-slate-800/50 dark:to-slate-800 border-slate-200 dark:border-slate-700">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 bg-primary-100 dark:bg-primary-900/30 text-primary-600 rounded-xl">
+                            <Users size={24} />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Seat Usage</h3>
+                            <div className="flex items-baseline gap-2 mt-1">
+                                <span className="text-2xl font-bold text-slate-900 dark:text-white">{usedSeats}</span>
+                                <span className="text-slate-500">/ {maxSeats} Seats</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="flex-1 w-full max-w-md">
+                        <div className="flex justify-between text-xs mb-1.5">
+                            <span className="font-medium text-slate-700 dark:text-slate-300">Capacity</span>
+                            <span className={seatPercentage > 80 ? 'text-amber-500 font-medium' : 'text-slate-500'}>
+                                {maxSeats - usedSeats} remaining
+                            </span>
+                        </div>
+                        <div className="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div 
+                                className={`h-full rounded-full transition-all duration-500 ${seatPercentage > 80 ? 'bg-amber-500' : 'bg-primary-500'}`} 
+                                style={{ width: `${seatPercentage}%` }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="shrink-0">
+                        <Button variant="outline" size="sm" onClick={() => toast.info('Redirecting to Billing...')}>
+                            Manage Seats
+                        </Button>
+                    </div>
                 </div>
             </Card>
+
+            {/* Tabs & Table Area */}
+            <div className="space-y-4">
+                <div className="flex border-b border-slate-200 dark:border-slate-700">
+                    <button
+                        onClick={() => setActiveTab('members')}
+                        className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+                    >
+                        Active Members <Badge className="ml-2 bg-slate-100 dark:bg-slate-800 text-slate-600">{members.length}</Badge>
+                    </button>
+                    {canInvite && (
+                        <button
+                            onClick={() => setActiveTab('pending')}
+                            className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pending' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+                        >
+                            Pending Invitations {invitations.length > 0 && <Badge color="blue" className="ml-2">{invitations.length}</Badge>}
+                        </button>
+                    )}
+                </div>
+
+                <Card className="!p-0 border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto min-h-[300px]">
+                        {activeTab === 'members' ? (
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Member</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{t.role}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Last Active</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{t.status}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">{t.actions}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    {loadingMembers ? (
+                                        <tr><td colSpan={5} className="py-12 text-center text-slate-400"><Loader2 className="animate-spin mx-auto mb-2" size={24}/> Loading members...</td></tr>
+                                    ) : members.map((member) => (
+                                        <tr key={member.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                                            <td className="py-4 px-6">
+                                                <div className="flex items-center gap-3">
+                                                    <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=random`} alt={member.name} className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 shadow-sm" />
+                                                    <div>
+                                                        <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2">
+                                                            {member.name}
+                                                            {member.userId === user.id && <Badge color="blue" className="px-1.5 py-0 text-[10px]">You</Badge>}
+                                                        </div>
+                                                        <div className="text-xs text-slate-500 mt-0.5">{member.email}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-6">
+                                                {editingMember === member.id ? (
+                                                    <select 
+                                                        value={editRole}
+                                                        onChange={(e) => setEditRole(e.target.value as OrgRole)}
+                                                        className="px-2 py-1.5 rounded border border-primary-300 dark:border-primary-700 bg-white dark:bg-slate-900 text-xs focus:ring-2 focus:ring-primary-500 outline-none w-32"
+                                                        autoFocus
+                                                    >
+                                                        {availableRoles.map(r => (
+                                                            <option key={r.id} value={r.id}>{r.name}</option>
+                                                        ))}
+                                                    </select>
+                                                ) : (
+                                                    <Badge color={getRoleBadgeColor(member.role) as any} className="capitalize px-2.5 py-1 text-xs border border-transparent dark:border-current/10">
+                                                        <div className="flex items-center gap-1.5">
+                                                            {member.role === 'owner' && <Shield size={12} />}
+                                                            {member.role}
+                                                        </div>
+                                                    </Badge>
+                                                )}
+                                            </td>
+                                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400 text-sm">
+                                                <div className="flex items-center gap-1.5">
+                                                    <Clock size={14} className="text-slate-400" />
+                                                    {member.lastActive ? new Date(member.lastActive).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never'}
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-6">
+                                                <div className="flex items-center gap-2">
+                                                    <div className={`w-2 h-2 rounded-full ${member.status === 'active' ? 'bg-green-500' : member.status === 'suspended' ? 'bg-red-500' : 'bg-yellow-500'}`} />
+                                                    <span className="text-sm capitalize text-slate-700 dark:text-slate-300">{member.status}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-6 text-right">
+                                                {canManage && member.role !== 'owner' ? (
+                                                    editingMember === member.id ? (
+                                                        <div className="flex justify-end gap-2">
+                                                            <button onClick={() => saveEdit(member.id)} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors"><Check size={16}/></button>
+                                                            <button onClick={() => setEditingMember(null)} className="p-1.5 bg-slate-100 text-slate-600 rounded hover:bg-slate-200 transition-colors"><X size={16}/></button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <button onClick={() => openPasswordReset(member)} className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-md transition-colors" title="Reset Password"><Key size={16} /></button>
+                                                            <button onClick={() => startEdit(member)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors" title="Edit Role"><Edit2 size={16} /></button>
+                                                            <button onClick={() => setStatusToggleDialog({ isOpen: true, memberId: member.id, currentStatus: member.status })} className="p-2 text-slate-400 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-md transition-colors" title={member.status === 'active' ? 'Suspend' : 'Activate'}>
+                                                                {member.status === 'active' ? <Ban size={16} /> : <CheckCircle size={16} />}
+                                                            </button>
+                                                            <button onClick={() => setRemoveMemberDialog({ isOpen: true, memberId: member.id, name: member.name })} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors" title={t.remove_member}><Trash2 size={16} /></button>
+                                                        </div>
+                                                    )
+                                                ) : <span className="text-xs text-slate-400 px-2">Owner protected</span>}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : (
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Email</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Assigned Role</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Sent By</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">Sent At</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    {invitations.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={5} className="py-16 text-center">
+                                                <div className="flex flex-col items-center justify-center text-slate-500">
+                                                    <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-full mb-3">
+                                                        <Mail size={24} className="text-slate-400" />
+                                                    </div>
+                                                    <p className="font-medium text-slate-700 dark:text-slate-300">No pending invitations</p>
+                                                    <p className="text-sm mt-1 mb-4">All invited members have joined your organization.</p>
+                                                    <Button variant="outline" size="sm" onClick={() => setIsInviteModalOpen(true)}>Invite a new member</Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ) : invitations.map(invite => (
+                                        <tr key={invite.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                                            <td className="py-4 px-6 font-medium text-slate-900 dark:text-white flex items-center gap-2">
+                                                <Mail size={16} className="text-slate-400" />
+                                                {invite.email}
+                                            </td>
+                                            <td className="py-4 px-6">
+                                                <Badge color={getRoleBadgeColor(invite.role) as any} className="capitalize text-xs">
+                                                    {invite.role}
+                                                </Badge>
+                                            </td>
+                                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{invite.inviterName}</td>
+                                            <td className="py-4 px-6 text-sm text-slate-500">{new Date(invite.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+                                            <td className="py-4 px-6 text-right">
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="sm" 
+                                                    onClick={() => setRevokeDialog({ isOpen: true, inviteId: invite.id, email: invite.email })}
+                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                >
+                                                    <Trash2 size={14} className="mr-1.5" /> Revoke
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+                </Card>
+            </div>
         </div>
     );
 };
+

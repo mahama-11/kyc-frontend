@@ -52,6 +52,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
       const newOrgs = (u as any).orgs || u.organizations || existingOrgs || [];
       const finalUser = { ...u, organizations: newOrgs };
+      
+      // Map is_platform_admin from JSON to isPlatformAdmin
+      if (u.is_platform_admin !== undefined) {
+          finalUser.isPlatformAdmin = u.is_platform_admin;
+      }
 
       // 2. 确定激活 ID：优先级 运行时 > 后端 last_active > 后端 org_id > 列表第一个
       const activeOrgId = u.currentOrgId || u.last_active_org_id || u.org_id;
@@ -112,16 +117,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         const freshUser = ensureOrgContext(res.data, storedUser.organizations);
                         
                         // Prevent infinite re-renders by doing deep comparison or specific field checks
-                        // If we just blindly setUser, it might trigger other useEffects that call initializeAuth
                         setUser(prevUser => {
-                            // Simple check to see if we really need to update state
-                            if (prevUser && prevUser.id === freshUser.id && prevUser.permissions?.length === freshUser.permissions?.length) {
+                            // Only update if there are meaningful changes (id, role, or org context)
+                            if (prevUser && 
+                                prevUser.id === freshUser.id && 
+                                prevUser.orgRole === freshUser.orgRole &&
+                                prevUser.currentOrgId === freshUser.currentOrgId &&
+                                prevUser.organization?.name === freshUser.organization?.name) {
                                 return prevUser; // Return same reference to avoid trigger
                             }
+                            localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
                             return freshUser;
                         });
                         syncApiClient(freshUser);
-                        localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
                     }
                 });
             } catch (e) {

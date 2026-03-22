@@ -120,12 +120,20 @@ export interface DetailedUsageStats {
         percentUsed: number;
         resetDate: string | null;
         forecastDepletionDate?: string; // Estimated date to hit 100%
+        quotas?: ServiceQuota[]; // Details per service
     };
 }
 
 export interface PlanQuotaConfigItem {
     limit: number;
     period: 'monthly' | 'lifetime' | 'yearly';
+}
+
+export interface ServiceQuota {
+    serviceType: string;
+    used: number;
+    limit: number;
+    percentUsed: number;
 }
 
 export interface Plan {
@@ -187,6 +195,7 @@ export interface UsageSummary {
     limit: number;
     percentUsed: number;
     period: string;
+    quotas?: ServiceQuota[];
 }
 
 export interface QuotaItem {
@@ -255,7 +264,8 @@ export interface User {
   org_role?: OrgRole;
   last_active_org_id?: string;
   role: 'admin' | 'user';
-  isPlatformAdmin?: boolean; 
+  is_platform_admin?: boolean; // Matches raw backend JSON
+  isPlatformAdmin?: boolean;   // Normalized camelCase
   currentOrgId?: string; 
   orgRole: OrgRole; 
   organization?: Organization; 
@@ -276,16 +286,16 @@ export interface AdminStats {
 }
 
 export interface AuditLog {
-    id: string;
-    organizationId: string;
-    userId: string;
-    userName: string;
-    action: string;
-    target: string;
-    ip: string;
-    timestamp: string;
-    status: 'success' | 'failure';
-    metadata?: any;
+  id: string;
+  organizationId: string;
+  userId: string;
+  userName?: string;
+  action: string;
+  target: string;
+  ip: string;
+  timestamp: string;
+  status: 'success' | 'failed' | 'denied' | string;
+  details?: any; // For raw JSON representation
 }
 
 export interface PaginatedResponse<T> {

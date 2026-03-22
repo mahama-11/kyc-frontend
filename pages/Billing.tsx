@@ -33,7 +33,7 @@ export const Billing: React.FC = () => {
     
     if (!user) return null;
 
-    const { plan, invoices, usageSummary } = billingData;
+    const { plan, invoices, usageSummary } = billingData || {};
     const currentUsage = usageSummary?.totalRequests || 0;
     const limit = usageSummary?.limit || plan?.requestsLimit || 100000;
     const usagePercent = usageSummary?.percentUsed || (currentUsage / limit) * 100;
@@ -70,20 +70,41 @@ export const Billing: React.FC = () => {
                                         You are currently on the <span className="font-semibold text-slate-700 dark:text-slate-300">{plan?.name || 'Professional'}</span> tier, billed monthly.
                                     </p>
                                     
-                                    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-100 dark:border-slate-700">
-                                        <div className="flex justify-between text-sm mb-2">
-                                            <span className="font-medium text-slate-700 dark:text-slate-300">Included API Requests</span>
-                                            <span className="font-medium text-slate-900 dark:text-white">{currentUsage.toLocaleString()} / {limit.toLocaleString()}</span>
-                                        </div>
-                                        <div className="h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                            <div 
-                                                className={`h-full rounded-full transition-all duration-500 ${usagePercent > 90 ? 'bg-red-500' : 'bg-primary-500'}`}
-                                                style={{ width: `${Math.min(usagePercent, 100)}%` }}
-                                            ></div>
-                                        </div>
-                                        <p className="text-xs text-slate-500 mt-3 flex items-start gap-1.5">
+                                    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-100 dark:border-slate-700 space-y-4">
+                                        <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Included API Quotas</h4>
+                                        {/* Legacy single quota fallback or new multi-quota map */}
+                                        {billingData?.usageSummary?.quotas && billingData.usageSummary.quotas.length > 0 ? (
+                                            billingData.usageSummary.quotas.map((quota: any, idx: number) => (
+                                                <div key={idx}>
+                                                    <div className="flex justify-between text-sm mb-2">
+                                                        <span className="font-medium text-slate-700 dark:text-slate-300 capitalize">{quota.serviceType} API Requests</span>
+                                                        <span className="font-medium text-slate-900 dark:text-white">{quota.used.toLocaleString()} / {quota.limit.toLocaleString()}</span>
+                                                    </div>
+                                                    <div className="h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                                        <div 
+                                                            className={`h-full rounded-full transition-all duration-500 ${quota.percentUsed > 90 ? 'bg-red-500' : 'bg-primary-500'}`}
+                                                            style={{ width: `${Math.min(quota.percentUsed, 100)}%` }}
+                                                        ></div>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div>
+                                                <div className="flex justify-between text-sm mb-2">
+                                                    <span className="font-medium text-slate-700 dark:text-slate-300">Global API Requests</span>
+                                                    <span className="font-medium text-slate-900 dark:text-white">{currentUsage.toLocaleString()} / {limit.toLocaleString()}</span>
+                                                </div>
+                                                <div className="h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                                    <div 
+                                                        className={`h-full rounded-full transition-all duration-500 ${usagePercent > 90 ? 'bg-red-500' : 'bg-primary-500'}`}
+                                                        style={{ width: `${Math.min(usagePercent, 100)}%` }}
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <p className="text-xs text-slate-500 mt-3 flex items-start gap-1.5 border-t border-slate-200 dark:border-slate-700 pt-3">
                                             <Info size={14} className="shrink-0 mt-0.5" />
-                                            <span>Overage is billed at <strong>$0.005</strong> per request beyond your included limit.</span>
+                                            <span>Overage is billed at <strong>$0.005</strong> per request beyond your included limits.</span>
                                         </p>
                                     </div>
                                 </div>
@@ -120,7 +141,7 @@ export const Billing: React.FC = () => {
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                     {loading ? (
                                         <tr><td colSpan={4} className="p-6 text-center text-slate-400">Loading invoices...</td></tr>
-                                    ) : invoices.length === 0 ? (
+                                    ) : (!invoices || invoices.length === 0) ? (
                                         <tr><td colSpan={4} className="p-6 text-center text-slate-500">No invoices found.</td></tr>
                                     ) : (
                                         invoices.map((inv, idx) => (
@@ -149,71 +170,60 @@ export const Billing: React.FC = () => {
                     </Card>
                 </div>
 
-                {/* Right Column: Payment & Billing Info */}
+                {/* Right Column: Plans */}
                 <div className="space-y-6">
-                    {/* Payment Method */}
-                    <Card>
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className="font-bold text-slate-900 dark:text-white">Payment Method</h3>
-                            <button className="text-xs font-medium text-primary-600 hover:text-primary-700">Add New</button>
-                        </div>
-                        {loading ? <Skeleton height="60px" /> : (
-                            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl relative overflow-hidden group">
-                                <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button className="text-xs bg-white dark:bg-slate-700 shadow-sm px-2 py-1 rounded text-slate-600 hover:text-primary-600">Edit</button>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-8 bg-blue-900 rounded flex items-center justify-center text-white font-bold italic shadow-inner">
-                                        VISA
-                                    </div>
-                                    <div>
-                                        <p className="font-mono text-sm text-slate-900 dark:text-white font-medium">•••• •••• •••• 4242</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">Expires 12/2025</p>
-                                    </div>
-                                </div>
-                                <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center text-xs">
-                                    <span className="text-slate-500">Default Card</span>
-                                    <CheckCircle2 size={14} className="text-green-500" />
-                                </div>
-                            </div>
-                        )}
-                    </Card>
-
-                    {/* Billing Details */}
-                    <Card title="Billing Details">
+                    <Card title="Available Plans" description="Choose the right plan for your team">
                         <div className="space-y-4 mt-2">
-                            <div className="flex items-start gap-3">
-                                <Building2 size={16} className="text-slate-400 mt-0.5 shrink-0" />
-                                <div>
-                                    <p className="text-xs font-medium text-slate-500 uppercase">Company Name</p>
-                                    <p className="text-sm text-slate-900 dark:text-white font-medium mt-0.5">{user?.organization?.name || 'Acme Corp Inc.'}</p>
+                            {/* Starter Plan */}
+                            <div className={`p-4 rounded-xl border-2 transition-all ${plan?.id === 'starter' ? 'border-primary-500 bg-primary-50/30 dark:bg-primary-900/10' : 'border-slate-200 dark:border-slate-700'}`}>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h4 className="font-bold text-slate-900 dark:text-white">Starter</h4>
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">$0/mo</span>
                                 </div>
-                            </div>
-                            
-                            <div className="flex items-start gap-3">
-                                <MapPin size={16} className="text-slate-400 mt-0.5 shrink-0" />
-                                <div>
-                                    <p className="text-xs font-medium text-slate-500 uppercase">Billing Address</p>
-                                    <p className="text-sm text-slate-900 dark:text-white mt-0.5">
-                                        123 Tech Boulevard, Suite 400<br/>
-                                        San Francisco, CA 94105<br/>
-                                        United States
-                                    </p>
-                                </div>
+                                <p className="text-xs text-slate-500 mb-4">Perfect for exploring and side projects.</p>
+                                <Button 
+                                    size="sm" 
+                                    variant={plan?.id === 'starter' ? 'outline' : 'primary'} 
+                                    className="w-full"
+                                    disabled={plan?.id === 'starter'}
+                                >
+                                    {plan?.id === 'starter' ? 'Current Plan' : 'Downgrade to Starter'}
+                                </Button>
                             </div>
 
-                            <div className="flex items-start gap-3">
-                                <Mail size={16} className="text-slate-400 mt-0.5 shrink-0" />
-                                <div>
-                                    <p className="text-xs font-medium text-slate-500 uppercase">Billing Email</p>
-                                    <p className="text-sm text-slate-900 dark:text-white mt-0.5">finance@acmecorp.com</p>
-                                    <p className="text-xs text-slate-500 mt-0.5">Invoices will be sent to this address</p>
+                            {/* Growth Plan */}
+                            <div className={`p-4 rounded-xl border-2 transition-all ${plan?.id === 'growth' ? 'border-primary-500 bg-primary-50/30 dark:bg-primary-900/10' : 'border-slate-200 dark:border-slate-700'}`}>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h4 className="font-bold text-slate-900 dark:text-white">Growth</h4>
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">$299/mo</span>
                                 </div>
+                                <p className="text-xs text-slate-500 mb-4">For startups with growing volume.</p>
+                                <Button 
+                                    size="sm" 
+                                    variant={plan?.id === 'growth' ? 'outline' : 'primary'} 
+                                    className="w-full"
+                                    disabled={plan?.id === 'growth'}
+                                >
+                                    {plan?.id === 'growth' ? 'Current Plan' : (plan?.id === 'scale' ? 'Downgrade to Growth' : 'Upgrade to Growth')}
+                                </Button>
                             </div>
 
-                            <Button variant="outline" size="sm" className="w-full mt-2">
-                                Update Details
-                            </Button>
+                            {/* Scale Plan */}
+                            <div className={`p-4 rounded-xl border-2 transition-all ${plan?.id === 'scale' ? 'border-primary-500 bg-primary-50/30 dark:bg-primary-900/10' : 'border-slate-200 dark:border-slate-700'}`}>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h4 className="font-bold text-slate-900 dark:text-white">Scale</h4>
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">$999/mo</span>
+                                </div>
+                                <p className="text-xs text-slate-500 mb-4">Enterprise-grade limits and SLA.</p>
+                                <Button 
+                                    size="sm" 
+                                    variant={plan?.id === 'scale' ? 'outline' : 'primary'} 
+                                    className="w-full"
+                                    disabled={plan?.id === 'scale'}
+                                >
+                                    {plan?.id === 'scale' ? 'Current Plan' : 'Upgrade to Scale'}
+                                </Button>
+                            </div>
                         </div>
                     </Card>
                 </div>

@@ -49,6 +49,22 @@ export const orgService = {
         return { success: false, error: res.error || "Failed to fetch members" };
     },
 
+    async updateOrganization(orgId: string, data: { name: string }): Promise<ServiceResponse<void>> {
+        if (CONFIG.USE_MOCK) {
+            await delay(500);
+            return { success: true };
+        }
+        return apiClient.put<void>(`/orgs/${orgId}`, data);
+    },
+
+    async deleteOrganization(orgId: string): Promise<ServiceResponse<void>> {
+        if (CONFIG.USE_MOCK) {
+            await delay(800);
+            return { success: true };
+        }
+        return apiClient.delete<void>(`/orgs/${orgId}`);
+    },
+
     async getInvitations(): Promise<ServiceResponse<Invitation[]>> {
         if (CONFIG.USE_MOCK) {
             await delay(400);
@@ -325,22 +341,6 @@ export const orgService = {
             return { success: true, data: mockOrg };
         }
         return apiClient.post<Organization>('/api/v1/orgs', { name });
-    },
-
-    async updateOrganization(orgId: string, data: Partial<Organization>): Promise<ServiceResponse<Organization>> {
-        if (CONFIG.USE_MOCK) {
-            await delay(400);
-            return { success: true, data: { id: orgId, ...data } as Organization };
-        }
-        return apiClient.patch<Organization>(`/api/v1/orgs/${orgId}`, data);
-    },
-
-    async deleteOrganization(orgId: string): Promise<ServiceResponse<void>> {
-        if (CONFIG.USE_MOCK) {
-            await delay(800);
-            return { success: true };
-        }
-        return apiClient.delete<void>(`/api/v1/orgs/${orgId}`);
     },
 
     async leaveOrganization(orgId: string): Promise<ServiceResponse<void>> {

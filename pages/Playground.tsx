@@ -7,7 +7,6 @@ import { useTheme } from '../App';
 import { TRANSLATIONS, OCR_TYPE_MAPPING, MOCK_OCR_RESULT, FEATURE_CONFIG, FeatureConfig, COUNTRY_CAPABILITIES, EnhancedCountryConfig } from '../constants';
 import { ApiClient, APIResponse } from '../lib/api';
 import { useAuth } from '../AuthContext';
-import { keyService } from '../services/keys';
 import { orgService } from '../services/org';
 import { mockDb } from '../services/mockDb';
 import { CONFIG } from '../services/config';
@@ -170,6 +169,9 @@ export const Playground: React.FC = () => {
           return;
       }
 
+      // In H5 Mode without an explicit embed_token, we can fallback to a public mock/demo token if allowed,
+      // but typically H5 requires an embed_token injected by the parent. 
+      // If there's no user and no embedToken, we just return (auth error will be shown on analyze)
       if (!user) return;
       
       const fetchToken = async () => {
@@ -253,7 +255,7 @@ export const Playground: React.FC = () => {
         return;
     }
 
-    if (tokenLoading) {
+    if (tokenLoading && !isH5Mode) {
         setAuthError("Initializing secure session...");
         return;
     }
@@ -353,7 +355,8 @@ export const Playground: React.FC = () => {
              console.warn("Network error, falling back to mock data.");
              await new Promise(r => setTimeout(r, 1000));
              
-             const chargeResult = mockDb.consumeQuota(user.id, activeConfig.category === 'ocr' ? selectedFeature : 'face');
+             // Bypass user.id check for mock in H5 mode
+             const chargeResult = mockDb.consumeQuota(user?.id || 'demo-user', activeConfig.category === 'ocr' ? selectedFeature : 'face');
              
              if (!chargeResult.success) {
                  setResult({ error: chargeResult.error });

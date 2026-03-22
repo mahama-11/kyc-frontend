@@ -58,9 +58,11 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   const isAdminView = location.pathname.startsWith('/admin');
   const hasPlatformAdmin = user?.isPlatformAdmin;
 
+  const allowedLangs = ['en', 'zh', 'th', 'id', 'ms', 'tl', 'my'];
   const visibleLanguages = (user?.isPlatformAdmin 
       ? SUPPORTED_LANGUAGES 
-      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh')).filter(l => l !== 'vi');
+      : SUPPORTED_LANGUAGES.filter(l => l !== 'zh'))
+      .filter(l => allowedLangs.includes(l));
 
   // 核心修复：确保 userOrgs 总是最新的
   const userOrgs = user?.organizations || [];
@@ -423,11 +425,6 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
             
             <div className="flex-1 flex justify-end items-center gap-4">
                <div className="flex items-center gap-2">
-                   <button onClick={toggleTheme} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                     {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-                   </button>
-                   <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1"></div>
-                   
                    <div className="relative group">
                         <button className="flex items-center space-x-1 text-xs font-bold uppercase text-slate-500 hover:text-primary-500 p-2">
                             <Globe size={16} />
@@ -551,7 +548,12 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                                <span className="text-xs font-semibold text-primary-600 dark:text-primary-400 truncate max-w-[120px]">{displayOrgName}</span>
                            </div>
                         </div>
-                        <Link to="/account" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                        <div className="py-2 border-b border-slate-100 dark:border-slate-700">
+                            <button onClick={toggleTheme} className="w-full px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                                {theme === 'dark' ? <><Sun size={16} /> Light Mode</> : <><Moon size={16} /> Dark Mode</>}
+                            </button>
+                        </div>
+                        <Link to="/account" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
                            <UserIcon size={16} /> User Settings
                         </Link>
                         <Link to="/console" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">

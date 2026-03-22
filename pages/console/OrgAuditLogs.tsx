@@ -19,7 +19,7 @@ export const OrgAuditLogs: React.FC = () => {
     const [actionFilter, setActionFilter] = useState('all');
     
     // New Advanced Filters
-    const [showFilters, setShowFilters] = useState(false);
+    const [showFilters, setShowFilters] = useState(true); // Default to true
     const [logIdFilter, setLogIdFilter] = useState('');
     const [userIdFilter, setUserIdFilter] = useState('');
     const [ipFilter, setIpFilter] = useState('');
@@ -59,7 +59,7 @@ export const OrgAuditLogs: React.FC = () => {
         setLoading(true);
         const res = await consoleService.getOrgAuditLogs({ 
             page, 
-            limit: 50, 
+            limit: 20, 
             action: actionFilter,
             logId: logIdFilter || undefined,
             userId: userIdFilter || undefined,
@@ -135,19 +135,10 @@ export const OrgAuditLogs: React.FC = () => {
                 
                 <div className="flex gap-3">
                     <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setShowFilters(!showFilters)}
-                        className={showFilters ? 'bg-slate-100 dark:bg-slate-800 flex items-center gap-2' : 'flex items-center gap-2'}
-                    >
-                        <Filter size={16} />
-                        Filters
-                    </Button>
-                    <Button 
                         size="sm" 
                         variant="outline" 
                         onClick={handleExport} 
-                        isLoading={isExporting}
+                        disabled={isExporting}
                         className="flex items-center gap-2"
                     >
                         <FileSpreadsheet size={16} />
@@ -239,9 +230,9 @@ export const OrgAuditLogs: React.FC = () => {
             )}
 
             <Card>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-slate-50 dark:bg-slate-800/50">
+                <div className="overflow-x-auto overflow-y-auto max-h-[600px] custom-scrollbar">
+                    <table className="w-full text-left text-sm relative">
+                        <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10 shadow-sm">
                             <tr>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Log ID / Timestamp</th>
                                 <th className="px-6 py-3 font-semibold text-slate-500">Actor</th>
