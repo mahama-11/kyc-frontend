@@ -277,14 +277,35 @@ export const authService = {
       }
   },
   
-  async getSandboxToken(featureId?: string): Promise<ServiceResponse<{token: string, expires_in: number}>> {
-      if (CONFIG.USE_MOCK) {
-          await delay(300);
+  // Cache for sandbox tokens: featureId -> {token, expiresAt}
+  _sandboxTokenCache: {} as Record<string, {token: string, expiresAt: number}>,
+
+  async getSandboxToken(featureId: string = 'default'): Promise<ServiceResponse<{token: string, expires_in: number}>> {
+      // 1. Check Cache (with 60s buffer)
+      const cached = this._sandboxTokenCache[featureId];
+      if (cached && cached.expiresAt > Date.now() + 60000) {
           return { 
               success: true, 
               data: { 
-                  token: "mock_sts_token_" + Date.now(),
-                  expires_in: 900 
+                  token: cached.token, 
+                  expires_in: Math.floor((cached.expiresAt - Date.now()) / 1000) 
+              } 
+          };
+      }
+
+      if (CONFIG.USE_MOCK) {
+          await delay(300);
+          const newToken = "mock_sts_token_" + Date.now();
+          const ttl = 900;
+          this._sandboxTokenCache[featureId] = {
+              token: newToken,
+              expiresAt: Date.now() + (ttl * 1000)
+          };
+          return { 
+              success: true, 
+              data: { 
+                  token: newToken,
+                  expires_in: ttl 
               } 
           };
       }
@@ -292,6 +313,13 @@ export const authService = {
       const res = await apiClient.post<{token: string, expires_in: number}>('/console/sandbox/token', {
           feature_id: featureId
       });
+
+      if (res.success && res.data) {
+          this._sandboxTokenCache[featureId] = {
+              token: res.data.token,
+              expiresAt: Date.now() + (res.data.expires_in * 1000)
+          };
+      }
       
       return res;
   }

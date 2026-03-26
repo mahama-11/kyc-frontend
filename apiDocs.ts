@@ -1,6 +1,6 @@
 
 import { convertSwaggerToDocs } from './lib/swaggerAdapter';
-import swaggerSpec from './res/docs/swagger.json';
+import swaggerSpec from './public/res/docs/swagger.json';
 import { Language, DocSection } from './types';
 
 // --- MANUAL GUIDES CONTENT (MARKDOWN) ---

@@ -373,7 +373,7 @@ const API_DOCS_EN: DocSection[] = [
                             description: 'Search Data',
                             children: [
                                 {
-                                    name: 'searching_results',
+                                    name: 'search_results',
                                     type: 'object',
                                     description: '',
                                     children: [
@@ -398,7 +398,7 @@ const API_DOCS_EN: DocSection[] = [
   "message": "success",
   "request_id": "face_search_005",
   "data": {
-    "searching_results": {
+    "search_results": {
       "has_similar_picture": 1,
       "searched_similar_pictures": [
         {

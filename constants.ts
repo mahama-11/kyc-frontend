@@ -209,6 +209,7 @@ export interface FeatureConfig {
     label: string;
     description?: string;
     category: 'ocr' | 'face' | 'liveness'; 
+    demos?: string[]; // Add demos property for example images
 }
 
 export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
@@ -227,7 +228,19 @@ export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
     face_detection: { mode: 'single-image', endpoint: '/kyc/face/detect', label: 'Face Detection', category: 'face' },
     face_compare: { mode: 'dual-image', endpoint: '/kyc/face/compare', label: 'Face Compare', category: 'face' },
     face_id_match: { mode: 'dual-image', endpoint: '/kyc/face/id-match', label: 'Face vs ID Card', category: 'face' },
-    face_search: { mode: 'single-image', endpoint: '/kyc/face/search', label: 'Face Search (1:N)', category: 'face' },
+    face_search: { 
+        mode: 'single-image', 
+        endpoint: '/kyc/face/search', 
+        label: 'Face Search (1:N)', 
+        category: 'face',
+        demos: [
+            '/res/example/face_search/20056_1627085782_1627085782.jpg',
+            '/res/example/face_search/20590_1627463245.jpg',
+            '/res/example/face_search/46933_1627212762_1627212762.jpg',
+            '/res/example/face_search/生成女生不同场景照 (1)_cropped.png',
+            '/res/example/face_search/生成女生不同场景照 (2)_cropped.png'
+        ]
+    },
     
     // Liveness Features
     liveness_silent: { mode: 'single-image', endpoint: '/kyc/liveness/silent', label: 'Silent Liveness', category: 'liveness' },

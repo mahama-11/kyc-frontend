@@ -68,9 +68,16 @@ export class ApiClient {
 
   // Callback function to handle unauthorized access (401)
   private onUnauthorized: (() => void) | null = null;
+  
+  // Callback to dynamically provide/refresh token before request
+  private tokenProvider: (() => Promise<string | undefined>) | null = null;
 
   public setUnauthorizedCallback(callback: () => void) {
     this.onUnauthorized = callback;
+  }
+
+  public setTokenProvider(provider: () => Promise<string | undefined>) {
+    this.tokenProvider = provider;
   }
 
   public setToken(token: string) {
@@ -97,6 +104,14 @@ export class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit): Promise<APIResponse<T>> {
+    // Dynamically get token if provider is available
+    if (this.tokenProvider) {
+        const dynamicToken = await this.tokenProvider();
+        if (dynamicToken) {
+            this.config.token = dynamicToken;
+        }
+    }
+
     const url = `${this.config.baseUrl}${endpoint}`;
     console.log(`[ApiClient] Requesting: ${options.method || 'GET'} ${url}`, options);
     
@@ -208,6 +223,14 @@ export class ApiClient {
   }
 
   public async postFormData<T>(endpoint: string, formData: FormData): Promise<APIResponse<T>> {
+    // Dynamically get token if provider is available
+    if (this.tokenProvider) {
+        const dynamicToken = await this.tokenProvider();
+        if (dynamicToken) {
+            this.config.token = dynamicToken;
+        }
+    }
+
     const url = `${this.config.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {};
 

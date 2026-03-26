@@ -16,8 +16,9 @@ send_files() {
   OUT_BASE="$(basename "$OUT_FILE")"
   scp -i "$SSH_KEY" "$OUT_FILE" "$REMOTE:$REMOTE_BASE/"
   # scp -i "$SSH_KEY" -r cert "$REMOTE:$REMOTE_DIR/"
-  scp -i "$SSH_KEY" -r nginx.conf "$REMOTE:$REMOTE_DIR/"
-  scp -i "$SSH_KEY" -r docker-compose.yml "$REMOTE:$REMOTE_DIR/"
+  scp -i "$SSH_KEY" -r deploy/nginx.conf "$REMOTE:$REMOTE_DIR/nginx.conf"
+  scp -i "$SSH_KEY" -r deploy/nginx.dev.conf "$REMOTE:$REMOTE_DIR/nginx.dev.conf"
+  scp -i "$SSH_KEY" -r deploy/docker-compose.yml "$REMOTE:$REMOTE_DIR/docker-compose.yml"
 }
 
 remote() {
@@ -81,7 +82,7 @@ dev)
   OUT_BASE="$(basename "$OUT")"
   REMOTE_OUT="$REMOTE_BASE/$OUT_BASE"
   # Optional: Copy swagger if exists locally
-  [ -f ../v-backend/docs/public/swagger.json ] && cp ../v-backend/docs/public/swagger.json ./res/docs/swagger.json
+  [ -f ../v-backend/docs/public/swagger.json ] && cp ../v-backend/docs/public/swagger.json ./public/res/docs/swagger.json
   
   # Fast Local Build (Dev)
   echo "Building Frontend Locally..."
@@ -89,7 +90,7 @@ dev)
   npm run build
 
   # Build Docker Image (Use pre-built dist)
-  docker buildx build --platform linux/amd64 -f Dockerfile.dev -t "$IMG" .
+  docker buildx build --platform linux/amd64 -f deploy/Dockerfile.dev -t "$IMG" .
   docker save "$IMG" | gzip >"$OUT"
   send_files "$OUT"
   remote "docker load -i $REMOTE_OUT"
@@ -106,8 +107,8 @@ prod)
   OUT="$LOCAL_PROD_DIR/${IMAGE_NAME##*/}_prod_$TS.tar.gz"
   OUT_BASE="$(basename "$OUT")"
   REMOTE_OUT="$REMOTE_BASE/$OUT_BASE"
-  cp ~/Documents/project/go/d/docs/public/swagger.json ~/Downloads/verilocale---ai-e-kyc-platform-1/res/docs
-  docker buildx build --platform linux/amd64 -t "$IMG" .
+  cp ~/Documents/project/go/d/docs/public/swagger.json ~/Downloads/verilocale---ai-e-kyc-platform-1/public/res/docs
+  docker buildx build --platform linux/amd64 -f deploy/Dockerfile -t "$IMG" .
   docker save "$IMG" | gzip >"$OUT"
   send_files "$OUT"
   remote "mkdir -p $REMOTE_BASE/backups"
@@ -142,7 +143,7 @@ rollback)
   health_wait "verilocale-web" 60
   ;;
 *)
-  echo "Usage: scripts/deploy.sh [dev|prod|promote|rollback]"
+  echo "Usage: deploy/deploy.sh [dev|prod|promote|rollback]"
   echo "ENV: IMAGE_NAME, REMOTE, SSH_KEY, REMOTE_DIR, DEV_TAG, PROD_TAG, SRC_TAG"
   exit 1
   ;;

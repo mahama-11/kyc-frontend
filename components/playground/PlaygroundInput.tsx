@@ -14,6 +14,7 @@ interface InputFile {
 interface PlaygroundInputProps {
     mode: FeatureInputMode;
     featureId: string; // Add featureId to identify current feature
+    demos?: string[]; // Add demos prop
     onInputsChange: (inputs: Record<string, File | null>, previews: Record<string, string | null>) => void;
     onError: (error: string) => void;
 }
@@ -198,15 +199,17 @@ const UploadZone: React.FC<{
 };
 
 
-export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureId, onInputsChange, onError }) => {
+export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureId, demos, onInputsChange, onError }) => {
     const [inputs, setInputs] = useState<InputFile[]>([]);
     const [dragActive, setDragActive] = useState<string | null>(null);
+    const [selectedDemo, setSelectedDemo] = useState<string | null>(null);
     // Removed local comparisonType state as it's now determined by featureId
     
     // Camera State
     const [showCamera, setShowCamera] = useState(false);
     const [activeInputId, setActiveInputId] = useState<string | null>(null);
     const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+    const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
     const [isRecording, setIsRecording] = useState(false);
     const [recordedChunks, setRecordedChunks] = useState<Blob[]>([]);
     const [flash, setFlash] = useState(false);
@@ -219,21 +222,56 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
 
     // Reset inputs when mode changes
     useEffect(() => {
+        let initialInputs: InputFile[] = [];
         if (mode === 'single-image') {
-            setInputs([{ id: 'primary', file: null, preview: null, type: 'image' }]);
+            initialInputs = [{ id: 'primary', file: null, preview: null, type: 'image' }];
         } else if (mode === 'dual-image') {
-            setInputs([
+            initialInputs = [
                 { id: 'source_image', file: null, preview: null, type: 'image' },
                 { id: 'target_image', file: null, preview: null, type: 'image' }
-            ]);
+            ];
         } else if (mode === 'video') {
-            setInputs([{ id: 'video', file: null, preview: null, type: 'video' }]);
+            initialInputs = [{ id: 'video', file: null, preview: null, type: 'video' }];
         }
+        
+        setInputs(initialInputs);
+        
+        // --- 修复点 1: 确保切换功能时，如果配置了 demos，自动加载第一张并同步给父组件 ---
+        if (demos && demos.length > 0) {
+            const firstDemo = demos[0];
+            setSelectedDemo(firstDemo);
+            
+            // 异步加载图片并填充
+            const loadInitialDemo = async () => {
+                try {
+                    const response = await fetch(firstDemo);
+                    const blob = await response.blob();
+                    const filename = firstDemo.split('/').pop() || 'demo.jpg';
+                    const file = new File([blob], filename, { type: blob.type });
+                    const previewUrl = URL.createObjectURL(file);
+                    
+                    // 更新内部状态
+                    setInputs(prev => prev.map((item, idx) => 
+                        idx === 0 ? { ...item, file, preview: previewUrl } : item
+                    ));
+                    
+                    // 关键：通知父组件 Playground.tsx，触发 handleAnalyze
+                    const id = initialInputs[0].id;
+                    onInputsChange({ [id]: file }, { [id]: previewUrl });
+                } catch (e) {
+                    console.error("Failed to preload initial demo", e);
+                }
+            };
+            loadInitialDemo();
+        } else {
+            setSelectedDemo(null);
+        }
+
         return () => {
             inputs.forEach(i => i.preview && URL.revokeObjectURL(i.preview));
             stopCamera();
         };
-    }, [mode]);
+    }, [mode, featureId, demos]); // 监听 featureId 和 demos
 
     // Propagate changes
     useEffect(() => {
@@ -283,7 +321,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
         return true;
     };
 
-    const handleFileSelection = (file: File, id: string) => {
+    const handleFileSelection = (file: File, id: string, isDemo: boolean = false) => {
         const inputConfig = inputs.find(i => i.id === id);
         if (!inputConfig) return;
         if (!validateFile(file, inputConfig.type)) return;
@@ -292,7 +330,33 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
         setInputs(prev => prev.map(item => 
             item.id === id ? { ...item, file, preview: previewUrl } : item
         ));
+        
+        // If it's a manual upload, reset selected demo
+        if (!isDemo) {
+            setSelectedDemo(null);
+        }
+        
         onError(''); 
+    };
+
+    const handleDemoSelect = async (url: string) => {
+        if (selectedDemo === url) return;
+        
+        try {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            const filename = url.split('/').pop() || 'demo.jpg';
+            const file = new File([blob], filename, { type: blob.type });
+            
+            setSelectedDemo(url);
+            
+            // For demos, we usually populate the first/primary input
+            const targetId = inputs[0].id;
+            handleFileSelection(file, targetId, true);
+        } catch (e) {
+            console.error("Failed to load demo image", e);
+            onError("Failed to load example image");
+        }
     };
 
     const handleDrop = (e: React.DragEvent, id: string) => {
@@ -307,6 +371,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
         setInputs(prev => prev.map(item => 
             item.id === id ? { ...item, file: null, preview: null } : item
         ));
+        setSelectedDemo(null);
     };
 
     // --- Camera Logic ---
@@ -329,16 +394,17 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                 featureId === 'general_ocr' || 
                 (mode === 'dual-image' && comparisonType === 'face_id' && id === 'target_image');
             
-            const facingMode = isDocument ? 'environment' : 'user';
+            const cameraMode: 'user' | 'environment' = isDocument ? 'environment' : 'user';
+            setFacingMode(cameraMode);
 
             const videoConstraints: MediaTrackConstraints = { 
-                facingMode: facingMode,
+                facingMode: cameraMode,
                 width: { ideal: 1920 },
                 height: { ideal: 1080 }
             };
             
             // If it's environment camera (back camera), add constraints to help with focus
-            if (facingMode === 'environment') {
+            if (cameraMode === 'environment') {
                 // @ts-ignore - focusMode is not fully typed in all TS definitions yet
                 videoConstraints.advanced = [{ focusMode: "continuous" }];
             }
@@ -359,16 +425,17 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                         featureId === 'general_ocr' || 
                         (mode === 'dual-image' && comparisonType === 'face_id' && id === 'target_image');
                     
-                    const facingMode = isDocument ? 'environment' : 'user';
+                    const cameraMode: 'user' | 'environment' = isDocument ? 'environment' : 'user';
+                    setFacingMode(cameraMode);
 
                     const videoConstraints: MediaTrackConstraints = { 
-                    facingMode: facingMode,
+                    facingMode: cameraMode,
                     width: { ideal: 1920 },
                     height: { ideal: 1080 }
                 };
                 
                 // If it's environment camera (back camera), add constraints to help with focus
-                if (facingMode === 'environment') {
+                if (cameraMode === 'environment') {
                     // @ts-ignore
                     videoConstraints.advanced = [{ focusMode: "continuous" }];
                 }
@@ -452,6 +519,36 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
     }, [isRecording, recordedChunks]);
 
     const activeInputType = inputs.find(i => i.id === activeInputId)?.type || 'image';
+    const activeInputVisualType = inputs.find(i => i.id === activeInputId)?.type === 'video' ? 'video' : 
+                                 (featureId === 'id_card_ocr' ? 'id_card' : 
+                                 (featureId.includes('face') || featureId.includes('liveness') ? 'face' : 'document'));
+
+    // Face Silhouette SVG Component for guidance
+    const FaceSilhouette = () => (
+        <svg 
+            viewBox="0 0 200 250" 
+            className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 w-[95%] h-auto opacity-90 pointer-events-none z-20"
+            style={{ filter: 'drop-shadow(0 0 15px rgba(0,0,0,0.5))' }}
+        >
+            {/* Professional ID-Photo Style Continuous Curve - V11 (Scaled Up 15%) */}
+            {/*
+                Proportions: 
+                - Head & Neck: EXACTLY V10 geometry but scaled 1.15x
+                - Result: User can be closer to the camera to fit the frame
+            */}
+            <path 
+                d="M-6,248 C-6,228 14,223 42,223 C60,223 65,205 65,194 C71,177 48,165 48,96 C48,27 152,27 152,96 C152,165 129,177 134,194 C134,205 140,223 158,223 C186,223 206,228 206,248" 
+                fill="none" 
+                stroke="white" 
+                strokeWidth="1.5" 
+                strokeDasharray="12 8"
+                strokeLinecap="round"
+                className="animate-pulse"
+            />
+            {/* Guidance Text - Centered and elegant */}
+            <text x="100" y="20" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" className="uppercase tracking-widest opacity-90">Align Head & Shoulders</text>
+        </svg>
+    );
 
     return (
         <div className="flex flex-col gap-4 h-full">
@@ -462,12 +559,40 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                 isOpen={showCamera}
                 onClose={stopCamera}
                 title={activeInputType === 'video' ? "Record Video" : "Take Photo"}
-                maxWidth="max-w-3xl"
+                maxWidth={(activeInputVisualType === 'face' || featureId.includes('liveness')) && facingMode === 'user' ? "max-w-md" : "max-w-3xl"}
                 zIndex="z-[60]"
             >
-                <div className="relative bg-black rounded-lg overflow-hidden flex items-center justify-center min-h-[400px]">
-                    <video ref={videoRef} className="w-full h-full object-contain" muted autoPlay playsInline style={{ display: 'block' }} />
+                <div className={`relative bg-black rounded-lg overflow-hidden flex items-center justify-center transition-all duration-300 ${
+                    (activeInputVisualType === 'face' || featureId.includes('liveness')) && facingMode === 'user' 
+                    ? 'aspect-[3/4] w-full' 
+                    : 'min-h-[400px] w-full'
+                }`}>
+                    <video 
+                        ref={videoRef} 
+                        className={`w-full h-full object-cover ${facingMode === 'user' ? 'transform scale-x-[-1]' : ''}`} 
+                        muted 
+                        autoPlay 
+                        playsInline 
+                        style={{ display: 'block' }} 
+                    />
                     {flash && <div className="absolute inset-0 bg-white z-10 animate-fade-in"></div>}
+
+                    {/* Face Guidance Overlay (Only for face-related features) */}
+                    {(activeInputVisualType === 'face' || featureId.includes('liveness')) && facingMode === 'user' && (
+                        <>
+                            {/* Dark Mask Overlay with Cutout */}
+                            <div 
+                                className="absolute inset-0 bg-black/55 pointer-events-none z-10"
+                                style={{
+                                    maskImage: 'radial-gradient(ellipse 55% 65% at 50% 52%, transparent 52%, black 100%)',
+                                    WebkitMaskImage: 'radial-gradient(ellipse 55% 65% at 50% 52%, transparent 52%, black 100%)'
+                                }}
+                            />
+                            {/* Head & Shoulders Silhouette */}
+                            <FaceSilhouette />
+                        </>
+                    )}
+
                     <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 z-20">
                         {activeInputType === 'image' ? (
                             <button onClick={capturePhoto} className="w-16 h-16 rounded-full bg-white border-4 border-slate-300 flex items-center justify-center hover:scale-105 transition-transform shadow-lg active:scale-95">
@@ -549,6 +674,57 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                     </div>
                 )}
             </div>
+
+            {/* --- Example Gallery (Demos) --- */}
+            {demos && demos.length > 0 && (
+                <div className="mt-4 animate-fade-in">
+                    <div className="flex items-center justify-between mb-2 px-1">
+                        <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Try Examples</span>
+                        <span className="text-[10px] text-slate-400">{demos.length} available</span>
+                    </div>
+                    
+                    <div className="relative group/gallery pt-2">
+                        <div className="flex gap-3 overflow-x-auto pb-3 px-1 scrollbar-hide snap-x">
+                            {demos.map((url, index) => {
+                                const isSelected = selectedDemo === url;
+                                // 只要输入框有图（不管是 Demo 还是自定义），非选中项都应该有遮罩
+                                const hasAnyInput = inputs.some(i => i.file !== null);
+                                
+                                return (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleDemoSelect(url)}
+                                        className={`
+                                            relative flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden transition-all duration-300 snap-start
+                                            ${isSelected ? 'ring-2 ring-primary-500 ring-offset-2 dark:ring-offset-slate-900 scale-90 shadow-lg z-10' : 'hover:scale-105'}
+                                        `}
+                                    >
+                                        <img 
+                                            src={url} 
+                                            alt={`Demo ${index + 1}`}
+                                            className={`
+                                                w-full h-full object-cover transition-all duration-500
+                                                ${isSelected ? 'grayscale-0 opacity-100' : (hasAnyInput ? 'grayscale opacity-30' : 'grayscale-0 opacity-80 hover:opacity-100')}
+                                            `}
+                                        />
+                                        
+                                        {isSelected && (
+                                            <div className="absolute inset-0 bg-primary-500/10 flex items-center justify-center">
+                                                <div className="bg-primary-500 text-white rounded-full p-1 shadow-sm">
+                                                    <Check size={12} strokeWidth={3} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        
+                        {/* Optional Gradient Fade for scroll hint */}
+                        <div className="absolute right-0 top-0 bottom-2 w-12 bg-gradient-to-l from-white dark:from-slate-900 to-transparent pointer-events-none opacity-0 group-hover/gallery:opacity-100 transition-opacity" />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

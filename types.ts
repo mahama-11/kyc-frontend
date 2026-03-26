@@ -368,6 +368,7 @@ export interface FaceComparisonResult {
 
 export interface FaceSearchResult {
     searched_similar_pictures: {
+        id?: string;
         picture: string; 
         confidence: number;
     }[];
@@ -395,7 +396,7 @@ export interface AnalysisResult {
     code?: number;
     detection_results?: FaceDetectionResult;
     comparison_results?: FaceComparisonResult;
-    searching_results?: FaceSearchResult;
+    search_results?: FaceSearchResult;
     liveness_result?: LivenessResult; 
     parsing_results?: Record<string, { text: string; confidence: number }>;
     filename?: string | string[];

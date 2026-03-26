@@ -214,42 +214,45 @@ const FaceSearchView: React.FC<{ data: FaceSearchResult }> = ({ data }) => {
                 <Search size={16} className="text-primary-500" /> Top Matches
             </h4>
             <div className="grid grid-cols-2 gap-4">
-                {data.searched_similar_pictures.map((item, idx) => (
-                    <div key={idx} className="relative group rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                        <div className="aspect-square bg-slate-100 dark:bg-slate-800 relative">
-                            {/* item.picture should be a valid URL (Blob URL) at this point */}
-                            <img 
-                                src={item.picture} 
-                                alt={`Match ${idx}`}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    // Fallback for failed loads
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                    (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
-                                }}
-                            />
-                            {/* Fallback placeholder */}
-                            <div className="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                                <User size={32} className="text-slate-300 mb-2" />
-                                <p className="text-[10px] text-slate-400">Image unavailable</p>
-                            </div>
-                        </div>
-                        
-                        {/* Progress Bar Footer */}
-                        <div className="p-3 bg-white dark:bg-slate-900">
-                            <div className="flex justify-between items-center mb-1">
-                                <span className="text-[10px] font-medium text-slate-500">Confidence</span>
-                                <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{item.confidence.toFixed(1)}%</span>
-                            </div>
-                            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                                <div 
-                                    className={`h-full rounded-full transition-all duration-1000 ${getProgressBarColor(item.confidence)}`} 
-                                    style={{ width: `${item.confidence}%` }}
+                {data.searched_similar_pictures.map((item, idx) => {
+                    const score = item.confidence <= 1 ? item.confidence * 100 : item.confidence;
+                    return (
+                        <div key={idx} className="relative group rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                            <div className="aspect-square bg-slate-100 dark:bg-slate-800 relative">
+                                {/* item.picture should be a valid URL (Blob URL) at this point */}
+                                <img 
+                                    src={item.picture} 
+                                    alt={`Match ${idx}`}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                        // Fallback for failed loads
+                                        (e.target as HTMLImageElement).style.display = 'none';
+                                        (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+                                    }}
                                 />
+                                {/* Fallback placeholder */}
+                                <div className="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                                    <User size={32} className="text-slate-300 mb-2" />
+                                    <p className="text-[10px] text-slate-400">Image unavailable</p>
+                                </div>
+                            </div>
+                            
+                            {/* Progress Bar Footer */}
+                            <div className="p-3 bg-white dark:bg-slate-900">
+                                <div className="flex justify-between items-center mb-1">
+                                    <span className="text-[10px] font-medium text-slate-500">Confidence</span>
+                                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{score.toFixed(1)}%</span>
+                                </div>
+                                <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                                    <div 
+                                        className={`h-full rounded-full transition-all duration-1000 ${getProgressBarColor(score)}`} 
+                                        style={{ width: `${score}%` }}
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );
@@ -402,8 +405,8 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
             )}
 
             {/* 3. Face Search */}
-            {result.searching_results && (
-                <FaceSearchView data={result.searching_results} />
+            {result.search_results && (
+                <FaceSearchView data={result.search_results} />
             )}
 
             {/* 4. Liveness (Unified) */}
@@ -417,7 +420,7 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
             )}
 
             {/* 6. Generic Fallback for unmapped fields */}
-            {!result.parsing_results && !result.comparison_results && !result.detection_results && !result.searching_results && !livenessData && (
+            {!result.parsing_results && !result.comparison_results && !result.detection_results && !result.search_results && !livenessData && (
                 <div className="rounded-lg overflow-hidden text-sm w-full">
                     {Object.entries(result).map(([key, value], index) => {
                         if (['filename', 'meta', 'code', 'msg', 'data'].includes(key) || typeof value === 'object') return null;

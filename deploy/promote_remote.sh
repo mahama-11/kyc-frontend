@@ -123,7 +123,7 @@ echo "Deploying $NEW_TAG..."
 cd "$REMOTE_DIR"
 # Export PROD_TAG for docker-compose
 export PROD_TAG="$NEW_TAG"
-docker compose up -d pord-web
+docker compose up -d prod-web
 
 # 6. Verify deployment
 health_wait "verilocale-web" 60
