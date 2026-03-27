@@ -8,6 +8,7 @@
 
 ## 知识库
 
+- 全栈 E2E 集成测试指南：`../docs/qa/E2E_GUIDE.md`
 - AI First 前端实现知识库：`docs/AI_FIRST_FRONTEND_KB.md`
 - Playground 活体检测设计：`docs/LIVENESS_PLAYGROUND.md`
 - H5 第三方集成指南：`docs/H5_LIVENESS_INTEGRATION.md`
