@@ -40,7 +40,9 @@ export const Login: React.FC = () => {
              // 逻辑评估: 是否有租户?
              // 后端返回的是 orgs, AuthContext 会映射到 organizations
              console.log('user', user);
-             const hasAnyOrg = (user.organizations && user.organizations.length > 0) || (user as any).orgs?.length > 0;
+             const hasAnyOrg = (user.organizations && user.organizations.length > 0) || 
+                               (user as any).orgs?.length > 0 || 
+                               !!(user as any).org_id;
              const isStuckOnOnboarding = from === '/onboarding';
 
              if (user.role === 'admin') {

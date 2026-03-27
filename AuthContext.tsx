@@ -28,6 +28,7 @@ interface AuthContextType {
   updatePlan: (planId: string) => Promise<void>;
   isLoading: boolean;
   refreshUser: () => Promise<void>;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -220,9 +221,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
         const response = await authService.register(name, email, password, company);
         if (response.success && response.data) {
+            const rawData = response.data as any;
+            // AUTO-LOGIN: If backend returns user data, log them in immediately
+            if (rawData.access_token) {
+                const token = rawData.access_token;
+                const userData = response.data;
+
+                localStorage.setItem('vl_token', token);
+                const userWithContext = ensureOrgContext(userData);
+                setUser(userWithContext);
+                syncApiClient(userWithContext, token);
+                localStorage.setItem('vl_user_enterprise', JSON.stringify(userWithContext));
+            }
             return { success: true };
         }
         return { success: false, error: response.error };
+    } catch (e: any) {
+        return { success: false, error: e.message || 'Registration failed' };
     } finally {
         setIsLoading(false);
     }
@@ -248,37 +263,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const response = await authService.switchOrganization(orgId);
 
           if (response.success && response.data) {
-              const { access_token, permissions, org_role, current_org_id } = response.data;
-              console.log('Switch Org Response:', { access_token, permissions, org_role, current_org_id });
-
-
-
-              // 3. 处理 Token 更新 (Critical Fix)
-              if (access_token) {
-                  localStorage.setItem('vl_token', access_token);
-                  apiClient.setToken(access_token);
+              const { access_token, permissions, org_role, current_org_id, organization } = response.data;
+              apiClient.setToken(access_token);
+              localStorage.setItem('vl_token', access_token);
+              
+              if (current_org_id) {
+                  apiClient.setOrganizationId(current_org_id);
+                  localStorage.setItem('vl_org_id', current_org_id);
               }
 
-              // 4. 更新用户对象
-              // Find role in local list to ensure we have a fallback if backend response is sparse
-              // Using user.orgRole as fallback is risky because it holds the OLD org's role
-              const targetOrgLocal = user.organizations?.find(o => o.id === (current_org_id || orgId));
-              const fallbackRole = targetOrgLocal?.role || 'member';
-              console.log('Fallback Role:', fallbackRole);
+              setUser(prevUser => {
+                  if (!prevUser) return null;
+                  
+                  const targetOrgLocal = prevUser.organizations?.find(o => o.id === (current_org_id || orgId));
+                  const fallbackRole = targetOrgLocal?.role || 'member';
 
-              const updatedUser = { 
-                  ...user, 
-                  currentOrgId: current_org_id || orgId,
-                  org_id: current_org_id || orgId,
-                  // 如果后端返回了新权限和角色，直接更新
-                  permissions: permissions || user.permissions,
-                  org_role: org_role || fallbackRole
-              };
-              const finalUser = ensureOrgContext(updatedUser, user.organizations);
-              
-              // 5. 持久化并更新状态
-              setUser(finalUser);
-              localStorage.setItem('vl_user_enterprise', JSON.stringify(finalUser));
+                  const updatedUser = { 
+                      ...prevUser, 
+                      currentOrgId: current_org_id || orgId,
+                      org_id: current_org_id || orgId,
+                      permissions: permissions || prevUser.permissions,
+                      org_role: org_role || fallbackRole,
+                      organization: organization || (targetOrgLocal ? {
+                          id: targetOrgLocal.id,
+                          name: targetOrgLocal.name,
+                          billingEmail: prevUser.organization?.billingEmail || '',
+                          plan: prevUser.organization?.plan || { id: 'starter', name: 'Starter', price: 0 }
+                      } : prevUser.organization)
+                  };
+                  const finalUser = ensureOrgContext(updatedUser, prevUser.organizations);
+                  localStorage.setItem('vl_user_enterprise', JSON.stringify(finalUser));
+                  return finalUser;
+              });
               
               // 如果没有返回 permissions (例如旧后端)，则需要刷新
               if (!permissions && !CONFIG.USE_MOCK) {
@@ -338,7 +354,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return authService.requestPasswordReset(email);
   }
   const updateUserProfile = async (data: any) => {
-      const res = await authService.updateProfile(user?.id || '', data);
+      const res = await authService.updateProfile(data);
       if (res.success && res.data) {
           const freshUser = ensureOrgContext(res.data, user?.organizations);
           setUser(freshUser);
@@ -367,7 +383,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         switchOrganization,
         toggleUserStatus, 
         inviteMember, removeMember, updatePlan, updateMemberRole, getAvailableRoles,
-        isLoading, refreshUser
+        isLoading, refreshUser, setUser
     }}>
       {children}
     </AuthContext.Provider>

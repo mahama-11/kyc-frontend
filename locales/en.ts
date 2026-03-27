@@ -312,7 +312,91 @@ export const en: Translation = {
     localized_ocr: 'Localized OCR',
     compliance_rules: 'Compliance Rules',
     facial_models: 'Facial Models',
-    select_region_sidebar_placeholder: 'Please select a region above to explore available capabilities.'
+    select_region_sidebar_placeholder: 'Please select a region above to explore available capabilities.',
+    try_examples: 'Try Examples',
+    available: 'available',
+    upload_zones: {
+      face: {
+        title: 'Click or drag photo',
+        subtitle: 'Clear face image'
+      },
+      id_card: {
+        title: 'Click or drag ID card',
+        subtitle: 'Clear document image'
+      },
+      video: {
+        title: 'Click or drag video',
+        subtitle: 'MP4 or WebM format'
+      },
+      document: {
+        title: 'Click or drag document',
+        subtitle: 'JPG, PNG or WEBP'
+      }
+    },
+    actions: {
+      remove: 'Remove File',
+      use_camera: 'Use Camera',
+      take_photo: 'Take Photo',
+      record_video: 'Record Video'
+    },
+    guidance: {
+      align_face: 'Align Head & Shoulders'
+    },
+    errors: {
+      file_too_large: 'File too large. Max size is 10MB.',
+      invalid_image: 'Invalid format. Allowed: JPG, PNG, WEBP, BMP.',
+      invalid_video: 'Invalid format. Please upload a video.',
+      demo_load_failed: 'Failed to load example image',
+      record_failed: 'Failed to start recording.'
+    },
+    labels: {
+      video_file: 'Video File',
+      input_image: 'Input Image',
+      source_face: 'Source Face',
+      target_face: 'Target Face',
+      selfie: 'Selfie / Live Face',
+      id_document: 'ID Card Document',
+      id_image: 'ID Card Image',
+      face_image: 'Face Image',
+      doc_image: 'Document Image'
+    },
+    quota: {
+      limit_reached: 'Quota Limit Reached',
+      upgrade_required: 'Upgrade Required',
+      exhausted_desc: 'You have exhausted your available quota for {feature}. Please upgrade your plan to continue.',
+      contact_sales: 'Contact Sales',
+      exceeded: 'Quota Exceeded'
+    },
+    results_view: {
+      smart: 'Smart',
+      json: 'JSON',
+      ready: 'Ready to process',
+      ready_desc: 'Upload {type} to see {feature} results here.',
+      type_video: 'a video',
+      type_images: 'image(s)',
+      face_detection: 'Face Detection',
+      faces_found: '{count} face(s) found',
+      similarity: 'Similarity',
+      same_person: 'SAME PERSON',
+      different_person: 'DIFFERENT PERSON',
+      detected: 'Detected',
+      missing: 'Missing',
+      no_results: 'No similar faces found.',
+      top_matches: 'Top Matches',
+      confidence: 'Confidence',
+      live_person: 'Live Person',
+      spoof_detected: 'Spoof Detected',
+      face_detected: 'Face Detected',
+      yes: 'Yes',
+      no: 'No',
+      failed: 'Operation Failed',
+      trace_id: 'Trace ID',
+      req_id: 'Req ID',
+      latency: 'Lat',
+      configuring: 'Configuring for {country}...',
+      image_source_missing: 'Image source missing',
+      face_count: 'Face #{count}'
+    }
   },
   chat: {
     welcome: "Hello! I am VeriBot. How can I assist you with Verilocale APIs today?",

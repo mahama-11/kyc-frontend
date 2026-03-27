@@ -280,6 +280,97 @@ export const th: Translation = {
     select_key: 'เลือกคีย์ API',
     no_keys: 'ไม่พบคีย์ที่ใช้งานได้',
     create_key_prompt: 'สร้างคีย์ในคอนโซล',
+    select_region_prompt: 'เลือกภูมิภาคเพื่อเริ่มต้น',
+    select_region_desc: 'Verilocale ปรับแต่งโมเดล AI ตามความสอดคล้องของกฎระเบียบและประเภทเอกสารเฉพาะของแต่ละภูมิภาค',
+    select_region_instruction: 'โปรดเลือกประเทศเป้าหมายจากแถบด้านข้างเพื่อเริ่มต้นสภาพแวดล้อมการทดสอบที่ปรับแต่งเฉพาะ',
+    localized_ocr: 'OCR เฉพาะท้องถิ่น',
+    compliance_rules: 'กฎระเบียบข้อบังคับ',
+    facial_models: 'โมเดลใบหน้า',
+    select_region_sidebar_placeholder: 'โปรดเลือกภูมิภาคด้านบนเพื่อสำรวจความสามารถที่มี',
+    try_examples: 'ลองใช้ตัวอย่าง',
+    available: 'รายการที่มี',
+    upload_zones: {
+      face: {
+        title: 'คลิกหรือลากรูปภาพ',
+        subtitle: 'ภาพใบหน้าที่ชัดเจน'
+      },
+      id_card: {
+        title: 'คลิกหรือลากบัตรประชาชน',
+        subtitle: 'ภาพเอกสารที่ชัดเจน'
+      },
+      video: {
+        title: 'คลิกหรือลากวิดีโอ',
+        subtitle: 'รูปแบบ MP4 หรือ WebM'
+      },
+      document: {
+        title: 'คลิกหรือลากเอกสาร',
+        subtitle: 'JPG, PNG หรือ WEBP'
+      }
+    },
+    actions: {
+      remove: 'ลบไฟล์',
+      use_camera: 'ใช้กล้อง',
+      take_photo: 'ถ่ายภาพ',
+      record_video: 'บันทึกวิดีโอ'
+    },
+    guidance: {
+      align_face: 'จัดตำแหน่งศีรษะและไหล่'
+    },
+    errors: {
+      file_too_large: 'ไฟล์มีขนาดใหญ่เกินไป ขนาดสูงสุดคือ 10MB',
+      invalid_image: 'รูปแบบไม่ถูกต้อง อนุญาต: JPG, PNG, WEBP, BMP',
+      invalid_video: 'รูปแบบไม่ถูกต้อง โปรดอัปโหลดวิดีโอ',
+      demo_load_failed: 'โหลดรูปภาพตัวอย่างไม่สำเร็จ',
+      record_failed: 'เริ่มการบันทึกไม่สำเร็จ'
+    },
+    labels: {
+      video_file: 'ไฟล์วิดีโอ',
+      input_image: 'รูปภาพอินพุต',
+      source_face: 'ใบหน้าต้นฉบับ',
+      target_face: 'ใบหน้าเป้าหมาย',
+      selfie: 'เซลฟี่ / ใบหน้าจริง',
+      id_document: 'เอกสารบัตรประชาชน',
+      id_image: 'รูปภาพบัตรประชาชน',
+      face_image: 'รูปภาพใบหน้า',
+      doc_image: 'รูปภาพเอกสาร'
+    },
+    quota: {
+      limit_reached: 'เกินขีดจำกัดโควต้า',
+      upgrade_required: 'จำเป็นต้องอัปเกรด',
+      exhausted_desc: 'คุณใช้โควต้าสำหรับ {feature} หมดแล้ว โปรดอัปเกรดแผนของคุณเพื่อใช้งานต่อ',
+      contact_sales: 'ติดต่อฝ่ายขาย',
+      exceeded: 'เกินโควต้า'
+    },
+    results_view: {
+      smart: 'อัจฉริยะ',
+      json: 'JSON',
+      ready: 'พร้อมสำหรับการประมวลผล',
+      ready_desc: 'อัปโหลด {type} เพื่อดูผลลัพธ์ {feature} ที่นี่',
+      type_video: 'วิดีโอ',
+      type_images: 'รูปภาพ',
+      face_detection: 'การตรวจจับใบหน้า',
+      faces_found: 'พบใบหน้า {count} ใบหน้า',
+      similarity: 'ความคล้ายคลึง',
+      same_person: 'บุคคลเดียวกัน',
+      different_person: 'คนละบุคคล',
+      detected: 'ตรวจพบ',
+      missing: 'ไม่พบ',
+      no_results: 'ไม่พบใบหน้าที่คล้ายคลึงกัน',
+      top_matches: 'รายการที่ตรงที่สุด',
+      confidence: 'ความเชื่อมั่น',
+      live_person: 'บุคคลจริง',
+      spoof_detected: 'ตรวจพบการปลอมแปลง',
+      face_detected: 'ตรวจพบใบหน้า',
+      yes: 'ใช่',
+      no: 'ไม่ใช่',
+      failed: 'การดำเนินการล้มเหลว',
+      trace_id: 'Trace ID',
+      req_id: 'Req ID',
+      latency: 'ความหน่วง',
+      configuring: 'กำลังกำหนดค่าสำหรับ {country}...',
+      image_source_missing: 'ไม่พบแหล่งที่มาของรูปภาพ',
+      face_count: 'ใบหน้าที่ #{count}'
+    },
     ocr_language: 'ภาษาของเอกสาร'
   },
   chat: {
@@ -348,7 +439,15 @@ export const th: Translation = {
       camera_error_upload: 'กล้องใช้ไม่ได้? อัปโหลดวิดีโอ',
       use_camera: 'ใช้การยืนยันด้วยกล้อง',
       camera_permission_denied: 'การเข้าถึงกล้องถูกปฏิเสธ โปรดเปิดสิทธิ์กล้องในการตั้งค่าเบราว์เซอร์ของคุณ',
-      please_prefix: 'โปรด'
+      face_camera: 'โปรดหันหน้าเข้าหากล้อง'
+    },
+    mobile_demo: {
+      button: 'เดโมมือถือ',
+      title: 'ประสบการณ์บนมือถือ',
+      description: 'สแกน QR code ด้วยโทรศัพท์ของคุณเพื่อทดสอบขั้นตอน {feature} บนมือถือโดยตรง',
+      localhost_title: 'ตรวจพบ Localhost',
+      localhost_desc: 'โทรศัพท์ของคุณไม่สามารถเชื่อมต่อกับ "localhost" ได้ โปรดเข้าถึงหน้านี้ผ่าน IP LAN ของคอมพิวเตอร์ของคุณ (เช่น 192.168.x.x) เพื่อสร้าง QR code ที่ใช้งานได้',
+      network_hint: 'ตรวจสอบให้แน่ใจว่าโทรศัพท์ของคุณอยู่ในเครือข่ายเดียวกับคอมพิวเตอร์ของคุณ'
     }
   }
 };

@@ -3,6 +3,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, User, Search, Fingerprint, Eye, Maximize, ServerCrash, Copy, Check, Info } from 'lucide-react';
 import { AnalysisResult, FaceDetectionResult, FaceComparisonResult, LivenessResult, FaceSearchResult } from '../../types';
 import { Badge } from '../UI';
+import { useTheme } from '../../App';
+import { TRANSLATIONS } from '../../constants';
 
 interface PlaygroundResultProps {
     result: AnalysisResult;
@@ -44,7 +46,7 @@ const CopyButton: React.FC<{ text: string }> = ({ text }) => {
 };
 
 // Sub-component: Face Detection Overlay with Scaling
-const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string | null }> = ({ data, imageUrl }) => {
+const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string | null, t: any }> = ({ data, imageUrl, t }) => {
     const imgRef = useRef<HTMLImageElement>(null);
     const [scale, setScale] = useState({ x: 1, y: 1 });
     const [imgLoaded, setImgLoaded] = useState(false);
@@ -67,7 +69,9 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    if (!imageUrl) return <div className="text-red-500">Image source missing</div>;
+    if (!imageUrl) return <div className="text-red-500">{t.playground.results_view.image_source_missing}</div>;
+
+    const resT = t.playground.results_view;
 
     return (
         <div className="space-y-4">
@@ -76,8 +80,8 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
                     <User size={20} />
                 </div>
                 <div>
-                    <h4 className="font-bold text-sm">Face Detection</h4>
-                    <p className="text-xs text-slate-500">{data.face_num} face(s) found</p>
+                    <h4 className="font-bold text-sm">{resT.face_detection}</h4>
+                    <p className="text-xs text-slate-500">{resT.faces_found.replace('{count}', String(data.face_num))}</p>
                 </div>
             </div>
 
@@ -103,7 +107,7 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
                             }}
                         >
                             <div className="absolute -top-6 left-0 bg-green-500 text-white text-[10px] px-1.5 py-0.5 rounded font-bold shadow-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                                Face #{idx + 1} ({(face.confidence * 100).toFixed(0)}%)
+                                {resT.face_count.replace('{count}', String(idx + 1))} ({(face.confidence * 100).toFixed(0)}%)
                             </div>
                         </div>
 
@@ -137,8 +141,8 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {data.faces_detected?.map((face, idx) => (
                     <div key={idx} className="p-3 rounded-lg bg-white dark:bg-slate-900 shadow-sm flex justify-between items-center">
-                        <span className="text-xs font-bold uppercase text-slate-500">Face #{idx + 1}</span>
-                        <Badge color={face.confidence > 0.8 ? 'green' : 'yellow'}>{(face.confidence * 100).toFixed(1)}% Conf.</Badge>
+                        <span className="text-xs font-bold uppercase text-slate-500">{resT.face_count.replace('{count}', String(idx + 1))}</span>
+                        <Badge color={face.confidence > 0.8 ? 'green' : 'yellow'}>{(face.confidence * 100).toFixed(1)}% {resT.confidence}</Badge>
                     </div>
                 ))}
             </div>
@@ -147,10 +151,11 @@ const FaceDetectionView: React.FC<{ data: FaceDetectionResult, imageUrl: string 
 };
 
 // Sub-component: Face Comparison Gauge
-const FaceCompareView: React.FC<{ data: FaceComparisonResult }> = ({ data }) => {
+const FaceCompareView: React.FC<{ data: FaceComparisonResult, t: any }> = ({ data, t }) => {
     const isMatch = data.is_same_face === 1;
     // Normalize score: if value is <= 1 (e.g., 0.96), multiply by 100.
     const score = data.confidence <= 1 ? data.confidence * 100 : data.confidence;
+    const resT = t.playground.results_view;
 
     return (
         <div className="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-800 rounded-xl shadow-sm w-full">
@@ -179,23 +184,23 @@ const FaceCompareView: React.FC<{ data: FaceComparisonResult }> = ({ data }) => 
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-3xl font-bold text-slate-900 dark:text-white">{score.toFixed(1)}%</span>
-                    <span className="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Similarity</span>
+                    <span className="text-[10px] text-slate-400 uppercase tracking-widest mt-1">{resT.similarity}</span>
                 </div>
             </div>
 
             <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shadow-sm whitespace-nowrap ${isMatch ? 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-400'}`}>
                 {isMatch ? <CheckCircle size={18} className="shrink-0" /> : <XCircle size={18} className="shrink-0" />}
-                {isMatch ? 'SAME PERSON' : 'DIFFERENT PERSON'}
+                {isMatch ? resT.same_person : resT.different_person}
             </div>
             
             <div className="w-full mt-6 grid grid-cols-2 gap-4 text-center overflow-hidden">
                 <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded truncate">
-                    <div className="text-[10px] uppercase text-slate-400 truncate">Source Face</div>
-                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[0] ? 'Detected' : 'Missing'}</div>
+                    <div className="text-[10px] uppercase text-slate-400 truncate">{t.playground.labels.source_face}</div>
+                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[0] ? resT.detected : resT.missing}</div>
                 </div>
                 <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded truncate">
-                    <div className="text-[10px] uppercase text-slate-400 truncate">Target Face</div>
-                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[1] ? 'Detected' : 'Missing'}</div>
+                    <div className="text-[10px] uppercase text-slate-400 truncate">{t.playground.labels.target_face}</div>
+                    <div className="font-mono text-sm font-semibold truncate">{data.confidence_exist?.[1] ? resT.detected : resT.missing}</div>
                 </div>
             </div>
         </div>
@@ -203,15 +208,16 @@ const FaceCompareView: React.FC<{ data: FaceComparisonResult }> = ({ data }) => 
 };
 
 // Sub-component: Face Search Gallery
-const FaceSearchView: React.FC<{ data: FaceSearchResult }> = ({ data }) => {
+const FaceSearchView: React.FC<{ data: FaceSearchResult, t: any }> = ({ data, t }) => {
+    const resT = t.playground.results_view;
     if (!data.has_similar_picture || !data.searched_similar_pictures?.length) {
-        return <div className="text-center text-slate-500 p-8">No similar faces found.</div>;
+        return <div className="text-center text-slate-500 p-8">{resT.no_results}</div>;
     }
 
     return (
         <div className="space-y-4">
             <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2">
-                <Search size={16} className="text-primary-500" /> Top Matches
+                <Search size={16} className="text-primary-500" /> {resT.top_matches}
             </h4>
             <div className="grid grid-cols-2 gap-4">
                 {data.searched_similar_pictures.map((item, idx) => {
@@ -240,7 +246,7 @@ const FaceSearchView: React.FC<{ data: FaceSearchResult }> = ({ data }) => {
                             {/* Progress Bar Footer */}
                             <div className="p-3 bg-white dark:bg-slate-900">
                                 <div className="flex justify-between items-center mb-1">
-                                    <span className="text-[10px] font-medium text-slate-500">Confidence</span>
+                                    <span className="text-[10px] font-medium text-slate-500">{resT.confidence}</span>
                                     <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{score.toFixed(1)}%</span>
                                 </div>
                                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -259,10 +265,11 @@ const FaceSearchView: React.FC<{ data: FaceSearchResult }> = ({ data }) => {
 };
 
 // Sub-component: Liveness View
-const LivenessView: React.FC<{ data: LivenessResult | any }> = ({ data }) => {
+const LivenessView: React.FC<{ data: LivenessResult | any, t: any }> = ({ data, t }) => {
     // Adapter for different response structures
     const isLive = (data.is_live === 1) || (data.is_liveness === 1);
     const score = data.liveness_confidence || data.confidence || data.video_liveness_score || 0;
+    const resT = t.playground.results_view;
     
     // Normalize score to percentage (backend might send 0-1 or 0-100)
     const normalizedScore = score <= 1 ? score * 100 : score;
@@ -277,12 +284,12 @@ const LivenessView: React.FC<{ data: LivenessResult | any }> = ({ data }) => {
              </div>
              
              <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1 text-center">
-                 {isLive ? 'Live Person' : 'Spoof Detected'}
+                 {isLive ? resT.live_person : resT.spoof_detected}
              </h3>
              
              <div className="w-full max-w-[200px] mt-4">
                  <div className="flex justify-between text-xs text-slate-500 mb-1">
-                     <span>Confidence</span>
+                     <span>{resT.confidence}</span>
                      <span className="font-bold">{normalizedScore.toFixed(2)}%</span>
                  </div>
                  <div className="w-full bg-slate-100 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
@@ -295,7 +302,7 @@ const LivenessView: React.FC<{ data: LivenessResult | any }> = ({ data }) => {
              
              {data.is_face_exist !== undefined && (
                  <div className="mt-4 text-xs text-slate-400 text-center">
-                     Face Detected: {data.is_face_exist === 1 ? 'Yes' : 'No'}
+                     {resT.face_detected}: {data.is_face_exist === 1 ? resT.yes : resT.no}
                  </div>
              )}
         </div>
@@ -344,6 +351,10 @@ const OCRView: React.FC<{ parsing_results: any }> = ({ parsing_results }) => {
 };
 
 export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode, previews }) => {
+    const { lang } = useTheme();
+    const t = TRANSLATIONS[lang];
+    const resT = t.playground.results_view;
+
     // Handle Error State
     if (result.error || (result.code !== undefined && result.code !== 0 && result.code !== 200)) {
         // Distinguish between System Error (5xx) and Business Error (4xx, 2007, etc)
@@ -354,7 +365,7 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
         )) || (result.code && result.code >= 500);
 
         // Map Title: Use `msg` (which comes from backend 'message') as the main Title.
-        const errorTitle = result.message || 'Operation Failed';
+        const errorTitle = result.message || resT.failed;
         
         // Map Detail: Use `error` as the description/detail.
         const errorDetail = result.error || (result.code ? `Error Code: ${result.code}` : '');
@@ -379,7 +390,7 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
                 {/* Always show Request ID if available for traceability */}
                 {result.meta?.request_id && (
                     <div className="flex items-center gap-2 px-3 py-1.5 mt-2 bg-transparent text-[10px] font-mono text-slate-400">
-                        <span>Trace ID: {result.meta.request_id}</span>
+                        <span>{resT.trace_id}: {result.meta.request_id}</span>
                         <CopyButton text={result.meta.request_id} />
                     </div>
                 )}
@@ -396,22 +407,22 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
             
             {/* 1. Face Comparison */}
             {result.comparison_results && (
-                <FaceCompareView data={result.comparison_results} />
+                <FaceCompareView data={result.comparison_results} t={t} />
             )}
 
             {/* 2. Face Detection */}
             {result.detection_results && (
-                <FaceDetectionView data={result.detection_results} imageUrl={previews['primary'] || null} />
+                <FaceDetectionView data={result.detection_results} imageUrl={previews['primary'] || null} t={t} />
             )}
 
             {/* 3. Face Search */}
             {result.search_results && (
-                <FaceSearchView data={result.search_results} />
+                <FaceSearchView data={result.search_results} t={t} />
             )}
 
             {/* 4. Liveness (Unified) */}
             {livenessData && (
-                <LivenessView data={livenessData} />
+                <LivenessView data={livenessData} t={t} />
             )}
 
             {/* 5. OCR Results */}
@@ -437,8 +448,8 @@ export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode
             {/* Meta Footer */}
             {result.meta && (
                 <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs text-slate-400 font-mono">
-                    <span>Req ID: {result.meta.request_id}</span>
-                    <span>Lat: {result.meta.latency_ms}ms</span>
+                    <span>{resT.req_id}: {result.meta.request_id}</span>
+                    <span>{resT.latency}: {result.meta.latency_ms}ms</span>
                 </div>
             )}
         </div>

@@ -32,8 +32,8 @@
    
    // -- Unified Embed Mode --
    const isH5Mode = searchParams.get('embed') === 'true';
-   const initialCountry = searchParams.get('country') || '';
-   const embedToken = searchParams.get('embed_token') || '';
+  const initialCountry = searchParams.get('country') || '';
+  const embedToken = searchParams.get('embed_token') || searchParams.get('token') || '';
  
    // -- Navigation State --
    const [selectedCountryCode, setSelectedCountryCode] = useState(initialCountry); 
@@ -478,44 +478,44 @@
          />
  
          <Modal 
-             isOpen={showQuotaModal}
-             onClose={() => setShowQuotaModal(false)}
-             title="Quota Limit Reached"
-             footer={<Button onClick={() => setShowQuotaModal(false)}>Close</Button>}
-         >
-             <div className="text-center p-4">
-                 <div className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                     <Lock size={32} />
-                 </div>
-                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Upgrade Required</h3>
-                 <p className="text-slate-600 dark:text-slate-300 mb-6">
-                     You have exhausted your available quota for <span className="font-bold text-primary-500">{t.products.items[selectedFeature]}</span>. Please upgrade your plan to continue.
-                 </p>
-                 <a href="https://www.verilocale.com/contact-us" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
-                     Contact Sales <ExternalLink size={16} className="ml-2" />
-                 </a>
-             </div>
-         </Modal>
- 
-         {!isH5Mode && (
-         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-             <div>
-                 <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-                     {t.playground.title} 
-                     {isSwitching && <Loader2 className="animate-spin text-primary-500" size={20} />}
-                 </h1>
-                 <p className="text-slate-600 dark:text-slate-400">{t.playground.subtitle}</p>
-             </div>
-             <div className="flex gap-2 sm:gap-3 items-center">
-                 <Link to="/developers">
-                     <Button variant="outline" size="sm" className="h-10 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 px-2 sm:px-3 shrink-0 shadow-sm">
-                         <BookOpen size={16} className="mr-0 sm:mr-2"/> 
-                         <span className="hidden sm:inline">API Reference</span>
-                     </Button>
-                 </Link>
-             </div>
-         </div>
-         )}
+            isOpen={showQuotaModal}
+            onClose={() => setShowQuotaModal(false)}
+            title={t.playground.quota.limit_reached}
+            footer={<Button onClick={() => setShowQuotaModal(false)}>{t.common.cancel}</Button>}
+        >
+            <div className="text-center p-4">
+                <div className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <Lock size={32} />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{t.playground.quota.upgrade_required}</h3>
+                <p className="text-slate-600 dark:text-slate-300 mb-6">
+                    {t.playground.quota.exhausted_desc.replace('{feature}', t.products.items[selectedFeature])}
+                </p>
+                <a href="https://www.verilocale.com/contact-us" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                    {t.playground.quota.contact_sales} <ExternalLink size={16} className="ml-2" />
+                </a>
+            </div>
+        </Modal>
+
+        {!isH5Mode && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+            <div>
+                <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
+                    {t.playground.title} 
+                    {isSwitching && <Loader2 className="animate-spin text-primary-500" size={20} />}
+                </h1>
+                <p className="text-slate-600 dark:text-slate-400">{t.playground.subtitle}</p>
+            </div>
+            <div className="flex gap-2 sm:gap-3 items-center">
+                <Link to="/developers">
+                    <Button variant="outline" size="sm" className="h-10 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 px-2 sm:px-3 shrink-0 shadow-sm">
+                        <BookOpen size={16} className="mr-0 sm:mr-2"/> 
+                        <span className="hidden sm:inline">{t.footer.links.api_ref}</span>
+                    </Button>
+                </Link>
+            </div>
+        </div>
+        )}
  
          <div className={`grid grid-cols-1 ${!isH5Mode ? 'lg:grid-cols-12 gap-6 h-auto lg:min-h-[800px]' : 'gap-4 h-full min-h-[100dvh]'}`}>
            
@@ -540,8 +540,8 @@
                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 flex-shrink-0 pt-2">
                                  <div className="flex flex-wrap items-center gap-2">
                                      <div className={`px-2.5 py-0.5 rounded-full text-xs font-medium bg-${themeColor}-100 text-${themeColor}-800 dark:bg-${themeColor}-900 dark:text-${themeColor}-200`}>
-                                         {activeConfig.label}
-                                     </div>
+                                        {t.products.items[selectedFeature] || activeConfig.label}
+                                    </div>
                                      {!isH5Mode && (
                                      <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
                                          <span>{currentCountryCapabilities.country.flag}</span>
@@ -552,15 +552,15 @@
                                  <div className="flex items-center gap-2">
                                      {!isH5Mode && (
                                          <Button 
-                                             variant="outline" 
-                                             size="sm" 
-                                             className={`h-7 px-2 text-xs font-medium border bg-white dark:bg-slate-800 text-${themeColor}-600 dark:text-${themeColor}-400 border-${themeColor}-200 dark:border-${themeColor}-900/50 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}
-                                             onClick={() => setShowMobileDemo(true)}
-                                         >
-                                             <Smartphone size={14} className="mr-1"/>
-                                             Mobile Demo
-                                         </Button>
-                                     )}
+                                        variant="outline" 
+                                        size="sm" 
+                                        className={`h-7 px-2 text-xs font-medium border bg-white dark:bg-slate-800 text-${themeColor}-600 dark:text-${themeColor}-400 border-${themeColor}-200 dark:border-${themeColor}-900/50 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}
+                                        onClick={() => setShowMobileDemo(true)}
+                                    >
+                                        <Smartphone size={14} className="mr-1"/>
+                                        {t.liveness.mobile_demo.button}
+                                    </Button>
+                                )}
                                      {user && currentQuota && (
                                          <div 
                                              key={selectedFeature}
@@ -593,8 +593,8 @@
                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 flex-shrink-0 pt-2">
                              <div className="flex flex-wrap items-center gap-2">
                                  <div className={`px-2.5 py-0.5 rounded-full text-xs font-medium bg-${themeColor}-100 text-${themeColor}-800 dark:bg-${themeColor}-900 dark:text-${themeColor}-200`}>
-                                     {activeConfig.label}
-                                 </div>
+                                    {t.products.items[selectedFeature] || activeConfig.label}
+                                </div>
                                  {!isH5Mode && (
                                  <>
                                      <div className="flex items-center gap-1 text-xs text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 bg-slate-50 dark:bg-slate-800">
@@ -636,7 +636,9 @@
                                  <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 z-20 flex items-center justify-center backdrop-blur-sm animate-fade-in">
                                      <div className="flex flex-col items-center text-primary-600">
                                          <Zap className="animate-pulse mb-2" size={32} />
-                                         <span className="text-sm font-semibold">Configuring for {currentCountryCapabilities.country.name}...</span>
+                                         <span className="text-sm font-semibold">
+                                             {t.playground.results_view.configuring.replace('{country}', currentCountryCapabilities.country.name)}
+                                         </span>
                                      </div>
                                  </div>
                              )}
@@ -644,37 +646,37 @@
                          
                          <div className="mt-6 flex-shrink-0 flex flex-col gap-3">
                              <Button 
-                                 className={`w-full h-12 text-base shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-0.5 ${isQuotaExhausted ? 'bg-red-500 hover:bg-red-600 text-white' : ''}`}
-                                 onClick={handleAnalyze} 
-                                 disabled={isLoading || isSwitching}
-                                 isLoading={isLoading}
-                             >
-                                 {isLoading ? t.playground.analyzing : isQuotaExhausted ? 'Quota Exceeded' : t.playground.run_analysis}
-                             </Button>
- 
-                             {!isH5Mode && (
-                                 <div className="flex justify-center">
-                                     <button 
-                                         onClick={() => setShowMobileDemo(true)}
-                                         className={`mt-2 text-sm font-medium flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${themeColor === 'primary' ? 'text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20' : `text-slate-500 hover:text-${themeColor}-600 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}`}
-                                     >
-                                         <Smartphone size={16} />
-                                         Mobile Demo
-                                     </button>
-                                 </div>
-                             )}
-                             
-                             {authError && (
-                                 <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-lg flex items-center justify-between text-sm text-red-600 dark:text-red-300 animate-fade-in">
-                                     <span className="flex items-center gap-2"><AlertCircle size={16}/> {authError}</span>
-                                     {(!user && isAuthError) && (
-                                         <Button size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-100" onClick={goToLogin}>Login</Button>
-                                     )}
-                                     {(user && isAuthError) && (
-                                         <Button size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-100" onClick={goToCreds}>Manage Keys</Button>
-                                     )}
-                                 </div>
-                             )}
+                                className={`w-full h-12 text-base shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-0.5 ${isQuotaExhausted ? 'bg-red-500 hover:bg-red-600 text-white' : ''}`}
+                                onClick={handleAnalyze} 
+                                disabled={isLoading || isSwitching}
+                                isLoading={isLoading}
+                            >
+                                {isLoading ? t.playground.analyzing : isQuotaExhausted ? t.playground.quota.exceeded : t.playground.run_analysis}
+                            </Button>
+
+                            {!isH5Mode && (
+                                <div className="flex justify-center">
+                                    <button 
+                                        onClick={() => setShowMobileDemo(true)}
+                                        className={`mt-2 text-sm font-medium flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${themeColor === 'primary' ? 'text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20' : `text-slate-500 hover:text-${themeColor}-600 hover:bg-${themeColor}-50 dark:hover:bg-${themeColor}-900/20`}`}
+                                    >
+                                        <Smartphone size={16} />
+                                        {t.liveness.mobile_demo.button}
+                                    </button>
+                                </div>
+                            )}
+                            
+                            {authError && (
+                                <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-lg flex items-center justify-between text-sm text-red-600 dark:text-red-300 animate-fade-in">
+                                    <span className="flex items-center gap-2"><AlertCircle size={16}/> {authError}</span>
+                                    {(!user && isAuthError) && (
+                                        <Button size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-100" onClick={goToLogin}>{t.nav.login}</Button>
+                                    )}
+                                    {(user && isAuthError) && (
+                                        <Button size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-100" onClick={goToCreds}>{t.console.credentials}</Button>
+                                    )}
+                                </div>
+                            )}
                          </div>
                      </Card>
                  </div>
@@ -709,44 +711,46 @@
                                  <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1"></div>
                                  <div className="flex bg-slate-100 dark:bg-slate-700 rounded-lg p-1">
                                      <button 
-                                         onClick={() => setViewMode('smart')}
-                                         className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${viewMode === 'smart' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}`}
-                                     >
-                                         <ListFilter size={14} className="inline mr-1" />
-                                         Smart
-                                     </button>
-                                     <button 
-                                         onClick={() => setViewMode('json')}
-                                         className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${viewMode === 'json' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}`}
-                                     >
-                                         <Code size={14} className="inline mr-1" />
-                                         JSON
-                                     </button>
-                                 </div>
-                             </div>
-                         </div>
-                         
-                         <div className="flex-grow p-4 bg-slate-50/50 dark:bg-slate-900/50 relative overflow-y-auto custom-scrollbar min-h-0">
-                             {!result && !isLoading && (
-                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
-                                     {isSwitching ? (
-                                         <div className="animate-pulse flex flex-col items-center">
-                                             <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-full mb-3"></div>
-                                             <div className="w-32 h-4 bg-slate-200 dark:bg-slate-700 rounded"></div>
-                                         </div>
-                                     ) : (
-                                         <>
-                                             <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
-                                                 <Code size={32} className="opacity-40" />
-                                             </div>
-                                             <p className="text-sm font-medium">Ready to process</p>
-                                             <p className="text-xs opacity-60 mt-1 max-w-[200px]">
-                                                 Upload {activeConfig.mode === 'video' ? 'a video' : 'image(s)'} to see {t.products.items[selectedFeature]} results here.
-                                             </p>
-                                         </>
-                                     )}
-                                 </div>
-                             )}
+                                        onClick={() => setViewMode('smart')}
+                                        className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${viewMode === 'smart' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}`}
+                                    >
+                                        <ListFilter size={14} className="inline mr-1" />
+                                        {t.playground.results_view.smart}
+                                    </button>
+                                    <button 
+                                        onClick={() => setViewMode('json')}
+                                        className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${viewMode === 'json' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}`}
+                                    >
+                                        <Code size={14} className="inline mr-1" />
+                                        {t.playground.results_view.json}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="flex-grow p-4 bg-slate-50/50 dark:bg-slate-900/50 relative overflow-y-auto custom-scrollbar min-h-0">
+                            {!result && !isLoading && (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
+                                    {isSwitching ? (
+                                        <div className="animate-pulse flex flex-col items-center">
+                                            <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-full mb-3"></div>
+                                            <div className="w-32 h-4 bg-slate-200 dark:bg-slate-700 rounded"></div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
+                                                <Code size={32} className="opacity-40" />
+                                            </div>
+                                            <p className="text-sm font-medium">{t.playground.results_view.ready}</p>
+                                            <p className="text-xs opacity-60 mt-1 max-w-[200px]">
+                                                {t.playground.results_view.ready_desc
+                                                    .replace('{type}', activeConfig.mode === 'video' ? t.playground.results_view.type_video : t.playground.results_view.type_images)
+                                                    .replace('{feature}', t.products.items[selectedFeature])}
+                                            </p>
+                                        </>
+                                    )}
+                                </div>
+                            )}
  
                              {isLoading && (
                                  <div className="space-y-4 animate-pulse p-2">

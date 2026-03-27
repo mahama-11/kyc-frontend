@@ -23,14 +23,15 @@
 
 ### Internationalization (i18n)
 
-- **Files**: `locales/en.ts` and `locales/zh.ts`.
+- **Files**: `locales/en.ts` (Source), `locales/zh.ts`, `locales/th.ts`, and `locales/id.ts`.
 - **Usage**: `const { t } = useTheme();`. No hardcoded strings in JSX.
+- **Rule**: Always update all four language files when adding new keys.
 
-### State Management
+### DevOps & Deployment
 
-- **Local**: `useState` for component-level UI state.
-- **Global**: `Context` (AuthContext, ThemeContext) for app-wide state.
-- **Async**: `useEffect` with cleanups (especially for MediaStreams).
+- **Directory**: `deploy/` contains Dockerfiles and Nginx configurations.
+- **Environment**: Use `nginx.dev.conf` for local container testing and `nginx.conf` for production.
+- **Promotion**: Use `scripts/promote_remote.sh` to deploy validated images.
 
 ## 3. Checklist for New Features
 

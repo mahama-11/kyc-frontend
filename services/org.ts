@@ -340,7 +340,20 @@ export const orgService = {
             
             return { success: true, data: mockOrg };
         }
-        return apiClient.post<Organization>('/api/v1/orgs', { name });
+        const res = await apiClient.post<any>('/orgs', { name });
+        if (res.success && res.data) {
+            // Backend returns { org_id: "..." }, but Organization type expects { id: "..." }
+            const org: Organization = {
+                id: res.data.id || res.data.org_id,
+                name: res.data.name || name,
+                billingEmail: '',
+                plan: { id: 'starter', name: 'Starter', price: 0 },
+                createdAt: new Date().toISOString(),
+                members: []
+            };
+            return { success: true, data: org };
+        }
+        return res;
     },
 
     async leaveOrganization(orgId: string): Promise<ServiceResponse<void>> {
@@ -348,6 +361,6 @@ export const orgService = {
             await delay(400);
             return { success: true };
         }
-        return apiClient.post<void>(`/api/v1/orgs/${orgId}/leave`);
+        return apiClient.post<void>(`/orgs/${orgId}/leave`);
     }
 };

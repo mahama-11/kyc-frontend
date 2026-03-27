@@ -12,6 +12,17 @@
     "ci:all": "npm run ci:quick",
     "dev:playwright": "vite --host 127.0.0.1 --port 3000",
     "test:e2e": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:auth": "playwright test --grep @auth",
+    "test:liveness": "playwright test --grep @liveness",
+    "test:ocr": "playwright test --grep @ocr",
+    "test:face": "playwright test --grep @face",
+    "test:oauth": "playwright test --grep @oauth",
+    "test:settings": "playwright test --grep @settings",
+    "test:billing": "playwright test --grep @billing",
+    "test:h5": "playwright test --grep @h5",
+    "test:p0": "playwright test --grep @p0",
+    "test:full": "playwright test --reporter=list --workers=1",
     "prepare": "husky"
   },
   "lint-staged": {

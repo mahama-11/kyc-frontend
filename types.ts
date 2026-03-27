@@ -250,6 +250,7 @@ export interface SwitchOrgResponse {
     access_token?: string;
     permissions?: string[];
     org_role?: OrgRole;
+    organization?: Organization;
 }
 
 export interface User {

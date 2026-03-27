@@ -26,7 +26,8 @@ export const Register: React.FC = () => {
       const result = await register(formData.name, formData.email, formData.password,formData.company);
       
       if (result.success) {
-          navigate('/', { replace: true });
+          // Since we now have auto-login, redirect to console
+          navigate('/console', { replace: true });
       } else {
           // Check for daily limit error
           if (result.error && result.error.toLowerCase().includes('limit reached')) {
@@ -74,10 +75,12 @@ export const Register: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {t.name_placeholder}
               </label>
               <input
+                id="name"
+                name="full_name"
                 type="text"
                 required
                 value={formData.name}
@@ -87,10 +90,12 @@ export const Register: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="company" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {t.company_placeholder}
               </label>
               <input
+                id="company"
+                name="company"
                 type="text"
                 value={formData.company}
                 onChange={(e) => setFormData({...formData, company: e.target.value})}
@@ -99,10 +104,12 @@ export const Register: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="email-address" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {t.email_placeholder}
               </label>
               <input
+                id="email-address"
+                name="email"
                 type="email"
                 required
                 value={formData.email}
@@ -112,10 +119,12 @@ export const Register: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {t.password_placeholder}
               </label>
               <input
+                id="password"
+                name="password"
                 type="password"
                 required
                 value={formData.password}

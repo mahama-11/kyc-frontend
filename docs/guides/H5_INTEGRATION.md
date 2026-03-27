@@ -7,10 +7,10 @@
 ## 集成模式
 
 - 直链嵌入（iframe 或 Webview）
-  - URL 模式 A (活体专属)：`#/action-liveness?embed=true&embed_token=<API_KEY>`
-  - URL 模式 B (通用 Playground)：`#/playground/<feature_id>?embed=true&embed_token=<API_KEY>`
+  - URL 模式 A (活体专属)：`#/action-liveness?embed=true&token=<STS_TOKEN>`
+  - URL 模式 B (通用 Playground)：`#/playground/<feature_id>?embed=true&token=<STS_TOKEN>`
     - `embed=true`: 必选参数，用于启用 H5 极简沉浸式模式（隐藏控制台导航、Sidebar 等）。
-    - `embed_token`: **必选**（当前 MVP 方案），直接传递 API Key 进行鉴权。请注意不要在公网暴露高权限 Key，建议使用受限 Key。
+    - `token`: **必选**（当前生产方案），使用由后端 STS (Security Token Service) 签发的短效 JWT。
   - 通信：`postMessage`（父子窗口事件），约定 `event.type` 与数据结构，并严格使用 `targetOrigin`
   - 目标源（targetOrigin）：通过环境变量 `VITE_EMBED_TARGET_ORIGIN` 配置允许的目标源；发送消息时使用该值，不建议使用 `'*'`
 - SDK 封装（后续迭代）
@@ -33,10 +33,16 @@
 
 ## 交互流程（嵌入页）
 
-- 动作引导与权限申请（用户手势触发）
-- 录制（仅支持实时摄像头录制，已移除文件上传兜底）
-- 上传（单文件 multipart），返回 `task_id`
-- 轮询状态（退避策略），结果通过 postMessage 或回调API返回
+- **身份验证**：
+  - 前端检测到 `token` 参数后，自动跳过登录校验并初始化 API 客户端。
+  - Token 包含 OrgID 上下文，确保计费逻辑正确。
+- **动作引导与权限申请**（用户手势触发）。
+- **录制**（仅支持实时摄像头录制，已移除文件上传兜底）。
+- **上传**（单文件 multipart），返回 `task_id`。
+- **轮询状态**（退避策略），结果通过 postMessage 或回调 API 返回。
+- **导航安全**：
+  - 在 H5 模式下，点击“返回”按钮将重置状态并清理缓存。
+  - **防止循环**：通过 `isManualBack` 状态位拦截 H5 返回时的自动 Demo 触发逻辑。
 
 ## 事件约定（postMessage）
 

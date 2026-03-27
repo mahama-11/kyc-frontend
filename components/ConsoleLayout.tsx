@@ -16,7 +16,7 @@ import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS, FEATURE_FLAGS } fro
 import { orgService } from '../services/org';
 import { Notification } from '../types';
 import { Button, ConfirmDialog } from './UI';
-import logoDark from '../public/res/logo2.png'; 
+const logoDark = '/res/logo2.png'; 
 
 const UserAvatar = React.memo(({ src, alt, className }: { src: string, alt: string, className?: string }) => {
     return (
@@ -524,6 +524,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                     <button 
                       onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                       className="flex items-center space-x-2 pl-2 focus:outline-none"
+                      data-testid="user-menu-button"
                     >
                       {user ? (
                         <UserAvatar 

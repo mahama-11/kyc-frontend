@@ -2,7 +2,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Video, Camera, Link, X, FileVideo, Plus, Copy, AlertTriangle, StopCircle, RefreshCw, Check, Trash2, Image as ImageIcon, CreditCard, User, UserSquare2, ScanLine } from 'lucide-react';
 import { Button, Modal } from '../UI';
-import { FeatureInputMode } from '../../constants';
+import { FeatureInputMode, TRANSLATIONS } from '../../constants';
+import { useTheme } from '../../App';
 
 interface InputFile {
     file: File | null;
@@ -24,21 +25,20 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp
 
 // --- Sub-components ---
 
-
-
 const UploadZone: React.FC<{
     input: InputFile;
     label: string;
     icon: React.ReactNode;
     visualType: 'face' | 'id_card' | 'document' | 'video' | 'default';
     dragActive: boolean;
+    t: any;
     onDragOver: (e: React.DragEvent) => void;
     onDragLeave: () => void;
     onDrop: (e: React.DragEvent) => void;
     onClear: () => void;
     onBrowse: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onCamera: () => void;
-}> = ({ input, label, icon, visualType, dragActive, onDragOver, onDragLeave, onDrop, onClear, onBrowse, onCamera }) => {
+}> = ({ input, label, icon, visualType, dragActive, t, onDragOver, onDragLeave, onDrop, onClear, onBrowse, onCamera }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Visual Assets Mapping
@@ -52,6 +52,8 @@ const UploadZone: React.FC<{
             opacity: "0.4"
         };
 
+        const uploadT = t.playground.upload_zones;
+
         switch (visualType) {
             case 'face':
                 return (
@@ -60,8 +62,8 @@ const UploadZone: React.FC<{
                             <User size={48} strokeWidth={1.5} className="text-sky-500/50 dark:text-sky-400/50" />
                         </div>
                         <div className="text-center">
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Click or drag photo</p>
-                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Clear face image</p>
+                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{uploadT.face.title}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{uploadT.face.subtitle}</p>
                         </div>
                     </div>
                 );
@@ -72,8 +74,8 @@ const UploadZone: React.FC<{
                             <CreditCard size={48} strokeWidth={1.5} className="text-indigo-500/50 dark:text-indigo-400/50" />
                         </div>
                         <div className="text-center">
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Click or drag ID card</p>
-                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Clear document image</p>
+                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{uploadT.id_card.title}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{uploadT.id_card.subtitle}</p>
                         </div>
                     </div>
                 );
@@ -84,8 +86,8 @@ const UploadZone: React.FC<{
                             <FileVideo size={48} strokeWidth={1.5} className="text-rose-500/50 dark:text-rose-400/50" />
                         </div>
                         <div className="text-center">
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Click or drag video</p>
-                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">MP4 or WebM format</p>
+                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{uploadT.video.title}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{uploadT.video.subtitle}</p>
                         </div>
                     </div>
                 );
@@ -97,8 +99,8 @@ const UploadZone: React.FC<{
                             <ScanLine size={48} strokeWidth={1.5} className="text-slate-400/50 dark:text-slate-500/50" />
                         </div>
                         <div className="text-center">
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Click or drag document</p>
-                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">JPG, PNG or WEBP</p>
+                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{uploadT.document.title}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{uploadT.document.subtitle}</p>
                         </div>
                     </div>
                 );
@@ -159,7 +161,7 @@ const UploadZone: React.FC<{
                             <button 
                                 onClick={(e) => { e.stopPropagation(); onClear(); }}
                                 className="absolute top-3 right-3 p-2 bg-white/90 dark:bg-black/50 text-slate-700 dark:text-white rounded-full shadow-sm hover:bg-red-50 hover:text-red-600 transition-all border border-slate-200 dark:border-slate-700 backdrop-blur-sm opacity-0 group-hover/preview:opacity-100 translate-y-2 group-hover/preview:translate-y-0 duration-200"
-                                title="Remove File"
+                                title={t.playground.actions.remove}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -186,7 +188,7 @@ const UploadZone: React.FC<{
                                     onCamera();
                                 }}
                                 className="p-2 text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 bg-white/0 hover:bg-white/50 dark:hover:bg-slate-800/50 rounded-lg transition-all"
-                                title="Use Camera"
+                                title={t.playground.actions.use_camera}
                             >
                                 <Camera size={20} strokeWidth={2} />
                             </button>
@@ -200,6 +202,9 @@ const UploadZone: React.FC<{
 
 
 export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureId, demos, onInputsChange, onError }) => {
+    const { lang } = useTheme();
+    const t = TRANSLATIONS[lang];
+    
     const [inputs, setInputs] = useState<InputFile[]>([]);
     const [dragActive, setDragActive] = useState<string | null>(null);
     const [selectedDemo, setSelectedDemo] = useState<string | null>(null);
@@ -306,16 +311,17 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
     }, [inputs]);
 
     const validateFile = (file: File, expectedType: 'image' | 'video'): boolean => {
+        const errT = t.playground.errors;
         if (file.size > MAX_SIZE) {
-            onError(`File too large. Max size is 10MB.`);
+            onError(errT.file_too_large);
             return false;
         }
         if (expectedType === 'image' && !ALLOWED_IMAGE_TYPES.includes(file.type)) {
-            onError(`Invalid format. Allowed: JPG, PNG, WEBP, BMP.`);
+            onError(errT.invalid_image);
             return false;
         }
         if (expectedType === 'video' && !file.type.startsWith('video/')) {
-            onError("Invalid format. Please upload a video.");
+            onError(errT.invalid_video);
             return false;
         }
         return true;
@@ -355,7 +361,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
             handleFileSelection(file, targetId, true);
         } catch (e) {
             console.error("Failed to load demo image", e);
-            onError("Failed to load example image");
+            onError(t.playground.errors.demo_load_failed);
         }
     };
 
@@ -450,7 +456,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                      console.error("Error accessing camera without audio:", e);
                  }
              }
-             onError(`Camera error: ${err.message || 'Access Denied'}`);
+             onError(`${t.common.error}: ${err.message || 'Access Denied'}`);
              setShowCamera(false);
         }
     };
@@ -504,7 +510,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                 setIsRecording(true);
                 mediaRecorderRef.current = mediaRecorder;
             } catch (e) {
-                onError("Failed to start recording.");
+                onError(t.playground.errors.record_failed);
             }
         }
     };
@@ -546,9 +552,11 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                 className="animate-pulse"
             />
             {/* Guidance Text - Centered and elegant */}
-            <text x="100" y="20" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" className="uppercase tracking-widest opacity-90">Align Head & Shoulders</text>
+            <text x="100" y="20" textAnchor="middle" fill="white" fontSize="10" fontWeight="bold" className="uppercase tracking-widest opacity-90">{t.playground.guidance.align_face}</text>
         </svg>
     );
+
+    const labelsT = t.playground.labels;
 
     return (
         <div className="flex flex-col gap-4 h-full">
@@ -558,7 +566,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
             <Modal
                 isOpen={showCamera}
                 onClose={stopCamera}
-                title={activeInputType === 'video' ? "Record Video" : "Take Photo"}
+                title={activeInputType === 'video' ? t.playground.actions.record_video : t.playground.actions.take_photo}
                 maxWidth={(activeInputVisualType === 'face' || featureId.includes('liveness')) && facingMode === 'user' ? "max-w-md" : "max-w-3xl"}
                 zIndex="z-[60]"
             >
@@ -609,7 +617,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
 
             <div className={`grid gap-4 flex-grow ${mode === 'dual-image' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
                 {inputs.map((input) => {
-                    let label = mode === 'video' ? 'Video File' : 'Input Image';
+                    let label = mode === 'video' ? labelsT.video_file : labelsT.input_image;
                     let icon = <ImageIcon size={16} />;
                     let visualType: 'face' | 'id_card' | 'document' | 'video' | 'default' = 'default';
 
@@ -618,17 +626,17 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                         icon = <FileVideo size={16} />;
                     } else if (mode === 'dual-image') {
                         if (comparisonType === 'face_face') {
-                            label = input.id === 'source_image' ? 'Source Face' : 'Target Face';
+                            label = input.id === 'source_image' ? labelsT.source_face : labelsT.target_face;
                             icon = <User size={16} />;
                             visualType = 'face';
                         } else {
                             // Face vs ID
                             if (input.id === 'source_image') {
-                                label = 'Selfie / Live Face';
+                                label = labelsT.selfie;
                                 icon = <Camera size={16} />;
                                 visualType = 'face';
                             } else {
-                                label = 'ID Card Document';
+                                label = labelsT.id_document;
                                 icon = <CreditCard size={16} />;
                                 visualType = 'id_card';
                             }
@@ -636,15 +644,15 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                     } else {
                          // Single Image Mode
                          if (featureId === 'id_card_ocr') {
-                              label = 'ID Card Image';
+                              label = labelsT.id_image;
                               icon = <CreditCard size={16} />;
                               visualType = 'id_card';
                          } else if (featureId.includes('face')) {
-                              label = 'Face Image';
+                              label = labelsT.face_image;
                               icon = <User size={16} />;
                               visualType = 'face';
                          } else if (featureId.includes('doc') || featureId === 'general_ocr') {
-                              label = 'Document Image';
+                              label = labelsT.doc_image;
                               icon = <ScanLine size={16} />;
                               visualType = 'document';
                          }
@@ -658,6 +666,7 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
                             icon={icon}
                             visualType={visualType}
                             dragActive={dragActive === input.id}
+                            t={t}
                             onDragOver={(e) => { e.preventDefault(); setDragActive(input.id); }}
                             onDragLeave={() => setDragActive(null)}
                             onDrop={(e) => handleDrop(e, input.id)}
@@ -679,8 +688,8 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
             {demos && demos.length > 0 && (
                 <div className="mt-4 animate-fade-in">
                     <div className="flex items-center justify-between mb-2 px-1">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Try Examples</span>
-                        <span className="text-[10px] text-slate-400">{demos.length} available</span>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{t.playground.try_examples}</span>
+                        <span className="text-[10px] text-slate-400">{demos.length} {t.playground.available}</span>
                     </div>
                     
                     <div className="relative group/gallery pt-2">

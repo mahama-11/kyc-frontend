@@ -45,5 +45,11 @@ artifacts/
 
 # Tooling
 .trae/
-tests
-test-results
+playwright-report/
+test-results/
+playwright/
+tests/reports/
+tests/test-results/
+tests/.auth/
+*.png
+!tests/

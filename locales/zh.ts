@@ -288,7 +288,91 @@ export const zh: Translation = {
     localized_ocr: '本地化 OCR',
     compliance_rules: '合规规则',
     facial_models: '人脸模型',
-    select_region_sidebar_placeholder: '请在上方选择一个区域以探索可用功能。'
+    select_region_sidebar_placeholder: '请在上方选择一个区域以探索可用功能。',
+    try_examples: '样例试用',
+    available: '个可用',
+    upload_zones: {
+      face: {
+        title: '点击或拖拽照片',
+        subtitle: '清晰的面部图像'
+      },
+      id_card: {
+        title: '点击或拖拽身份证',
+        subtitle: '清晰的证件图像'
+      },
+      video: {
+        title: '点击或拖拽视频',
+        subtitle: 'MP4 或 WebM 格式'
+      },
+      document: {
+        title: '点击或拖拽文档',
+        subtitle: 'JPG, PNG 或 WEBP'
+      }
+    },
+    actions: {
+      remove: '移除文件',
+      use_camera: '使用摄像头',
+      take_photo: '拍照',
+      record_video: '录制视频'
+    },
+    guidance: {
+      align_face: '请将头肩保持在框内'
+    },
+    errors: {
+      file_too_large: '文件太大。最大限制为 10MB。',
+      invalid_image: '格式无效。支持：JPG, PNG, WEBP, BMP。',
+      invalid_video: '格式无效。请上传视频。',
+      demo_load_failed: '加载示例图片失败',
+      record_failed: '无法启动录制。'
+    },
+    labels: {
+      video_file: '视频文件',
+      input_image: '输入图片',
+      source_face: '源人脸',
+      target_face: '目标人脸',
+      selfie: '自拍 / 活体人脸',
+      id_document: '身份证件',
+      id_image: '身份证图片',
+      face_image: '人脸图片',
+      doc_image: '文档图片'
+    },
+    quota: {
+      limit_reached: '配额已达上限',
+      upgrade_required: '需要升级套餐',
+      exhausted_desc: '您已用尽 {feature} 的可用配额。请升级您的套餐以继续。',
+      contact_sales: '联系销售',
+      exceeded: '超出配额'
+    },
+    results_view: {
+      smart: '智能',
+      json: 'JSON',
+      ready: '准备就绪',
+      ready_desc: '上传 {type} 以在此处查看 {feature} 结果。',
+      type_video: '视频',
+      type_images: '图片',
+      face_detection: '人脸检测',
+      faces_found: '检测到 {count} 张人脸',
+      similarity: '相似度',
+      same_person: '同一人',
+      different_person: '非同一人',
+      detected: '已检测',
+      missing: '未检测',
+      no_results: '未找到相似人脸。',
+      top_matches: '最佳匹配',
+      confidence: '置信度',
+      live_person: '活体',
+      spoof_detected: '疑似攻击',
+      face_detected: '检测到人脸',
+      yes: '是',
+      no: '否',
+      failed: '操作失败',
+      trace_id: '追踪 ID',
+      req_id: '请求 ID',
+      latency: '耗时',
+      configuring: '正在配置 {country}...',
+      image_source_missing: '图像源缺失',
+      face_count: '人脸 #{count}'
+    }
   },
   chat: {
     welcome: "你好！我是 VeriBot。有什么我可以帮您的吗？关于 Verilocale API 的任何问题都可以问我。",

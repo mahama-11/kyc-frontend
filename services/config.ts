@@ -29,7 +29,7 @@ export const CONFIG = {
   USE_MOCK: getEnvBool('VITE_USE_MOCK', false), 
   
   // Base URL for the real backend API
-  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://localhost:8082/api/v1'),
+  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://127.0.0.1:8082/api/v1'),
   
   // Request timeout in milliseconds
   TIMEOUT: 30000, // Increased timeout to 30s to support long polling

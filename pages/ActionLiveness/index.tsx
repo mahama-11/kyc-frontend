@@ -86,7 +86,7 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
 
     const fetchToken = async () => {
       // 1. Try to get token from URL params (Embedded mode)
-      const embedToken = searchParams.get('embed_token');
+      const embedToken = searchParams.get('embed_token') || searchParams.get('token');
       if (embedToken) {
         setToken(embedToken);
         return;

@@ -104,6 +104,23 @@ export class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit): Promise<APIResponse<T>> {
+    // SECURITY REINFORCEMENT: Sync token from localStorage if missing in memory but exists in storage
+    // This prevents race conditions where React state updates before the API client is synced.
+    if (!this.config.token && typeof window !== 'undefined') {
+        const storedToken = localStorage.getItem('vl_token');
+        if (storedToken) {
+            console.log('[ApiClient] Auto-syncing token from localStorage before request');
+            this.config.token = storedToken;
+        }
+    }
+
+    if (!this.config.organizationId && typeof window !== 'undefined') {
+        const storedOrgId = localStorage.getItem('vl_org_id');
+        if (storedOrgId) {
+            this.config.organizationId = storedOrgId;
+        }
+    }
+
     // Dynamically get token if provider is available
     if (this.tokenProvider) {
         const dynamicToken = await this.tokenProvider();

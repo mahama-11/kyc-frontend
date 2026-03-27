@@ -48,10 +48,12 @@ export const Onboarding: React.FC = () => {
         try {
             const res = await orgService.createOrganization(orgName);
             if (res.success && res.data) {
-                toast.success(`Organization "${res.data.name}" created!`);
-                await switchOrganization(res.data.id);
-                setTimeout(() => navigate('/console'), 100);
-            } else {
+        toast.success(`Organization "${res.data.name}" created!`);
+        // Refresh user to get the new organization list before switching
+        await refreshUser();
+        await switchOrganization(res.data.id);
+        setTimeout(() => navigate('/console'), 100);
+      } else {
                 toast.error(res.error || "Failed to create organization.");
             }
         } catch (error) {

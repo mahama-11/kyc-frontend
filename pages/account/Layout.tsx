@@ -4,7 +4,7 @@ import { User, Shield, Settings, ArrowLeft, LogOut, Moon, Sun, Globe } from 'luc
 import { useAuth } from '../../AuthContext';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
-import logoDark from '../../public/res/logo2.png';
+const logoDark = '/res/logo2.png';
 
 export const AccountLayout: React.FC = () => {
     const { user, logout } = useAuth();

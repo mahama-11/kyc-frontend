@@ -307,10 +307,20 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ options, value, onCh
     );
 };
 
-export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className = '', ...props }) => {
+export const Input: React.FC<Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> & { size?: 'sm' | 'md' | 'lg' }> = ({ 
+    className = '', 
+    size = 'md',
+    ...props 
+}) => {
+    const sizes = {
+        sm: "px-2 py-1 text-xs",
+        md: "px-3 py-2 text-sm",
+        lg: "px-4 py-3 text-base"
+    };
+
     return (
         <input 
-            className={`px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 w-full ${className}`}
+            className={`${sizes[size]} rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 w-full ${className}`}
             {...props}
         />
     );

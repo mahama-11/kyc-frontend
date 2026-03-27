@@ -147,20 +147,29 @@ export const authService = {
       }
   },
 
-  async updateProfile(userId: string, data: { name: string; company: string; avatar: string }): Promise<ServiceResponse<User>> {
+  async getProfile(): Promise<ServiceResponse<User>> {
     if (CONFIG.USE_MOCK) {
-        await delay(500);
-        const updated = mockDb.updateUser(userId, data);
-        if (updated) {
-             const safeUpdated = {
-                ...updated
-            };
-            return { success: true, data: safeUpdated };
-        }
-        return { success: false, error: "User not found" };
-    } else {
-        return apiClient.put<User>('/console/users/me', data);
+        await delay(400);
+        const userStr = localStorage.getItem('vl_user_enterprise');
+        if (userStr) return { success: true, data: JSON.parse(userStr) };
+        return { success: false, error: "No session" };
     }
+    return apiClient.get<User>('/auth/me');
+  },
+
+  async updateProfile(data: { name?: string; avatar?: string; company?: string }): Promise<ServiceResponse<User>> {
+    if (CONFIG.USE_MOCK) {
+        await delay(600);
+        const userStr = localStorage.getItem('vl_user_enterprise');
+        if (userStr) {
+            const user = JSON.parse(userStr);
+            const updatedUser = { ...user, ...data };
+            localStorage.setItem('vl_user_enterprise', JSON.stringify(updatedUser));
+            return { success: true, data: updatedUser };
+        }
+        return { success: false, error: "No session" };
+    }
+    return apiClient.post<User>('/user/profile', data);
   },
   
   async updatePassword(userId: string, currentPassword: string, newPassword: string): Promise<ServiceResponse<void>> {

@@ -25,4 +25,22 @@
 ## 4. Secure Embed Protocol
 **"Trust No One"**
 - **Origin Check**: `postMessage` listeners must validate `event.origin` against `VITE_EMBED_TARGET_ORIGIN`.
-- **Auth Passthrough**: Support `embed_token` in URL for scenarios where 3rd-party WebViews cannot share cookies/storage.
+- **Auth Passthrough**: Support `token` (STS) in URL for scenarios where 3rd-party WebViews cannot share cookies/storage.
+
+## 5. i18n by Default
+**"Language is a Configuration, Not a Hardcoded String"**
+- **No JSX Strings**: All text must use the `t` object from `useTheme()`.
+- **Atomic Locales**: When adding a key to `en.ts`, it MUST be synchronized to `zh.ts`, `th.ts`, and `id.ts`.
+- **Dynamic Context**: Support placeholders (e.g., `{count}`) for plurals and dynamic data.
+
+## 6. Mobile First
+**"Desktop is an Extended Viewport"**
+- **Responsive Layouts**: Use `flex-col` and `h-full` to ensure components occupy the full mobile screen.
+- **Touch-Friendly Targets**: Minimum 44x44px for buttons and interactive elements.
+- **Paging vs Scrolling**: Prefer Paging (step-by-step) for complex flows on mobile.
+
+## 7. SSOT Configuration
+**"One Source of Truth for Logic and Style"**
+- **Constants**: Centralize feature configurations, limits, and demo paths in `constants.ts`.
+- **Environment**: Use `VITE_` variables for environment-specific URLs and flags.
+- **Theme**: Stick to Tailwind semantic tokens (`primary-500`, `slate-900`) to ensure consistent Dark Mode support.

@@ -304,6 +304,97 @@ export const id: Translation = {
     select_key: 'Pilih Kunci API',
     no_keys: 'Tidak ada kunci aktif ditemukan',
     create_key_prompt: 'Buat kunci di Konsol',
+    select_region_prompt: 'Pilih Wilayah untuk Memulai',
+    select_region_desc: 'Verilocale mengoptimalkan model AI berdasarkan kepatuhan regional dan jenis dokumen tertentu.',
+    select_region_instruction: 'Silakan pilih negara target Anda dari bilah samping untuk menginisialisasi lingkungan pengujian yang disesuaikan.',
+    localized_ocr: 'OCR Terlokalisasi',
+    compliance_rules: 'Aturan Kepatuhan',
+    facial_models: 'Model Wajah',
+    select_region_sidebar_placeholder: 'Silakan pilih wilayah di atas untuk menjelajahi kemampuan yang tersedia.',
+    try_examples: 'Coba Contoh',
+    available: 'tersedia',
+    upload_zones: {
+      face: {
+        title: 'Klik atau seret foto',
+        subtitle: 'Gambar wajah yang jelas'
+      },
+      id_card: {
+        title: 'Klik atau seret kartu ID',
+        subtitle: 'Gambar dokumen yang jelas'
+      },
+      video: {
+        title: 'Klik atau seret video',
+        subtitle: 'Format MP4 atau WebM'
+      },
+      document: {
+        title: 'Klik atau seret dokumen',
+        subtitle: 'JPG, PNG atau WEBP'
+      }
+    },
+    actions: {
+      remove: 'Hapus File',
+      use_camera: 'Gunakan Kamera',
+      take_photo: 'Ambil Foto',
+      record_video: 'Rekam Video'
+    },
+    guidance: {
+      align_face: 'Sejajarkan Kepala & Bahu'
+    },
+    errors: {
+      file_too_large: 'File terlalu besar. Ukuran maks adalah 10MB.',
+      invalid_image: 'Format tidak valid. Diizinkan: JPG, PNG, WEBP, BMP.',
+      invalid_video: 'Format tidak valid. Harap unggah video.',
+      demo_load_failed: 'Gagal memuat gambar contoh',
+      record_failed: 'Gagal memulai perekaman.'
+    },
+    labels: {
+      video_file: 'File Video',
+      input_image: 'Gambar Input',
+      source_face: 'Wajah Sumber',
+      target_face: 'Wajah Target',
+      selfie: 'Selfie / Wajah Langsung',
+      id_document: 'Dokumen Kartu ID',
+      id_image: 'Gambar Kartu ID',
+      face_image: 'Gambar Wajah',
+      doc_image: 'Gambar Dokumen'
+    },
+    quota: {
+      limit_reached: 'Batas Kuota Tercapai',
+      upgrade_required: 'Pembaruan Diperlukan',
+      exhausted_desc: 'Anda telah menghabiskan kuota yang tersedia untuk {feature}. Silakan tingkatkan paket Anda untuk melanjutkan.',
+      contact_sales: 'Hubungi Penjualan',
+      exceeded: 'Kuota Terlampaui'
+    },
+    results_view: {
+      smart: 'Cerdas',
+      json: 'JSON',
+      ready: 'Siap diproses',
+      ready_desc: 'Unggah {type} untuk melihat hasil {feature} di sini.',
+      type_video: 'video',
+      type_images: 'gambar',
+      face_detection: 'Deteksi Wajah',
+      faces_found: '{count} wajah ditemukan',
+      similarity: 'Kemiripan',
+      same_person: 'ORANG YANG SAMA',
+      different_person: 'ORANG YANG BERBEDA',
+      detected: 'Terdeteksi',
+      missing: 'Hilang',
+      no_results: 'Tidak ada wajah serupa ditemukan.',
+      top_matches: 'Kecocokan Teratas',
+      confidence: 'Kepercayaan',
+      live_person: 'Orang Langsung',
+      spoof_detected: 'Spoof Terdeteksi',
+      face_detected: 'Wajah Terdeteksi',
+      yes: 'Ya',
+      no: 'Tidak',
+      failed: 'Operasi Gagal',
+      trace_id: 'Trace ID',
+      req_id: 'Req ID',
+      latency: 'Lat',
+      configuring: 'Mengonfigurasi untuk {country}...',
+      image_source_missing: 'Sumber gambar hilang',
+      face_count: 'Wajah #{count}'
+    },
     ocr_language: 'Bahasa Dokumen'
   },
   chat: {
@@ -370,7 +461,16 @@ export const id: Translation = {
       camera_error_upload: 'Camera not working? Upload video',
       use_camera: 'Use Camera Verification',
       camera_permission_denied: 'Camera access denied. Please enable camera permission in your browser settings.',
-      please_prefix: 'Please '
+      please_prefix: 'Please ',
+      face_camera: 'Harap hadap ke kamera'
+    },
+    mobile_demo: {
+      button: 'Demo Seluler',
+      title: 'Pengalaman Seluler',
+      description: 'Pindai kode QR dengan ponsel Anda untuk menguji alur {feature} langsung di perangkat seluler Anda.',
+      localhost_title: 'Localhost Terdeteksi',
+      localhost_desc: 'Ponsel Anda tidak dapat terhubung ke "localhost". Silakan akses halaman ini melalui IP LAN komputer Anda (misalnya, 192.168.x.x) untuk menghasilkan kode QR yang berfungsi.',
+      network_hint: 'Pastikan ponsel Anda berada di jaringan yang sama dengan komputer Anda.'
     }
   }
 };

@@ -7,8 +7,8 @@ import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../constants';
 // Explicit relative imports to avoid alias resolution issues in browser
-import logoLight from '../public/res/logo2.png';
-import logoDark from '../public/res/logo.png';
+const logoLight = '/res/logo2.png';
+const logoDark = '/res/logo.png';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { theme, toggleTheme, lang, setLang } = useTheme();

@@ -6,12 +6,14 @@ import { useAuth } from '../AuthContext';
 import { TRANSLATIONS } from '../constants';
 import { Button, Card, Badge } from '../components/UI';
 import { Copy, Check, LogOut, Shield, Key, Mail, Building, Inbox, Clock, X } from 'lucide-react';
+import { authService } from '../services/auth';
 import { orgService } from '../services/org';
-import { Invitation } from '../types';
+import { Invitation, User } from '../types';
 import { useToast } from '../components/Toast';
+import { Input } from '../components/UI';
 
 export const Profile: React.FC = () => {
-  const { user, logout, refreshUser, switchOrganization } = useAuth();
+  const { user, logout, refreshUser, switchOrganization, setUser } = useAuth();
   const { lang } = useTheme();
   const t = TRANSLATIONS[lang];
   const toast = useToast();
@@ -20,6 +22,44 @@ export const Profile: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loadingInvites, setLoadingInvites] = useState(false);
+  
+  // Profile edit state
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState({ name: '', company: '' });
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+        setEditData({ 
+            name: user.name || '', 
+            company: user.company || '' 
+        });
+    }
+  }, [user]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSaving(true);
+      const res = await authService.updateProfile({ 
+          name: editData.name, 
+          company: editData.company 
+      });
+      setIsSaving(false);
+      
+      if (res.success) {
+          toast.success("Profile updated successfully");
+          setIsEditing(false);
+          // Update local state immediately
+          if (user) {
+              const updatedUser = { ...user, name: editData.name, company: editData.company };
+              setUser(updatedUser);
+              localStorage.setItem('vl_user_enterprise', JSON.stringify(updatedUser));
+          }
+          await refreshUser();
+      } else {
+          toast.error(res.error || "Update failed");
+      }
+  };
 
   useEffect(() => {
       const fetchInvites = async () => {
@@ -108,6 +148,43 @@ export const Profile: React.FC = () => {
                   />
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">{user.name}</h2>
                   <Badge color="blue">{t.profile.pro_plan}</Badge>
+                  
+                  {!isEditing ? (
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        className="mt-4 text-xs" 
+                        onClick={() => setIsEditing(true)}
+                        data-testid="edit-profile-button"
+                      >
+                          Edit Profile
+                      </Button>
+                  ) : (
+                      <form onSubmit={handleUpdateProfile} className="mt-4 w-full space-y-3">
+                          <Input 
+                            id="fullName"
+                            value={editData.name}
+                            onChange={(e) => setEditData({...editData, name: e.target.value})}
+                            placeholder="Full Name"
+                            size="sm"
+                          />
+                          <Input 
+                            id="companyName"
+                            value={editData.company}
+                            onChange={(e) => setEditData({...editData, company: e.target.value})}
+                            placeholder="Company Name"
+                            size="sm"
+                          />
+                          <div className="flex gap-2">
+                              <Button type="submit" size="sm" isLoading={isSaving} className="flex-1">
+                                  Save
+                              </Button>
+                              <Button type="button" size="sm" variant="outline" onClick={() => setIsEditing(false)} className="flex-1">
+                                  Cancel
+                              </Button>
+                          </div>
+                      </form>
+                  )}
               </div>
               <div className="border-t border-slate-100 dark:border-slate-700 pt-4 text-left space-y-3">
                  <div className="flex items-center text-slate-600 dark:text-slate-400 text-sm">
