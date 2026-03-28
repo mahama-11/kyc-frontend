@@ -194,6 +194,13 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   ];
 
+  // If user has no orgs and is on /console, redirect to profile to avoid blank page or 403
+  useEffect(() => {
+      if (hasNoOrgs && location.pathname === '/console') {
+          navigate('/console/account/profile', { replace: true });
+      }
+  }, [hasNoOrgs, location.pathname, navigate]);
+
   const adminNavItems = [
     { icon: LayoutDashboard, label: t.admin.dashboard, path: '/admin' },
     { icon: MonitorPlay, label: t.admin.monitor || 'System Monitor', path: '/admin/monitor' },
