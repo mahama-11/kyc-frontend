@@ -8,6 +8,7 @@
 | Category           | Document                                                                       | Description                                |
 | ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------ |
 | **Architecture**   | [docs/architecture/PRINCIPLES.md](docs/architecture/PRINCIPLES.md)             | Adaptive Shell, Media Robustness, Security |
+|                    | [docs/architecture/UI_COMPONENTS_AND_LAYOUT.md](docs/architecture/UI_COMPONENTS_AND_LAYOUT.md) | Layout Hierarchy and Component Decoupling |
 |                    | [docs/architecture/STS_ARCHITECTURE.md](docs/architecture/STS_ARCHITECTURE.md) | Security Token Service flow                |
 | **Guides**         | [docs/guides/H5_INTEGRATION.md](docs/guides/H5_INTEGRATION.md)                 | How to embed liveness in 3rd party apps    |
 |                    | [docs/guides/PLAYGROUND_DESIGN.md](docs/guides/PLAYGROUND_DESIGN.md)           | Console playground internals               |
