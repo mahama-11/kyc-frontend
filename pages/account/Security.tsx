@@ -196,46 +196,48 @@ export const AccountSecurity: React.FC = () => {
                 <p className="text-slate-500 dark:text-slate-400">{t.settings?.security_desc || 'Manage your password and security settings.'}</p>
             </div>
 
-            <Card title={t.settings?.change_password || 'Change Password'}>
-                <form onSubmit={handlePasswordUpdate} className="space-y-5">
-                    <div className="max-w-md space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium mb-1.5">{t.settings?.current_password || 'Current Password'}</label>
-                            <Input 
-                                type="password" 
-                                value={passwordData.current}
-                                onChange={(e) => setPasswordData({...passwordData, current: e.target.value})}
-                                placeholder={t.settings?.current_password || "Enter current password"}
-                            />
-                            <p className="text-xs text-slate-500 mt-1.5">Leave blank if you are setting a password for the first time.</p>
+            <div id="password-section" className="transition-all duration-500 ease-in-out">
+                <Card title={t.settings?.change_password || 'Set / Change Password'}>
+                    <form onSubmit={handlePasswordUpdate} className="space-y-5">
+                        <div className="max-w-md space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5">{t.settings?.current_password || 'Current Password'}</label>
+                                <Input 
+                                    type="password" 
+                                    value={passwordData.current}
+                                    onChange={(e) => setPasswordData({...passwordData, current: e.target.value})}
+                                    placeholder={t.settings?.current_password || "Enter current password"}
+                                />
+                                <p className="text-xs text-slate-500 mt-1.5">Leave blank if you registered via Google and are setting a password for the first time.</p>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5">{t.settings?.new_password || 'New Password'}</label>
+                                <Input 
+                                    type="password" 
+                                    value={passwordData.new}
+                                    onChange={(e) => setPasswordData({...passwordData, new: e.target.value})}
+                                    required
+                                    placeholder={t.settings?.new_password || "Enter new password"}
+                                />
+                                <p className="text-xs text-slate-500 mt-1.5">{t.settings?.password_hint || 'Password must be at least 6 characters long.'}</p>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5">{t.settings?.confirm_password || 'Confirm New Password'}</label>
+                                <Input 
+                                    type="password" 
+                                    value={passwordData.confirm}
+                                    onChange={(e) => setPasswordData({...passwordData, confirm: e.target.value})}
+                                    required
+                                    placeholder={t.settings?.confirm_password || "Confirm new password"}
+                                />
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1.5">{t.settings?.new_password || 'New Password'}</label>
-                            <Input 
-                                type="password" 
-                                value={passwordData.new}
-                                onChange={(e) => setPasswordData({...passwordData, new: e.target.value})}
-                                required
-                                placeholder={t.settings?.new_password || "Enter new password"}
-                            />
-                            <p className="text-xs text-slate-500 mt-1.5">{t.settings?.password_hint || 'Password must be at least 6 characters long.'}</p>
+                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                            <Button type="submit" isLoading={isUpdatingPassword}>{t.settings?.update_password || 'Update Password'}</Button>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1.5">{t.settings?.confirm_password || 'Confirm New Password'}</label>
-                            <Input 
-                                type="password" 
-                                value={passwordData.confirm}
-                                onChange={(e) => setPasswordData({...passwordData, confirm: e.target.value})}
-                                required
-                                placeholder={t.settings?.confirm_password || "Confirm new password"}
-                            />
-                        </div>
-                    </div>
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <Button type="submit" isLoading={isUpdatingPassword}>{t.settings?.update_password || 'Update Password'}</Button>
-                    </div>
-                </form>
-            </Card>
+                    </form>
+                </Card>
+            </div>
 
             <Card title="Connected Accounts">
                 <div className="space-y-4">
@@ -266,7 +268,26 @@ export const AccountSecurity: React.FC = () => {
                             </div>
                             <div>
                                 {connections.find(c => c.provider === 'google') ? (
-                                    <Button variant="ghost" size="sm" onClick={() => handleUnbindConnection('google')} className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20">
+                                    <Button 
+                                        variant="ghost" 
+                                        size="sm" 
+                                        onClick={() => {
+                                            // Pre-check if they have a password before allowing unbind click
+                                            if (!user?.hasPassword && connections.length <= 1) {
+                                                toast.error("You must set a password before unbinding your only login method.");
+                                                // Automatically scroll to or focus the password section
+                                                const pwdSection = document.getElementById('password-section');
+                                                if (pwdSection) {
+                                                    pwdSection.scrollIntoView({ behavior: 'smooth' });
+                                                    pwdSection.classList.add('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl');
+                                                    setTimeout(() => pwdSection.classList.remove('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl'), 2000);
+                                                }
+                                                return;
+                                            }
+                                            handleUnbindConnection('google');
+                                        }} 
+                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                    >
                                         Disconnect
                                     </Button>
                                 ) : (
