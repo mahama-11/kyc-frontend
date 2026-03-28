@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, RefreshCw, Save, Mail, Inbox, Clock, ArrowRight } from 'lucide-react';
+import { Save, Mail, Inbox, Clock, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
-import { Card, Button, ConfirmDialog } from '../../components/UI';
+import { Card, Button, ConfirmDialog, Avatar } from '../../components/UI';
 import { orgService } from '../../services/org';
 import { Invitation } from '../../types';
+import { useTheme } from '../../App';
+import { TRANSLATIONS } from '../../constants';
 
 export const AccountProfile: React.FC = () => {
     const { user, updateUserProfile, refreshUser, switchOrganization } = useAuth();
+    const { lang } = useTheme();
+    const t = TRANSLATIONS[lang];
     const toast = useToast();
     
     const [profileData, setProfileData] = useState({
         name: '',
-        company: '',
         avatar: ''
     });
     const [isLoading, setIsLoading] = useState(false);
@@ -27,7 +30,6 @@ export const AccountProfile: React.FC = () => {
         if (user) {
             setProfileData({
                 name: user.name || '',
-                company: user.company || '',
                 avatar: user.avatar || ''
             });
             fetchInvitations();
@@ -46,12 +48,6 @@ export const AccountProfile: React.FC = () => {
         } finally {
             setLoadingInvites(false);
         }
-    };
-
-    const handleRegenerateAvatar = () => {
-        const seed = Math.random().toString(36).substring(7);
-        const newAvatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`;
-        setProfileData(prev => ({ ...prev, avatar: newAvatarUrl }));
     };
 
     const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -117,41 +113,26 @@ export const AccountProfile: React.FC = () => {
             />
 
             <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Profile</h1>
-                <p className="text-slate-500 dark:text-slate-400">Manage your public profile and organization memberships.</p>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.settings?.profile || 'Profile'}</h1>
+                <p className="text-slate-500 dark:text-slate-400">{t.settings?.profile_desc || 'Manage your personal information and account settings.'}</p>
             </div>
 
-            <Card title="Public Profile">
+            <Card title={t.settings?.public_profile || "Public Profile"}>
                 <form onSubmit={handleProfileUpdate} className="space-y-8">
                     <div className="flex flex-col sm:flex-row gap-8 items-start">
                         <div className="flex flex-col items-center gap-3">
-                            <div className="relative group">
-                                <img 
-                                    src={profileData.avatar} 
-                                    alt="Avatar" 
-                                    className="w-24 h-24 rounded-full border-2 border-slate-200 dark:border-slate-700 shadow-sm object-cover bg-white dark:bg-slate-800"
-                                />
-                                <button
-                                    type="button" 
-                                    onClick={handleRegenerateAvatar}
-                                    className="absolute bottom-0 right-0 p-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-full text-slate-500 hover:text-primary-600 shadow-sm transition-colors"
-                                    title="Generate New Avatar"
-                                >
-                                    <RefreshCw size={14} />
-                                </button>
-                            </div>
-                            <button 
-                                type="button" 
-                                onClick={handleRegenerateAvatar}
-                                className="text-xs text-primary-600 hover:text-primary-700 font-medium flex items-center gap-1"
-                            >
-                                <Camera size={12} /> Regenerate
-                            </button>
+                            <Avatar 
+                                name={profileData.name || user.email} 
+                                email={user.email} 
+                                src={profileData.avatar} 
+                                size="2xl" 
+                                className="w-24 h-24 shadow-xl border-4 border-white dark:border-slate-800 ring-2 ring-slate-100 dark:ring-slate-700"
+                            />
                         </div>
 
                         <div className="flex-1 w-full grid grid-cols-1 gap-5">
                             <div>
-                                <label className="block text-sm font-medium mb-1.5">Display Name</label>
+                                <label className="block text-sm font-medium mb-1.5">{t.settings?.display_name || 'Display Name'}</label>
                                 <input 
                                     type="text" 
                                     value={profileData.name}
@@ -160,16 +141,7 @@ export const AccountProfile: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1.5">Company</label>
-                                <input 
-                                    type="text" 
-                                    value={profileData.company}
-                                    onChange={(e) => setProfileData({...profileData, company: e.target.value})}
-                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 outline-none focus:ring-2 focus:ring-primary-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1.5">Email (Read Only)</label>
+                                <label className="block text-sm font-medium mb-1.5">{t.settings?.email || 'Email'}</label>
                                 <input 
                                     type="text" 
                                     value={user.email}
@@ -182,7 +154,7 @@ export const AccountProfile: React.FC = () => {
 
                     <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-700">
                         <Button type="submit" isLoading={isLoading} disabled={isLoading}>
-                            <Save size={16} className="mr-2" /> Save Profile
+                            <Save size={16} className="mr-2" /> {t.settings?.save_profile || 'Save Profile'}
                         </Button>
                     </div>
                 </form>

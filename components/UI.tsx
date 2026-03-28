@@ -347,3 +347,77 @@ export const Switch: React.FC<{ checked: boolean; onChange: (checked: boolean) =
         </button>
     );
 };
+
+export const Avatar: React.FC<{ 
+    name: string; 
+    email?: string; 
+    src?: string; 
+    size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+    className?: string;
+}> = ({ name, email, src, size = 'md', className = '' }) => {
+    const [imgError, setImgError] = useState(false);
+
+    useEffect(() => {
+        setImgError(false);
+    }, [src]);
+
+    const sizeClasses = {
+        sm: 'w-8 h-8 text-xs',
+        md: 'w-10 h-10 text-sm',
+        lg: 'w-12 h-12 text-base',
+        xl: 'w-16 h-16 text-lg',
+        '2xl': 'w-32 h-32 text-4xl'
+    };
+
+    // Generate initials from name
+    const getInitials = (name: string) => {
+        if (!name) return '?';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    };
+
+    // Modern gradient colors for better aesthetics
+    const getHashStyle = (str: string) => {
+        const styles = [
+            'bg-gradient-to-br from-blue-500 to-indigo-600',
+            'bg-gradient-to-br from-emerald-400 to-cyan-500',
+            'bg-gradient-to-br from-orange-400 to-rose-500',
+            'bg-gradient-to-br from-purple-500 to-pink-500',
+            'bg-gradient-to-br from-teal-400 to-emerald-600',
+            'bg-gradient-to-br from-cyan-500 to-blue-600',
+            'bg-gradient-to-br from-pink-500 to-rose-600',
+            'bg-gradient-to-br from-indigo-500 to-purple-600'
+        ];
+        if (!str) return styles[0];
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        hash = Math.abs(hash);
+        return styles[hash % styles.length];
+    };
+
+    const showImage = src && !imgError && !src.includes('dicebear.com') && !src.includes('gravatar.com');
+    const initials = getInitials(name);
+    const bgStyleClass = getHashStyle(email || name);
+
+    return (
+        <div 
+            className={`relative flex-shrink-0 flex items-center justify-center rounded-full text-white font-semibold overflow-hidden shadow-sm ${bgStyleClass} ${sizeClasses[size]} ${className}`}
+            title={name}
+        >
+            {showImage ? (
+                <img 
+                    src={src} 
+                    alt={name} 
+                    className="absolute inset-0 w-full h-full object-cover"
+                    onError={() => setImgError(true)}
+                />
+            ) : null}
+            {(!showImage || imgError) && (
+                <span className="drop-shadow-sm z-10">{initials}</span>
+            )}
+        </div>
+    );
+};

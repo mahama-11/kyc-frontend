@@ -480,7 +480,7 @@ const UserManagement: React.FC = () => {
                                          <div className="flex items-center gap-2">
                                             <Building size={14} className="text-slate-400"/>
                                             {/* Fix: removed access to non-existent property user.org_name */}
-                                            <span className="text-slate-700 dark:text-slate-300 font-medium">{user.organization?.name || user.company || 'N/A'}</span>
+                                            <span className="text-slate-700 dark:text-slate-300 font-medium">{user.organization?.name || 'N/A'}</span>
                                          </div>
                                     </td>
                                     <td className="px-6 py-4">

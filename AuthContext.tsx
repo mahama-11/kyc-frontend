@@ -16,7 +16,7 @@ interface AuthContextType {
   register: (name: string, email: string, password?: string, company?: string) => Promise<{ success: boolean; error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
-  updateUserProfile: (data: { name: string; company: string; avatar: string }) => Promise<{ success: boolean; error?: string }>;
+  updateUserProfile: (data: { name: string; avatar: string }) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (current: string, newPass: string) => Promise<{ success: boolean; error?: string }>;
   deleteAccount: () => Promise<{ success: boolean; error?: string }>;
   switchOrganization: (orgId: string) => Promise<boolean>;
@@ -353,7 +353,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const requestPasswordReset = async (email: string) => {
       return authService.requestPasswordReset(email);
   }
-  const updateUserProfile = async (data: any) => {
+  const updateUserProfile = async (data: { name: string; avatar: string }) => {
       const res = await authService.updateProfile(data);
       if (res.success && res.data) {
           const freshUser = ensureOrgContext(res.data, user?.organizations);

@@ -259,7 +259,6 @@ export interface User {
   full_name?: string;
   email: string;
   avatar: string;
-  company?: string;
   password?: string;
   org_id?: string; 
   org_role?: OrgRole;

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { User, Shield, Settings, ArrowLeft, LogOut, Moon, Sun, Globe } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
+
+const logoLight = '/res/logo2.png';
 const logoDark = '/res/logo2.png';
 
 export const AccountLayout: React.FC = () => {
@@ -20,9 +22,9 @@ export const AccountLayout: React.FC = () => {
     if (!user) return null;
 
     const menuItems = [
-        { path: '/account/profile', label: 'Profile', icon: User },
-        { path: '/account/security', label: 'Security', icon: Shield },
-        { path: '/account/preferences', label: 'Preferences', icon: Settings },
+        { path: '/account/profile', label: t.settings?.profile || 'Profile', icon: User },
+        { path: '/account/security', label: t.settings?.security_title || 'Security', icon: Shield },
+        { path: '/account/preferences', label: t.console?.preferences || 'Preferences', icon: Settings },
     ];
 
     return (
@@ -38,18 +40,11 @@ export const AccountLayout: React.FC = () => {
                         <ArrowLeft size={20} />
                     </button>
                     <div className="flex items-center gap-2 font-bold text-lg text-slate-900 dark:text-white">
-                        <img src={logoDark} alt="Verilocale" className="h-8 w-auto" />
+                        <Link to="/" className="hover:opacity-80 transition-opacity">
+                            <img src={theme === 'dark' ? logoDark : logoLight} alt="Verilocale" className="h-8 w-auto" />
+                        </Link>
                         <span className="hidden sm:inline opacity-20 mx-2">/</span>
-                        <span className="hidden sm:inline text-sm font-medium text-slate-500">Account Settings</span>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                    <button onClick={toggleTheme} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                        {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-                    </button>
-                    <div className="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold border border-primary-200">
-                        {user.name?.charAt(0).toUpperCase() || 'U'}
+                        <span className="hidden sm:inline text-sm font-medium text-slate-500">{t.settings?.account_settings || 'Account Settings'}</span>
                     </div>
                 </div>
             </header>
@@ -81,14 +76,14 @@ export const AccountLayout: React.FC = () => {
                                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left"
                             >
                                 <LogOut size={18} />
-                                Sign Out
+                                {t.common?.logout || 'Sign Out'}
                             </button>
                         </div>
                     </div>
                 </aside>
 
                 {/* Content */}
-                <main className="flex-1 min-w-0">
+                <main className="flex-1 min-w-0 pb-12">
                     <Outlet />
                 </main>
             </div>

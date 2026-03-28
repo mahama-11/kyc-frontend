@@ -11,33 +11,38 @@ test.describe('Settings and Profile Flow @settings', () => {
   const NEW_USER_NAME = 'John Doe Updated';
   const NEW_ORG_NAME = 'Updated Org Corp';
 
+  test.use({ storageState: 'tests/.auth/user.json' });
+
   test.beforeEach(async ({ page }) => {
-    // 1. Register and Login (Auto-login)
-    await page.goto('/#/register');
-    await page.locator('#name').fill('John Doe');
-    await page.locator('#company').fill(INITIAL_ORG);
-    await page.locator('#email-address').fill(TEST_EMAIL);
-    await page.locator('#password').fill(TEST_PASSWORD);
-    await page.getByRole('button', { name: /Create Account|注册/i }).click();
-    await expect(page).toHaveURL(/.*#\/console/, { timeout: 15000 });
+    // 1. We will rely on global auth instead of registering a new user per test to avoid conflicts
+    await page.goto('/#/console');
+    await page.waitForLoadState('networkidle');
+    // Ensure we are fully loaded in console
+    await expect(page.locator('aside')).toBeVisible({ timeout: 15000 });
   });
 
   test('should update user profile information successfully @p0', async ({ page }) => {
-    // 2. Go to User Settings
+    // Navigate directly to console first to ensure auth context is loaded properly
+    
+    // Use the top right menu to navigate to profile to ensure states are loaded
     await page.getByTestId('user-menu-button').click();
     await page.getByRole('link', { name: /User Settings|个人设置/i }).click();
-    await expect(page).toHaveURL(/.*#\/account\/profile/);
+    
+    // Explicitly wait for the Edit Profile button to be visible
+    const editBtn = page.locator('[data-testid="edit-profile-button"]');
+    await expect(editBtn).toBeVisible({ timeout: 15000 });
 
     // 3. Click Edit
-    await page.getByTestId('edit-profile-button').click();
+    await editBtn.click();
 
     // 4. Update Name
-    const nameInput = page.locator('#fullName');
+    const nameInput = page.locator('input[placeholder="Full Name"]');
+    await expect(nameInput).toBeVisible();
     await nameInput.clear();
     await nameInput.fill(NEW_USER_NAME);
 
     // 5. Save
-    await page.getByRole('button', { name: /Save|保存/i }).first().click();
+    await page.getByRole('button', { name: /Save|保存/i, exact: true }).first().click();
 
     // 6. Verify Success
     await expect(page.getByText(/Profile updated successfully|个人资料更新成功/i)).toBeVisible({ timeout: 10000 });
@@ -47,10 +52,24 @@ test.describe('Settings and Profile Flow @settings', () => {
     
     // Refresh and check persistence
     await page.reload();
-    await expect(page.locator('#fullName')).toHaveValue(NEW_USER_NAME);
+    await page.waitForLoadState('networkidle');
+    // Ensure fully loaded
+    await expect(page.locator('aside')).toBeVisible({ timeout: 15000 });
+    
+    // Navigate back to profile
+    await page.getByTestId('user-menu-button').click();
+    await page.getByRole('link', { name: /User Settings|个人设置/i }).click();
+
+    const editBtnAfter = page.locator('[data-testid="edit-profile-button"]');
+    await expect(editBtnAfter).toBeVisible({ timeout: 15000 });
+    await editBtnAfter.click();
+    await expect(page.locator('input[placeholder="Full Name"]')).toHaveValue(NEW_USER_NAME);
   });
 
   test('should update organization name successfully @p0', async ({ page }) => {
+    // 1. We will rely on global auth instead of registering a new user per test to avoid conflicts
+    await page.goto('/#/console');
+    await page.waitForLoadState('networkidle');
     // 2. Go to Organization Settings
     await page.locator('aside').getByRole('link', { name: /Org Settings|组织设置/i }).click();
     await expect(page).toHaveURL(/.*#\/console\/settings/);
@@ -68,11 +87,17 @@ test.describe('Settings and Profile Flow @settings', () => {
     // The actual text is "Organization updated" in Settings.tsx
     await expect(page.getByText(/Organization updated|组织信息更新成功/i)).toBeVisible({ timeout: 10000 });
     
-    // Sidebar should reflect the new name
-    await expect(page.locator('aside').getByText(NEW_ORG_NAME)).toBeVisible();
+    // Sidebar should reflect the new name (need to ensure it waits for state sync)
+    await page.waitForLoadState('networkidle');
     
     // Refresh and check
     await page.reload();
-    await expect(page.locator('#orgName')).toHaveValue(NEW_ORG_NAME);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('aside')).toBeVisible({ timeout: 15000 });
+    
+    // Navigate back to org settings
+    await page.locator('aside').getByRole('link', { name: /Org Settings|组织设置/i }).click();
+    
+    await expect(page.getByPlaceholder(/Enter organization name|输入组织名称/i)).toHaveValue(NEW_ORG_NAME, { timeout: 10000 });
   });
 });

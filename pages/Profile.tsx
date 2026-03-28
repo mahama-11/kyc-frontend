@@ -5,12 +5,12 @@ import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
 import { TRANSLATIONS } from '../constants';
 import { Button, Card, Badge } from '../components/UI';
-import { Copy, Check, LogOut, Shield, Key, Mail, Building, Inbox, Clock, X } from 'lucide-react';
+import { Copy, Check, LogOut, Shield, Key, Mail, Inbox, Clock } from 'lucide-react';
 import { authService } from '../services/auth';
 import { orgService } from '../services/org';
-import { Invitation, User } from '../types';
+import { Invitation } from '../types';
 import { useToast } from '../components/Toast';
-import { Input } from '../components/UI';
+import { Input, Avatar } from '../components/UI';
 
 export const Profile: React.FC = () => {
   const { user, logout, refreshUser, switchOrganization, setUser } = useAuth();
@@ -25,14 +25,13 @@ export const Profile: React.FC = () => {
   
   // Profile edit state
   const [isEditing, setIsEditing] = useState(false);
-  const [editData, setEditData] = useState({ name: '', company: '' });
+  const [editData, setEditData] = useState({ name: '' });
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
         setEditData({ 
-            name: user.name || '', 
-            company: user.company || '' 
+            name: user.name || ''
         });
     }
   }, [user]);
@@ -41,8 +40,7 @@ export const Profile: React.FC = () => {
       e.preventDefault();
       setIsSaving(true);
       const res = await authService.updateProfile({ 
-          name: editData.name, 
-          company: editData.company 
+          name: editData.name
       });
       setIsSaving(false);
       
@@ -51,7 +49,7 @@ export const Profile: React.FC = () => {
           setIsEditing(false);
           // Update local state immediately
           if (user) {
-              const updatedUser = { ...user, name: editData.name, company: editData.company };
+              const updatedUser = { ...user, name: editData.name };
               setUser(updatedUser);
               localStorage.setItem('vl_user_enterprise', JSON.stringify(updatedUser));
           }
@@ -141,10 +139,12 @@ export const Profile: React.FC = () => {
         <div className="md:col-span-1 space-y-6">
            <Card className="text-center">
               <div className="flex flex-col items-center pb-4">
-                  <img 
+                  <Avatar 
+                    name={user.name || user.email} 
+                    email={user.email} 
                     src={user.avatar} 
-                    alt={user.full_name || user.name} 
-                    className="w-32 h-32 rounded-full border-4 border-slate-100 dark:border-slate-700 mb-4 shadow-md bg-slate-100 dark:bg-slate-800"
+                    size="2xl" 
+                    className="mb-4 shadow-xl border-4 border-white dark:border-slate-800 ring-2 ring-slate-100 dark:ring-slate-700"
                   />
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">{user.name}</h2>
                   <Badge color="blue">{t.profile.pro_plan}</Badge>
@@ -168,13 +168,6 @@ export const Profile: React.FC = () => {
                             placeholder="Full Name"
                             size="sm"
                           />
-                          <Input 
-                            id="companyName"
-                            value={editData.company}
-                            onChange={(e) => setEditData({...editData, company: e.target.value})}
-                            placeholder="Company Name"
-                            size="sm"
-                          />
                           <div className="flex gap-2">
                               <Button type="submit" size="sm" isLoading={isSaving} className="flex-1">
                                   Save
@@ -190,10 +183,6 @@ export const Profile: React.FC = () => {
                  <div className="flex items-center text-slate-600 dark:text-slate-400 text-sm">
                     <Mail size={16} className="mr-3" />
                     <span className="truncate">{user.email}</span>
-                 </div>
-                 <div className="flex items-center text-slate-600 dark:text-slate-400 text-sm">
-                    <Building size={16} className="mr-3" />
-                    <span className="truncate">{user.company || t.profile.no_company}</span>
                  </div>
               </div>
               <div className="mt-6">

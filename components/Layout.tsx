@@ -6,6 +6,9 @@ import { Menu, X, Moon, Sun, Globe, ChevronDown, Code2, Briefcase, LogOut, User,
 import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../constants';
+import { Avatar } from './UI';
+import { UserMenu } from './UserMenu';
+import { Footer } from './Footer';
 // Explicit relative imports to avoid alias resolution issues in browser
 const logoLight = '/res/logo2.png';
 const logoDark = '/res/logo.png';
@@ -71,7 +74,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       
   const currentLogo = theme === 'dark' ? logoDark : logoLight;
 
-  if (isEmbed) {
+  // Exclude Console and Account routes from using the main layout's header/footer
+  const isConsoleOrAccount = location.pathname.startsWith('/console') || location.pathname.startsWith('/account');
+
+  if (isEmbed || isConsoleOrAccount) {
     return (
       <div className="min-h-screen flex flex-col font-sans bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         <main className="flex-grow">
@@ -155,62 +161,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
               {/* Auth Buttons */}
               {user ? (
-                 <div className="relative" ref={userMenuRef}>
-                    <button 
-                      onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                      className="flex items-center space-x-2 pl-2 focus:outline-none"
-                    >
-                      <img 
-                        src={user.avatar} 
-                        alt={user.name} 
-                        className="w-9 h-9 rounded-full border-2 border-slate-200 dark:border-slate-700" 
-                      />
-                      <ChevronDown size={14} className="text-slate-500" />
-                    </button>
-                    
-                    {isUserMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 animate-fade-in overflow-hidden z-50">
-                         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name}</p>
-                            <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                         </div>
-
-                         {/* Theme Toggle in User Menu */}
-                         <div className="py-2 border-b border-slate-100 dark:border-slate-700">
-                             <button
-                               onClick={(e) => {
-                                 e.preventDefault();
-                                 toggleTheme();
-                               }}
-                               className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
-                             >
-                               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} 
-                               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-                             </button>
-                         </div>
-
-                         <Link to="/console/settings" className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                            <UserIcon size={16} /> User Settings
-                         </Link>
-
-                         <Link to="/console" className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                            <LayoutDashboard size={16} /> {t.common.dashboard}
-                         </Link>
-
-                         {user.isPlatformAdmin && (
-                            <Link to="/admin" className="block px-4 py-2 text-sm text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                                <Shield size={16} /> {t.common.admin_portal}
-                            </Link>
-                         )}
-                         <button 
-                           onClick={handleLogout}
-                           className="block w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
-                         >
-                           <LogOut size={16} /> {t.common.logout}
-                         </button>
-                      </div>
-                    )}
-                 </div>
+                 <UserMenu />
               ) : (
                 <div className="flex items-center space-x-3">
                    <Link to="/login" className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-primary-600">
@@ -254,13 +205,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                {user ? (
                  <div className="space-y-3">
                    <div className="flex items-center gap-3 px-3">
-                      <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-full" />
+                      <Avatar name={user.name || user.email} email={user.email} src={user.avatar} size="sm" />
                       <div className="text-sm">
                         <p className="font-medium dark:text-white">{user.name}</p>
                         <p className="text-slate-500 text-xs">{user.email}</p>
                       </div>
                    </div>
-                   <Link to="/console/settings" className="block px-3 py-2 text-sm text-slate-600 dark:text-slate-300">User Settings</Link>
+                   <Link to="/account/profile" className="block px-3 py-2 text-sm text-slate-600 dark:text-slate-300">User Settings</Link>
                    <Link to="/console" className="block px-3 py-2 text-sm text-slate-600 dark:text-slate-300">{t.common.dashboard}</Link>
                    {user.role === 'admin' && (
                        <Link to="/admin" className="block px-3 py-2 text-sm text-red-600">{t.common.admin_portal}</Link>
@@ -321,54 +272,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <img 
-                    src={theme === 'dark' ? logoDark : logoLight} 
-                    alt="Verilocale" 
-                    className="h-11 w-auto"
-                />
-              </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                {t.footer.desc}
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 dark:text-white mb-4">{t.nav.products}</h4>
-              <ul className="space-y-2 text-sm text-slate-500 dark:text-slate-400">
-                <li><Link to="/products" className="hover:text-primary-500">{t.features.ocr_title}</Link></li>
-                <li><Link to="/products" className="hover:text-primary-500">{t.features.liveness_title}</Link></li>
-                <li><Link to="/products" className="hover:text-primary-500">{t.features.face_title}</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 dark:text-white mb-4">{t.nav.developers}</h4>
-              <ul className="space-y-2 text-sm text-slate-500 dark:text-slate-400">
-                <li><Link to="/developers" className="hover:text-primary-500">{t.nav.developers}</Link></li>
-                <li><Link to="/developers" className="hover:text-primary-500">{t.footer.links.api_ref}</Link></li>
-                <li><Link to="https://www.verilocale.com/contact-us" className="hover:text-primary-500">{t.footer.links.contact}</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 dark:text-white mb-4">{t.footer.legal_header}</h4>
-              <ul className="space-y-2 text-sm text-slate-500 dark:text-slate-400">
-                <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.privacy}</span></li>
-                <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.terms}</span></li>
-                <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.compliance}</span></li>
-              </ul>
-            </div>
-          </div>
-          <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-xs text-slate-400">© {new Date().getFullYear()} Verilocale. {t.footer.rights}</p>
-            <p className="text-xs text-slate-400">
-              {t.footer.partner} <span className="text-slate-500 dark:text-slate-300 font-medium">Verilocale</span>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

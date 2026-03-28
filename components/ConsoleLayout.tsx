@@ -15,20 +15,9 @@ import { useToast } from './Toast';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS, FEATURE_FLAGS } from '../constants';
 import { orgService } from '../services/org';
 import { Notification } from '../types';
-import { Button, ConfirmDialog } from './UI';
+import { Button, ConfirmDialog, Avatar } from './UI';
+import { UserMenu } from './UserMenu';
 const logoDark = '/res/logo2.png'; 
-
-const UserAvatar = React.memo(({ src, alt, className }: { src: string, alt: string, className?: string }) => {
-    return (
-        <img 
-            src={src} 
-            alt={alt} 
-            className={className} 
-            decoding="async" 
-            loading="lazy"
-        />
-    );
-});
 
 export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { theme, toggleTheme, lang, setLang } = useTheme();
@@ -419,9 +408,14 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
 
       <div className="flex-1 flex flex-col min-w-0">
          <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-4 lg:px-8 transition-colors duration-300 shrink-0">
-            <button className="lg:hidden p-2 -ml-2 text-slate-600" onClick={() => setSidebarOpen(true)}>
-               <Menu size={24} />
-            </button>
+            <div className="flex items-center gap-4">
+                <button className="lg:hidden p-2 -ml-2 text-slate-600" onClick={() => setSidebarOpen(true)}>
+                   <Menu size={24} />
+                </button>
+                {location.pathname.startsWith('/account') && (
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white hidden sm:block">Account Settings</h2>
+                )}
+            </div>
             
             <div className="flex-1 flex justify-end items-center gap-4">
                <div className="flex items-center gap-2">
@@ -520,60 +514,8 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                    )}
                </div>
 
-               <div className="relative" ref={userMenuRef}>
-                    <button 
-                      onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                      className="flex items-center space-x-2 pl-2 focus:outline-none"
-                      data-testid="user-menu-button"
-                    >
-                      {user ? (
-                        <UserAvatar 
-                            src={user.avatar} 
-                            alt={user.name || 'User'} 
-                            className="w-9 h-9 rounded-full border-2 border-slate-200 dark:border-slate-700"
-                        />
-                      ) : (
-                        <div className="w-9 h-9 rounded-full bg-slate-300"></div>
-                      )}
-                      <ChevronDown size={14} className="text-slate-500" />
-                    </button>
-                    
-                    {isUserMenuOpen && user && (
-                      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 animate-fade-in overflow-hidden z-50">
-                         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name}</p>
-                            <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                            {/* 新增：右上角菜单展示当前组织信息 */}
-                            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-                               <span className="text-xs text-slate-400">Org:</span>
-                               <span className="text-xs font-semibold text-primary-600 dark:text-primary-400 truncate max-w-[120px]">{displayOrgName}</span>
-                           </div>
-                        </div>
-                        <div className="py-2 border-b border-slate-100 dark:border-slate-700">
-                            <button onClick={toggleTheme} className="w-full px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                                {theme === 'dark' ? <><Sun size={16} /> Light Mode</> : <><Moon size={16} /> Dark Mode</>}
-                            </button>
-                        </div>
-                        <Link to="/account" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                           <UserIcon size={16} /> User Settings
-                        </Link>
-                        <Link to="/console" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                           <LayoutDashboard size={16} /> {t.common.dashboard}
-                        </Link>
-                         {user.role === 'admin' && (
-                             <Link to="/admin" onClick={() => setIsUserMenuOpen(false)} className="block px-4 py-2 text-sm text-red-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
-                                <Shield size={16} /> {t.common.admin_portal}
-                             </Link>
-                         )}
-                         <button 
-                           onClick={handleLogout}
-                           className="block w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
-                         >
-                           <LogOut size={16} /> {t.common.logout}
-                         </button>
-                      </div>
-                    )}
-               </div>
+               {/* User menu extracted to component */}
+               <UserMenu displayOrgName={displayOrgName} />
             </div>
          </header>
          

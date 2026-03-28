@@ -2,19 +2,20 @@ import React from 'react';
 import { Moon, Sun, Globe } from 'lucide-react';
 import { useTheme } from '../../App';
 import { Card } from '../../components/UI';
-import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../../constants';
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS, TRANSLATIONS } from '../../constants';
 
 export const AccountPreferences: React.FC = () => {
     const { theme, toggleTheme, lang, setLang } = useTheme();
+    const t = TRANSLATIONS[lang];
 
     return (
         <div className="space-y-6 animate-fade-in">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Preferences</h1>
-                <p className="text-slate-500 dark:text-slate-400">Customize your interface experience.</p>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.settings?.preferences || 'Preferences'}</h1>
+                <p className="text-slate-500 dark:text-slate-400">{t.settings?.preferences_desc || 'Customize your interface experience.'}</p>
             </div>
 
-            <Card title="Interface Preferences">
+            <Card title={t.settings?.interface_preferences || "Interface Preferences"}>
                 <div className="space-y-6">
                     <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
                         <div className="flex items-center gap-3">
@@ -22,8 +23,8 @@ export const AccountPreferences: React.FC = () => {
                                 {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
                             </div>
                             <div>
-                                <p className="font-medium text-slate-900 dark:text-white">Appearance</p>
-                                <p className="text-xs text-slate-500">Toggle dark/light mode</p>
+                                <p className="font-medium text-slate-900 dark:text-white">{t.settings?.appearance || 'Appearance'}</p>
+                                <p className="text-xs text-slate-500">{t.settings?.dark_mode_desc || 'Toggle dark/light mode'}</p>
                             </div>
                         </div>
                         <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
@@ -31,13 +32,13 @@ export const AccountPreferences: React.FC = () => {
                                 onClick={() => theme === 'dark' && toggleTheme()}
                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${theme === 'light' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-900' : 'text-slate-500'}`}
                             >
-                                Light
+                                {t.settings?.light_mode || 'Light'}
                             </button>
                             <button 
                                 onClick={() => theme === 'light' && toggleTheme()}
                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${theme === 'dark' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500'}`}
                             >
-                                Dark
+                                {t.settings?.dark_mode || 'Dark'}
                             </button>
                         </div>
                     </div>
@@ -48,8 +49,8 @@ export const AccountPreferences: React.FC = () => {
                                 <Globe size={20} />
                             </div>
                             <div>
-                                <p className="font-medium text-slate-900 dark:text-white">Language</p>
-                                <p className="text-xs text-slate-500">Select interface language</p>
+                                <p className="font-medium text-slate-900 dark:text-white">{t.settings?.language || 'Language'}</p>
+                                <p className="text-xs text-slate-500">{t.settings?.language_desc || 'Select interface language'}</p>
                             </div>
                         </div>
                         <select 

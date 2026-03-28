@@ -157,7 +157,7 @@ export const authService = {
     return apiClient.get<User>('/auth/me');
   },
 
-  async updateProfile(data: { name?: string; avatar?: string; company?: string }): Promise<ServiceResponse<User>> {
+  async updateProfile(data: { name?: string; avatar?: string }): Promise<ServiceResponse<User>> {
     if (CONFIG.USE_MOCK) {
         await delay(600);
         const userStr = localStorage.getItem('vl_user_enterprise');
@@ -169,7 +169,7 @@ export const authService = {
         }
         return { success: false, error: "No session" };
     }
-    return apiClient.post<User>('/user/profile', data);
+    return apiClient.post<User>('/console/user/profile', data);
   },
   
   async updatePassword(userId: string, currentPassword: string, newPassword: string): Promise<ServiceResponse<void>> {
@@ -177,7 +177,7 @@ export const authService = {
           await delay(600);
           return { success: true };
       } else {
-          return apiClient.put<void>('/users/me/password', { 
+          return apiClient.put<void>('/console/users/me/password', { 
               current_password: currentPassword, 
               new_password: newPassword 
           });
@@ -199,7 +199,7 @@ export const authService = {
           mockDb.updateUser(userId, { status: 'suspended' }); // Soft delete in mock
           return { success: true };
       } else {
-          return apiClient.delete<void>('/users/me');
+          return apiClient.delete<void>('/console/users/me');
       }
   },
 
