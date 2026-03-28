@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, Outlet, useSearchParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet, useSearchParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ConsoleLayout } from './components/ConsoleLayout';
 import { AuthProvider, useAuth } from './AuthContext';
@@ -88,9 +88,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     }
 
     // 只有当用户既没有激活组织，也没有任何组织列表时，才强制 onboarding
+    // 我们必须确保用户在 /console 根目录下时，或者其他依赖 org 的路由下被拦截
     const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/console/account/');
     const hasAnyOrg = (user.organizations && user.organizations.length > 0);
     
+    // 如果没有组织，且访问的是 /console 根目录，我们其实更希望它去 onboarding
+    // 之前在 ConsoleLayout 里有个 redirect 到 profile 的逻辑，但如果在 App.tsx 就拦截到 onboarding 会更符合 "强迫建组织" 的初衷
     if (!user.currentOrgId && !user.isPlatformAdmin && !hasAnyOrg && !isAllowedPath) {
         return <Navigate to="/onboarding" replace />;
     }
@@ -158,10 +161,10 @@ const App: React.FC = () => {
         <ThemeLanguageComposer>
           <AuthProvider>
             <PermissionsWrapper>
-              <ToastProvider> 
-                <HashRouter>
+              <ToastProvider>
+                <BrowserRouter>
                   <Routes>
-                    {/* Public Routes */}
+                    {/* Public Routes with standard Layout */}
                     <Route element={<Layout><Outlet /><ChatWidget /></Layout>}>
                       <Route index element={<Home />} />
                       <Route path="/products" element={<Products />} />
@@ -234,7 +237,7 @@ const App: React.FC = () => {
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                   
-                </HashRouter>
+                </BrowserRouter>
               </ToastProvider>
             </PermissionsWrapper>
           </AuthProvider>
