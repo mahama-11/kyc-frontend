@@ -69,6 +69,17 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     const location = useLocation();
     const [searchParams] = useSearchParams();
 
+    // Check for Google OAuth token callback
+    useEffect(() => {
+        const token = searchParams.get('token');
+        if (token) {
+            localStorage.setItem('vl_token', token);
+            // Remove token from URL
+            window.history.replaceState({}, document.title, location.pathname);
+            window.location.reload(); // Reload to let AuthContext pick up the new token
+        }
+    }, [searchParams, location.pathname]);
+
     // Allow embedding if enabled via prop and token is present
     if (allowEmbed && searchParams.get('embed_token')) {
         return <>{children}</>;

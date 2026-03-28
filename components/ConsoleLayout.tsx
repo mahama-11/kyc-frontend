@@ -200,7 +200,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   
   // 核心修复：优先从组织列表中查找当前组织名称，确保 UI 响应及时
   const currentOrg = userOrgs.find(o => o.id === user?.currentOrgId);
-  const displayOrgName = currentOrg?.name || user?.organization?.name || user?.company || 'My Organization';
+  const displayOrgName = currentOrg?.name || user?.organization?.name || 'My Organization';
   const displayOrgInitial = displayOrgName.charAt(0).toUpperCase();
 
   return (
@@ -514,7 +514,6 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
                    )}
                </div>
 
-               {/* User menu extracted to component */}
                <UserMenu displayOrgName={displayOrgName} />
             </div>
          </header>
