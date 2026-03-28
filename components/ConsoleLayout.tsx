@@ -153,34 +153,43 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       setUnreadCount(0);
   };
 
+  const hasNoOrgs = !isAdminView && userOrgs.length === 0;
+
   const userNavGroups = [
     {
       title: 'Workspace',
       items: [
-        { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: true },
-        { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: FEATURE_FLAGS.OAUTH_APPS },
+        { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: !hasNoOrgs },
+        { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: !hasNoOrgs && FEATURE_FLAGS.OAUTH_APPS },
       ]
     },
     {
       title: 'Developers',
       items: [
-        { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },
-        { icon: TerminalSquare, label: t.console.logs, path: '/console/logs', show: can('logs.read') && FEATURE_FLAGS.LOGS_PAGE },
+        { icon: Webhook, label: t.console.webhooks, path: '/console/webhooks', show: !hasNoOrgs && can('webhooks.read') && FEATURE_FLAGS.WEBHOOKS_PAGE },
+        { icon: TerminalSquare, label: t.console.logs, path: '/console/logs', show: !hasNoOrgs && can('logs.read') && FEATURE_FLAGS.LOGS_PAGE },
       ]
     },
     {
       title: 'Insights & Config',
       items: [
-        { icon: BarChart3, label: t.console.usage, path: '/console/usage', show: true },
-        { icon: CreditCard, label: t.console.billing, path: '/console/billing', show: can('billing.read') && FEATURE_FLAGS.BILLING_PAGE },
-        { icon: FileText, label: t.admin.audit || 'Audit Logs', path: '/console/audit', show: can('org.audit') && FEATURE_FLAGS.AUDIT_LOGS },
+        { icon: BarChart3, label: t.console.usage, path: '/console/usage', show: !hasNoOrgs },
+        { icon: CreditCard, label: t.console.billing, path: '/console/billing', show: !hasNoOrgs && can('billing.read') && FEATURE_FLAGS.BILLING_PAGE },
+        { icon: FileText, label: t.admin.audit || 'Audit Logs', path: '/console/audit', show: !hasNoOrgs && can('org.audit') && FEATURE_FLAGS.AUDIT_LOGS },
       ]
     },
     {
       title: 'Organization',
       items: [
-        { icon: Users, label: t.console.team, path: '/console/team', show: can('team.read') },
-        { icon: Settings, label: 'Org Settings', path: '/console/settings', show: can('org.update') },
+        { icon: Users, label: t.console.team, path: '/console/team', show: !hasNoOrgs && can('team.read') },
+        { icon: Settings, label: 'Org Settings', path: '/console/settings', show: !hasNoOrgs && can('org.update') },
+      ]
+    },
+    {
+      title: 'Personal',
+      items: [
+        { icon: UserIcon, label: 'Profile', path: '/console/account/profile', show: true },
+        { icon: ShieldCheck, label: 'Security', path: '/console/account/security', show: true },
       ]
     }
   ];

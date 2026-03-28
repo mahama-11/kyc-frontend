@@ -25,11 +25,11 @@ import { Pricing } from './pages/Pricing';
 import { Playground } from './pages/Playground';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
+import { Onboarding } from './pages/Onboarding';
 import { Console } from './pages/Console';
 import { Admin } from './pages/Admin';
 import { ChatWidget } from './components/ChatWidget';
 import { Button } from './components/UI';
-import { Onboarding } from './pages/Onboarding';
 import { AccountLayout } from './pages/account/Layout';
 import { AccountProfile } from './pages/account/Profile';
 import { Security } from './pages/account/Security';
@@ -88,7 +88,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     }
 
     // 只有当用户既没有激活组织，也没有任何组织列表时，才强制 onboarding
-    const isAllowedPath = location.pathname === '/onboarding';
+    const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/console/account/');
     const hasAnyOrg = (user.organizations && user.organizations.length > 0);
     
     if (!user.currentOrgId && !user.isPlatformAdmin && !hasAnyOrg && !isAllowedPath) {
@@ -168,6 +168,11 @@ const App: React.FC = () => {
                       <Route path="/developers" element={<Developers />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/register" element={<Register />} />
+                      <Route path="/onboarding" element={
+                        <ProtectedRoute>
+                          <Onboarding />
+                        </ProtectedRoute>
+                      } />
                     </Route>
                     
                     {/* Account Settings Routes */}
