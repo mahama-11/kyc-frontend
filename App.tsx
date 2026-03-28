@@ -69,16 +69,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     const location = useLocation();
     const [searchParams] = useSearchParams();
 
-    // Check for Google OAuth token callback
-    useEffect(() => {
-        const token = searchParams.get('token');
-        if (token) {
-            localStorage.setItem('vl_token', token);
-            // Remove token from URL
-            window.history.replaceState({}, document.title, location.pathname);
-            window.location.reload(); // Reload to let AuthContext pick up the new token
-        }
-    }, [searchParams, location.pathname]);
+    // Note: The logic that checks for 'token' in the URL has been moved to AuthContext.tsx's initializeAuth.
+    // This prevents race conditions between the route guard and the context initialization.
 
     // Allow embedding if enabled via prop and token is present
     if (allowEmbed && searchParams.get('embed_token')) {

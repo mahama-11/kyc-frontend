@@ -100,6 +100,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const initializeAuth = async () => {
         setIsLoading(true);
+
+        // 1. Check if there's a token in the URL (from OAuth callback)
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlToken = urlParams.get('token');
+        if (urlToken) {
+            localStorage.setItem('vl_token', urlToken);
+            // We cannot set vl_user_enterprise yet because we don't have user info
+            // But we must remove token from URL so it doesn't leak
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+            // Immediately sync API client so the /me request works
+            apiClient.setToken(urlToken);
+            
+            // Fetch user profile immediately
+            try {
+                // Since we don't know the ID yet, we use a special 'me' endpoint or empty string if supported
+                const res = await apiClient.get<User>('/auth/me');
+                if (res.success && res.data) {
+                    const freshUser = ensureOrgContext(res.data);
+                    setUser(freshUser);
+                    syncApiClient(freshUser, urlToken);
+                    localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
+                    setIsLoading(false);
+                    return; // Successfully logged in via OAuth URL token
+                }
+            } catch (e) {
+                console.error("Failed to fetch user profile with OAuth token", e);
+                localStorage.removeItem('vl_token'); // Cleanup invalid token
+            }
+        }
+
+        // 2. Normal restore flow from localStorage
         const storedUserStr = localStorage.getItem('vl_user_enterprise');
         const storedToken = localStorage.getItem('vl_token');
 
