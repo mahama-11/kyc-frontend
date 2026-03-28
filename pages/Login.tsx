@@ -38,6 +38,8 @@ export const Login: React.FC = () => {
           errorMessage = 'Google account email not found. Please try again.';
       } else if (errorParam === 'user_creation_failed') {
           errorMessage = 'Failed to create your account. Please try again or contact support.';
+      } else if (errorParam === 'account_deleted') {
+          errorMessage = 'Your account has been deleted. Please contact support if you wish to restore it, or use a different email.';
       }
       toast.error(errorMessage);
       
