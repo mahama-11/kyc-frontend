@@ -78,11 +78,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshUser = async () => {
-      if (!user) return;
-      const response = await authService.getCurrentUser(user.id);
+      // 即使没有当前 user 对象，只要有 token 也应该能 refresh
+      const response = await authService.getCurrentUser(user?.id || 'me');
       if (response.success && response.data) {
           // 刷新时传入当前的 organizations，防止 profile 接口没返回列表时导致列表丢失
-          const freshUser = ensureOrgContext(response.data, user.organizations);
+          const freshUser = ensureOrgContext(response.data, user?.organizations);
           setUser(freshUser);
           syncApiClient(freshUser);
           localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
@@ -107,21 +107,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (urlToken) {
             localStorage.setItem('vl_token', urlToken);
             // We cannot set vl_user_enterprise yet because we don't have user info
-            // But we must remove token from URL so it doesn't leak
-            window.history.replaceState({}, document.title, window.location.pathname);
             
             // Immediately sync API client so the /me request works
             apiClient.setToken(urlToken);
             
             // Fetch user profile immediately
             try {
-                // Since we don't know the ID yet, we use a special 'me' endpoint or empty string if supported
                 const res = await apiClient.get<User>('/auth/me');
                 if (res.success && res.data) {
                     const freshUser = ensureOrgContext(res.data);
                     setUser(freshUser);
                     syncApiClient(freshUser, urlToken);
                     localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
+                    
+                    // Delay removing the token from the URL until AFTER we've set the user state.
+                    // This prevents the ProtectedRoute from flashing and redirecting to /login
+                    // before the AuthContext has finished initializing.
+                    setTimeout(() => {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }, 0);
+                    
                     setIsLoading(false);
                     return; // Successfully logged in via OAuth URL token
                 }
