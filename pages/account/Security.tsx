@@ -49,7 +49,16 @@ export const AccountSecurity: React.FC = () => {
             searchParams.delete('bind_success');
             setSearchParams(searchParams, { replace: true });
         } else if (searchParams.get('error')) {
-            toast.error(`Failed to connect account: ${searchParams.get('error')}`);
+            // Humanize the error message
+            let errorMessage = searchParams.get('error') || 'Unknown error';
+            if (errorMessage === 'this account is already bound to a google account') {
+                errorMessage = 'You have already connected a Google account.';
+            } else if (errorMessage === 'this google account is already bound to another user') {
+                errorMessage = 'This Google account is already used by another user.';
+            } else if (errorMessage === 'user_creation_failed') {
+                errorMessage = 'Failed to connect your account. Please try again.';
+            }
+            toast.error(errorMessage);
             searchParams.delete('error');
             setSearchParams(searchParams, { replace: true });
         }

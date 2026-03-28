@@ -51,7 +51,7 @@ export const UserMenu: React.FC<{ displayOrgName?: string }> = ({ displayOrgName
             {isOpen && (
                 <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 animate-fade-in overflow-hidden z-50">
                     <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name}</p>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{user.name || user.email?.split('@')[0]}</p>
                         <p className="text-xs text-slate-500 truncate">{user.email}</p>
                         {displayOrgName && (
                             <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
