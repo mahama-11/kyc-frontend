@@ -7,6 +7,7 @@ import { Card, Button, ConfirmDialog, Badge, Input } from '../../components/UI';
 import { useTheme } from '../../App';
 import { TRANSLATIONS } from '../../constants';
 import { apiClient } from '../../lib/api';
+import { CONFIG } from '../../services/config';
 
 interface ActiveSession {
     id: string;
@@ -87,7 +88,7 @@ export const AccountSecurity: React.FC = () => {
 
     const handleBindConnection = (provider: string) => {
         // Redirect to OAuth login with action=bind
-        window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:8092'}/api/v1/auth/${provider}/login?action=bind`;
+        window.location.href = `${CONFIG.API_BASE_URL}/auth/${provider}/login?action=bind`;
     };
 
     const fetchSessions = async () => {

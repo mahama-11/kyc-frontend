@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext';
 import { TRANSLATIONS } from '../constants';
 import { Button } from '../components/UI';
 import { AlertCircle, Clock } from 'lucide-react';
+import { CONFIG } from '../services/config';
 
 export const Register: React.FC = () => {
   const { lang } = useTheme();
@@ -155,7 +156,7 @@ export const Register: React.FC = () => {
         <div className="mt-6">
             <button
                 onClick={() => {
-                    window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:8092'}/api/v1/auth/google/login`;
+                    window.location.href = `${CONFIG.API_BASE_URL}/auth/google/login`;
                 }}
                 className="w-full flex items-center justify-center gap-3 px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors font-medium shadow-sm"
             >
