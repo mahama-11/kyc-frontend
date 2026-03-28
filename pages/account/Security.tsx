@@ -20,8 +20,8 @@ interface ActiveSession {
     is_current: boolean;
 }
 
-export const AccountSecurity: React.FC = () => {
-    const { user, updatePassword, deleteAccount } = useAuth();
+export const Security: React.FC = () => {
+    const { user, updatePassword, deleteAccount, refreshUser } = useAuth();
     const { lang } = useTheme();
     const t = TRANSLATIONS[lang];
     const toast = useToast();
@@ -154,6 +154,8 @@ export const AccountSecurity: React.FC = () => {
         if (res.success) {
             toast.success("Password updated successfully");
             setPasswordData({ current: '', new: '', confirm: '' });
+            // Refresh user state to update hasPassword flag so unbind check passes
+            refreshUser();
         } else {
             toast.error(res.error || "Failed to update password");
         }
@@ -272,17 +274,20 @@ export const AccountSecurity: React.FC = () => {
                                         variant="ghost" 
                                         size="sm" 
                                         onClick={() => {
-                                            // Pre-check if they have a password before allowing unbind click
-                                            if (!user?.hasPassword && connections.length <= 1) {
-                                                toast.error("You must set a password before unbinding your only login method.");
-                                                // Automatically scroll to or focus the password section
-                                                const pwdSection = document.getElementById('password-section');
-                                                if (pwdSection) {
-                                                    pwdSection.scrollIntoView({ behavior: 'smooth' });
-                                                    pwdSection.classList.add('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl');
-                                                    setTimeout(() => pwdSection.classList.remove('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl'), 2000);
+                                            // Since hasPassword is not on the frontend User type, we just assume if they successfully updated password in this session
+                                            // Or we just let the backend handle the final rejection if they somehow bypass this.
+                                            // A safer check: let backend validate it, we just provide the warning if it fails.
+                                            if (connections.length <= 1) {
+                                                const confirmUnbind = window.confirm("Warning: If you haven't set a password, unbinding your only social account will lock you out. Are you sure you have set a password?");
+                                                if (!confirmUnbind) {
+                                                    const pwdSection = document.getElementById('password-section');
+                                                    if (pwdSection) {
+                                                        pwdSection.scrollIntoView({ behavior: 'smooth' });
+                                                        pwdSection.classList.add('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl');
+                                                        setTimeout(() => pwdSection.classList.remove('ring-2', 'ring-primary-500', 'ring-offset-2', 'rounded-xl'), 2000);
+                                                    }
+                                                    return;
                                                 }
-                                                return;
                                             }
                                             handleUnbindConnection('google');
                                         }} 

@@ -32,7 +32,7 @@ import { Button } from './components/UI';
 import { Onboarding } from './pages/Onboarding';
 import { AccountLayout } from './pages/account/Layout';
 import { AccountProfile } from './pages/account/Profile';
-import { AccountSecurity } from './pages/account/Security';
+import { Security } from './pages/account/Security';
 import { AccountPreferences } from './pages/account/Preferences';
 import { ActionLiveness } from './pages/ActionLiveness';
 
@@ -179,7 +179,7 @@ const App: React.FC = () => {
                     }>
                       <Route index element={<Navigate to="/account/profile" replace />} />
                       <Route path="profile" element={<AccountProfile />} />
-                      <Route path="security" element={<AccountSecurity />} />
+                      <Route path="security" element={<Security />} />
                       <Route path="preferences" element={<AccountPreferences />} />
                     </Route>
 
