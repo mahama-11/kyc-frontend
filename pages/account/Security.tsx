@@ -87,8 +87,14 @@ export const AccountSecurity: React.FC = () => {
     };
 
     const handleBindConnection = (provider: string) => {
-        // Redirect to OAuth login with action=bind
-        window.location.href = `${CONFIG.API_BASE_URL}/auth/${provider}/login?action=bind`;
+        // We must pass the current JWT token so the backend knows *who* is binding this account
+        const token = localStorage.getItem('vl_token');
+        if (!token) {
+            toast.error("You must be logged in to bind an account");
+            return;
+        }
+        // Redirect to OAuth login with action=bind and the token
+        window.location.href = `${CONFIG.API_BASE_URL}/auth/${provider}/login?action=bind&token=${token}`;
     };
 
     const fetchSessions = async () => {
