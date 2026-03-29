@@ -1,0 +1,78 @@
+import axios from 'axios';
+import { CONFIG } from '../config';
+
+// Create a dedicated axios instance for the Attendance App
+// This ensures it uses the Magic Link token and doesn't conflict with the main Console auth
+export const attendanceApi = axios.create({
+    baseURL: CONFIG.API_URL,
+    timeout: 15000,
+});
+
+// Request Interceptor: Attach the Magic Link Token
+attendanceApi.interceptors.request.use(
+    (config) => {
+        // Retrieve the token saved by the AttendanceLayout
+        const token = sessionStorage.getItem('attendance_token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);
+
+// Response Interceptor: Standardize error handling
+attendanceApi.interceptors.response.use(
+    (response) => {
+        const res = response.data;
+        // Standard response format: { code: number, data: any, message: string }
+        if (res.code !== 0 && res.code !== 200) {
+            return Promise.reject(new Error(res.message || 'API Error'));
+        }
+        return res.data;
+    },
+    (error) => {
+        // Handle 401 Unauthorized (Invalid Magic Link)
+        if (error.response && error.response.status === 401) {
+            sessionStorage.removeItem('attendance_token');
+            window.location.reload(); // The layout will show the invalid access screen
+        }
+        return Promise.reject(error);
+    }
+);
+
+// ============================================================================
+// API Calls
+// ============================================================================
+
+export const AttendanceService = {
+    // 1. Enrollment
+    processOCR: async (file: File, idType: string) => {
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('id_type', idType);
+        
+        return attendanceApi.post('/api/v1/attendance/enroll/ocr', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+    },
+
+    submitEnrollment: async (data: any) => {
+        return attendanceApi.post('/api/v1/attendance/enroll/submit', data);
+    },
+
+    // 2. Punch-in
+    getConfig: async () => {
+        return attendanceApi.get('/api/v1/attendance/config');
+    },
+
+    punchIdentityMatch: async (query: string) => {
+        return attendanceApi.post('/api/v1/attendance/punch/identity', { query });
+    },
+
+    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string }) => {
+        return attendanceApi.post('/api/v1/attendance/punch', data);
+    }
+};

@@ -37,6 +37,11 @@ import { AccountPreferences } from './pages/account/Preferences';
 import { ActionLiveness } from './pages/ActionLiveness';
 import { Privacy } from './pages/Privacy';
 
+// Attendance H5 App Imports
+import { AttendanceLayout } from './pages/attendance/Layout';
+import { AttendanceEnrollment } from './pages/attendance/Enrollment';
+import { AttendancePunch } from './pages/attendance/Punch';
+
 // Re-export for backward compatibility
 export { useLanguage };
 
@@ -216,6 +221,13 @@ const App: React.FC = () => {
                         </ProtectedRoute>
                     }>
                         <Route path="/action-liveness" element={<ActionLiveness />} />
+                    </Route>
+
+                    {/* Standalone Attendance H5 App Routes */}
+                    <Route path="/attendance" element={<AttendanceLayout><Outlet /></AttendanceLayout>}>
+                        <Route index element={<Navigate to="/attendance/punch" replace />} />
+                        <Route path="enroll" element={<AttendanceEnrollment />} />
+                        <Route path="punch" element={<AttendancePunch />} />
                     </Route>
                     
                     {/* Account Routes (Protected, but NO ConsoleLayout) */}
