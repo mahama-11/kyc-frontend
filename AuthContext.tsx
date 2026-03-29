@@ -67,6 +67,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (u.is_platform_admin !== undefined) {
           finalUser.isPlatformAdmin = u.is_platform_admin;
       }
+      
+      // Map full_name from JSON to fullName, and fallback to name
+      if (u.full_name !== undefined) {
+          finalUser.fullName = u.full_name;
+          finalUser.name = u.full_name; // Sync name as well for components that still use it
+      } else if (u.name) {
+          finalUser.fullName = u.name;
+      }
 
       // 2. 确定激活 ID：优先级 运行时 > 后端 last_active > 后端 org_id > 列表第一个
       const activeOrgId = u.currentOrgId || u.last_active_org_id || u.org_id;
