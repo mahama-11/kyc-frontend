@@ -32,7 +32,9 @@
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
+    "axios": "^1.14.0",
     "lucide-react": "^0.554.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^9.0.1",

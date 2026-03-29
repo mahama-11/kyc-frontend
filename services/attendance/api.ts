@@ -12,8 +12,10 @@ export const attendanceApi = axios.create({
 attendanceApi.interceptors.request.use(
     (config) => {
         // Retrieve the token saved by the AttendanceLayout
-        const token = sessionStorage.getItem('attendance_token');
+        let token = sessionStorage.getItem('attendance_token');
         if (token) {
+            // Remove any whitespace or quotes that might have accidentally been saved
+            token = token.trim().replace(/^["']|["']$/g, '');
             config.headers.Authorization = `Bearer ${token}`;
         }
         return config;

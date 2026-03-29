@@ -42,6 +42,9 @@ import { AttendanceLayout } from './pages/attendance/Layout';
 import { AttendanceEnrollment } from './pages/attendance/Enrollment';
 import { AttendancePunch } from './pages/attendance/Punch';
 
+// Attendance Console Admin Imports
+import { AttendanceAdminDashboard } from './pages/console/attendance/AdminDashboard';
+
 // Re-export for backward compatibility
 export { useLanguage };
 
@@ -252,6 +255,7 @@ const App: React.FC = () => {
                       </ProtectedRoute>
                     }>
                         <Route path="/console/*" element={<Console />} />
+                        <Route path="/attendance-admin" element={<AttendanceAdminDashboard />} />
                         <Route path="/admin/*" element={
                             <AdminGuard>
                                 <Admin />
