@@ -35,13 +35,25 @@ export const AttendancePunch: React.FC = () => {
                     setIsLocationReady(true);
                 },
                 (error) => {
-                    setLocationText('📍 Location access denied or unavailable');
+                    if (error.code === error.PERMISSION_DENIED) {
+                        setLocationText('📍 Location access denied');
+                        showToast('Location access is required for precise punch-in. Please enable it in your browser settings.');
+                    } else if (error.code === error.POSITION_UNAVAILABLE) {
+                        setLocationText('📍 Location unavailable');
+                        showToast('Your device could not determine its location.');
+                    } else if (error.code === error.TIMEOUT) {
+                        setLocationText('📍 Location request timed out');
+                        showToast('Location request timed out. We will try again when you punch in.');
+                    } else {
+                        setLocationText('📍 Location error');
+                    }
                     setIsLocationReady(true);
                 },
                 { enableHighAccuracy: true, timeout: 5000 }
             );
         } else {
             setLocationText('📍 Geolocation not supported');
+            showToast('Your browser does not support geolocation.');
             setIsLocationReady(true);
         }
     }, []);

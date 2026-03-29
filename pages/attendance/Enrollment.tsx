@@ -35,10 +35,18 @@ export const AttendanceEnrollment: React.FC = () => {
                 if (videoRef.current) {
                     videoRef.current.srcObject = stream;
                 }
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Camera access denied", err);
-                showToast("Please enable camera permissions to capture your face.");
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    showToast("Camera access was denied. Please allow camera access in your browser settings to continue.");
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    showToast("No camera device found on this device.");
+                } else {
+                    showToast("Failed to access camera: " + err.message);
+                }
             }
+        } else {
+            showToast("Your browser does not support camera access.");
         }
     };
 

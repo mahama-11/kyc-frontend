@@ -3,29 +3,39 @@ import axios from 'axios';
 import { CONFIG } from '../../../services/config';
 import { QRCodeSVG } from 'qrcode.react';
 
+import { useAuth } from '../../../AuthContext';
+
 export const AttendanceAdminDashboard: React.FC = () => {
+    const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [magicLinks, setMagicLinks] = useState<{ token: string, enroll_url: string, punch_url: string } | null>(null);
     const [error, setError] = useState('');
 
     const generateMagicLink = async () => {
+        if (!user || !user.currentOrgId) {
+            setError("No organization selected. Please select an organization first.");
+            return;
+        }
+
         setLoading(true);
         setError('');
         try {
             // Get the JWT token from the console's main auth context
-            // Assuming it's stored in localStorage under 'token' by your AuthContext
             const consoleToken = localStorage.getItem('token');
             
-            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=test_org_123`, {
+            // Use the actual org_id from the AuthContext
+            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=${user.currentOrgId}`, {
                 headers: {
                     Authorization: `Bearer ${consoleToken}`
                 }
             });
             
-            if (res.data.code === 0) {
+            // Handle standard backend JSONResponse format
+            // Sometimes it returns just {code, data, message}, sometimes it returns {success, data}
+            if (res.data.code === 0 || res.data.code === 200 || res.data.success) {
                 setMagicLinks(res.data.data);
             } else {
-                setError(res.data.message);
+                setError(res.data.message || 'Failed to generate magic link');
             }
         } catch (err: any) {
             setError(err.response?.data?.message || err.message || 'Failed to generate link');
@@ -59,8 +69,9 @@ export const AttendanceAdminDashboard: React.FC = () => {
                         
                         <div className="p-6">
                             {error && (
-                                <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm border border-red-100">
-                                    {error}
+                                <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm border border-red-100 flex items-start gap-2">
+                                    <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    <span>{error}</span>
                                 </div>
                             )}
 
