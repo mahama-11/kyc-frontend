@@ -72,7 +72,9 @@ export const OrgSettings: React.FC = () => {
         setShowDeleteOrgConfirm(false);
         if (res.success) {
             toast.success("Organization deleted");
-            window.location.reload(); 
+            // Instead of reloading, refresh the user to get the latest organizations list.
+            // App.tsx and ConsoleLayout.tsx will handle the redirect to /onboarding if no orgs are left.
+            await refreshUser();
         } else {
             toast.error(res.error || "Failed to delete organization");
         }

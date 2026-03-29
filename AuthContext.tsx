@@ -49,9 +49,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const ensureOrgContext = (u: User, existingOrgs?: UserOrg[]): User => {
       // 1. 适配后端字段名 orgs -> organizations
-      // 如果新数据里没给 orgs (比如简单的 profile 接口)，则尝试保留内存中已有的列表
-    
-      const newOrgs = (u as any).orgs || u.organizations || existingOrgs || [];
+      // 注意：如果从后端获取的数据中明确 orgs 为空数组，我们不应该使用 existingOrgs 回退。
+      // 只有在字段完全 undefined 时才回退。
+      const rawOrgs = (u as any).orgs;
+      let newOrgs = [];
+      if (rawOrgs !== undefined) {
+          newOrgs = rawOrgs;
+      } else if (u.organizations !== undefined) {
+          newOrgs = u.organizations;
+      } else {
+          newOrgs = existingOrgs || [];
+      }
+      
       const finalUser = { ...u, organizations: newOrgs };
       
       // Map is_platform_admin from JSON to isPlatformAdmin
@@ -81,8 +90,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // 即使没有当前 user 对象，只要有 token 也应该能 refresh
       const response = await authService.getCurrentUser(user?.id || 'me');
       if (response.success && response.data) {
-          // 刷新时传入当前的 organizations，防止 profile 接口没返回列表时导致列表丢失
-          const freshUser = ensureOrgContext(response.data, user?.organizations);
+          // 不再传入 user?.organizations，因为如果后端返回了最新的空列表，
+          // 我们如果传入旧的 user?.organizations，会导致已经被删除的组织又被合并回去
+          const freshUser = ensureOrgContext(response.data);
           setUser(freshUser);
           syncApiClient(freshUser);
           localStorage.setItem('vl_user_enterprise', JSON.stringify(freshUser));
