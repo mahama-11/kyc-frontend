@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { AttendanceService } from '../../services/attendance/api';
 
-type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success';
+type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading';
 
 export const AttendancePunch: React.FC = () => {
     const [state, setState] = useState<PunchState>('init');
     const [currentTime, setCurrentTime] = useState(new Date());
     const [cachedName, setCachedName] = useState<string | null>(null);
+    const [phoneSuffix, setPhoneSuffix] = useState('');
+    const [employeeIdNumber, setEmployeeIdNumber] = useState<string | null>(null);
 
     // Clock
     useEffect(() => {
@@ -15,56 +18,129 @@ export const AttendancePunch: React.FC = () => {
 
     // Check device trust (localStorage)
     useEffect(() => {
-        const cached = localStorage.getItem('attendance_employee_name');
-        if (cached) {
-            setCachedName(cached);
+        const cachedName = localStorage.getItem('attendance_employee_name');
+        const cachedId = localStorage.getItem('attendance_employee_id_number');
+        if (cachedName && cachedId) {
+            setCachedName(cachedName);
+            setEmployeeIdNumber(cachedId);
             setState('ready');
         } else {
             setState('identity_check');
         }
     }, []);
 
-    const handleIdentify = () => {
-        // Mock identity match
-        setCachedName('Zhang Ming');
-        localStorage.setItem('attendance_employee_name', 'Zhang Ming');
-        setState('ready');
+    const handleIdentify = async () => {
+        if (phoneSuffix.length !== 4) return alert('Please enter 4 digits');
+        setState('loading');
+        
+        try {
+            // Real API Call: match identity by phone suffix
+            const res = await AttendanceService.punchIdentityMatch(phoneSuffix);
+            
+            setCachedName(res.name);
+            setEmployeeIdNumber(res.id_number);
+            
+            // Cache it
+            localStorage.setItem('attendance_employee_name', res.name);
+            localStorage.setItem('attendance_employee_id_number', res.id_number);
+            
+            setState('ready');
+        } catch (err: any) {
+            alert(err.message || 'Identity not found. Are you enrolled?');
+            setState('identity_check');
+        }
     };
 
     const handleSwitchIdentity = () => {
         localStorage.removeItem('attendance_employee_name');
+        localStorage.removeItem('attendance_employee_id_number');
         setCachedName(null);
+        setEmployeeIdNumber(null);
+        setPhoneSuffix('');
         setState('identity_check');
     };
 
-    const handlePunch = () => {
-        // Mock fallback logic after 2 failures
-        const failCount = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
-        if (failCount >= 1) {
-            setState('fallback');
-            sessionStorage.setItem('punch_fail_count', '0');
-        } else {
-            sessionStorage.setItem('punch_fail_count', (failCount + 1).toString());
-            // In real app, this would trigger liveness
-            setTimeout(() => {
-                // Get geolocation before success
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (position) => {
-                            console.log('Got location:', position.coords.latitude, position.coords.longitude);
-                            setState('success');
-                        },
-                        (error) => {
-                            console.warn('Geolocation failed:', error.message);
-                            setState('success'); // Still allow punch-in if GPS fails
-                        },
-                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-                    );
-                } else {
-                    setState('success');
-                }
-            }, 1500);
+    const executePunchIn = async (latitude: number, longitude: number, fallbackImage?: string) => {
+        try {
+            await AttendanceService.punchIn({
+                id_number: employeeIdNumber || '',
+                punch_type: 'in', // Simplification: assuming 'in' for MVP
+                liveness_data: 'mock_base64_face_data', // In a real app, this comes from camera
+                fallback_mode: !!fallbackImage,
+                fallback_image: fallbackImage,
+                latitude,
+                longitude
+            });
+            setState('success');
+            sessionStorage.setItem('punch_fail_count', '0'); // Reset counter on success
+        } catch (err: any) {
+            alert(err.message || 'Failed to punch in');
+            setState('ready');
         }
+    };
+
+    const handlePunch = () => {
+        setState('loading');
+        
+        // Mock fallback logic after 2 failures for demonstration
+        const failCount = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
+        if (failCount >= 2) {
+            setState('fallback');
+            return;
+        }
+
+        // Simulate liveness detection process
+        setTimeout(() => {
+            // For testing: we deliberately fail the first 2 times to show fallback
+            // In reality, this would be determined by the KYC Liveness SDK
+            if (failCount < 2 && Math.random() > 0.5) { // 50% chance to mock a liveness failure
+                sessionStorage.setItem('punch_fail_count', (failCount + 1).toString());
+                alert('Liveness detection failed. Please try again in better lighting.');
+                setState('ready');
+                return;
+            }
+
+            // Liveness Passed -> Get Geolocation -> Call API
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        executePunchIn(position.coords.latitude, position.coords.longitude);
+                    },
+                    (error) => {
+                        console.warn('Geolocation failed:', error.message);
+                        // Still allow punch-in even if GPS fails (send 0,0)
+                        executePunchIn(0, 0); 
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            } else {
+                executePunchIn(0, 0);
+            }
+        }, 1500);
+    };
+
+    const handleFallbackPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        
+        setState('loading');
+        
+        // Mock converting file to base64
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const base64Image = reader.result as string;
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => executePunchIn(position.coords.latitude, position.coords.longitude, base64Image),
+                    (error) => executePunchIn(0, 0, base64Image),
+                    { enableHighAccuracy: true, timeout: 5000 }
+                );
+            } else {
+                executePunchIn(0, 0, base64Image);
+            }
+        };
+        reader.readAsDataURL(file);
     };
 
     return (
@@ -101,12 +177,15 @@ export const AttendancePunch: React.FC = () => {
                         <input 
                             type="tel" 
                             maxLength={4}
+                            value={phoneSuffix}
+                            onChange={(e) => setPhoneSuffix(e.target.value)}
                             placeholder="e.g. 5678" 
                             className="w-full text-center text-2xl tracking-[0.5em] font-bold border-slate-200 rounded-xl py-4 focus:ring-blue-500 focus:border-blue-500 shadow-sm" 
                         />
                         <button 
                             onClick={handleIdentify}
-                            className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors"
+                            disabled={phoneSuffix.length !== 4}
+                            className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Confirm Identity
                         </button>
@@ -150,7 +229,13 @@ export const AttendancePunch: React.FC = () => {
                         
                         <div className="w-full relative">
                             {/* Hidden file input for native camera */}
-                            <input type="file" accept="image/*" capture="environment" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onChange={() => setState('success')} />
+                            <input 
+                                type="file" 
+                                accept="image/*" 
+                                capture="environment" 
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" 
+                                onChange={handleFallbackPhoto} 
+                            />
                             <div className="w-full bg-orange-500 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/30">
                                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -158,6 +243,14 @@ export const AttendancePunch: React.FC = () => {
                                 Take Photo to Punch
                             </div>
                         </div>
+                    </div>
+                )}
+
+                {state === 'loading' && (
+                    <div className="w-full flex flex-col items-center justify-center animate-fade-in">
+                        <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-6"></div>
+                        <h2 className="text-xl font-bold text-slate-800">Processing...</h2>
+                        <p className="text-slate-500 mt-2">Please wait a moment</p>
                     </div>
                 )}
 
