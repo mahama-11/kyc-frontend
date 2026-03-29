@@ -194,10 +194,15 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   ];
 
-  // If user has no orgs and is on /console, redirect to profile to avoid blank page or 403
+  // If user has no orgs and is on /console, redirect to onboarding
   useEffect(() => {
-      if (hasNoOrgs && location.pathname === '/console') {
-          navigate('/console/account/profile', { replace: true });
+      // 只有在明确知道没有组织，并且当前不在 /console/account/ 目录下时，才进行重定向
+      // 这是为了避免如果用户刚好访问 /console/account/profile，又被重定向，或者在 onboarding 页面被重定向
+      // 如果用户在 /console 根目录，我们应该把它踢到 /onboarding，而不是 profile，这样更符合强引导逻辑。
+      // 注意：App.tsx 的 ProtectedRoute 已经拦截了 /console 到 /onboarding。
+      // 如果用户还在 /console 内部的其他非 account 路由（比如通过浏览器历史回退进来的），也踢到 /onboarding
+      if (hasNoOrgs && !location.pathname.startsWith('/console/account/') && location.pathname !== '/onboarding') {
+          navigate('/onboarding', { replace: true });
       }
   }, [hasNoOrgs, location.pathname, navigate]);
 
