@@ -161,6 +161,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       items: [
         { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: !hasNoOrgs },
         { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: !hasNoOrgs && FEATURE_FLAGS.OAUTH_APPS },
+        { icon: Users, label: 'Attendance', path: '/attendance-admin', show: !hasNoOrgs },
       ]
     },
     {

@@ -10,6 +10,13 @@ export const AttendancePunch: React.FC = () => {
     const [phoneSuffix, setPhoneSuffix] = useState('');
     const [employeeIdNumber, setEmployeeIdNumber] = useState<string | null>(null);
 
+    // Custom Toast State
+    const [toastMsg, setToastMsg] = useState('');
+    const showToast = (msg: string) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(''), 3000);
+    };
+
     // Clock
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -30,7 +37,7 @@ export const AttendancePunch: React.FC = () => {
     }, []);
 
     const handleIdentify = async () => {
-        if (phoneSuffix.length !== 4) return alert('Please enter 4 digits');
+        if (phoneSuffix.length !== 4) return showToast('Please enter 4 digits');
         setState('loading');
         
         try {
@@ -46,7 +53,7 @@ export const AttendancePunch: React.FC = () => {
             
             setState('ready');
         } catch (err: any) {
-            alert(err.message || 'Identity not found. Are you enrolled?');
+            showToast(err.message || 'Identity not found. Are you enrolled?');
             setState('identity_check');
         }
     };
@@ -74,7 +81,7 @@ export const AttendancePunch: React.FC = () => {
             setState('success');
             sessionStorage.setItem('punch_fail_count', '0'); // Reset counter on success
         } catch (err: any) {
-            alert(err.message || 'Failed to punch in');
+            showToast(err.message || 'Failed to punch in');
             setState('ready');
         }
     };
@@ -95,7 +102,7 @@ export const AttendancePunch: React.FC = () => {
             // In reality, this would be determined by the KYC Liveness SDK
             if (failCount < 2 && Math.random() > 0.5) { // 50% chance to mock a liveness failure
                 sessionStorage.setItem('punch_fail_count', (failCount + 1).toString());
-                alert('Liveness detection failed. Please try again in better lighting.');
+                showToast('Liveness detection failed. Please try again in better lighting.');
                 setState('ready');
                 return;
             }
@@ -145,6 +152,12 @@ export const AttendancePunch: React.FC = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
+            {/* Custom Toast */}
+            {toastMsg && (
+                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-6 py-3 rounded-full shadow-xl text-sm animate-fade-in whitespace-nowrap">
+                    {toastMsg}
+                </div>
+            )}
             {/* Background Decorations */}
             <div className="absolute top-0 inset-x-0 h-64 bg-gradient-to-b from-blue-100 to-transparent opacity-50 pointer-events-none" />
 

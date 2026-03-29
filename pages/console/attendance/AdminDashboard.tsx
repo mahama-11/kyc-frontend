@@ -29,9 +29,11 @@ export const AttendanceAdminDashboard: React.FC = () => {
 
     return (
         <div className="p-8 max-w-6xl mx-auto animate-fade-in">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-slate-900 mb-2">Attendance Management</h1>
-                <p className="text-slate-500">Manage your company's smart punch-in system and view records.</p>
+            <div className="mb-8 flex justify-between items-end">
+                <div>
+                    <h1 className="text-3xl font-bold text-slate-900 mb-2">Attendance Management</h1>
+                    <p className="text-slate-500">Manage your company's smart punch-in system and view records.</p>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -101,7 +103,7 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                         </div>
                                         <button 
                                             onClick={() => window.open(magicLinks.enroll_url, '_blank')}
-                                            className="w-full bg-emerald-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-emerald-700"
+                                            className="w-full bg-emerald-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
                                         >
                                             Test Onboarding Flow
                                         </button>
@@ -119,36 +121,39 @@ export const AttendanceAdminDashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Dummy Dashboard Area */}
+                {/* Dashboard Area */}
                 <div className="lg:col-span-2 space-y-6">
                     <div className="grid grid-cols-3 gap-4">
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Today's Punches</div>
-                            <div className="text-3xl font-bold text-slate-800">142</div>
-                            <div className="text-emerald-500 text-sm mt-2 flex items-center gap-1">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
-                                98% Arrival Rate
+                            <div className="text-3xl font-bold text-slate-800">--</div>
+                            <div className="text-slate-400 text-sm mt-2 flex items-center gap-1">
+                                Waiting for data...
                             </div>
                         </div>
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Manual Reviews</div>
-                            <div className="text-3xl font-bold text-orange-500">3</div>
+                            <div className="text-3xl font-bold text-slate-800">--</div>
                             <div className="text-slate-400 text-sm mt-2">Awaiting your approval</div>
                         </div>
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Total Employees</div>
-                            <div className="text-3xl font-bold text-slate-800">145</div>
+                            <div className="text-3xl font-bold text-slate-800">--</div>
                             <div className="text-blue-500 text-sm mt-2 cursor-pointer hover:underline">Manage Directory →</div>
                         </div>
                     </div>
 
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                        <h2 className="text-lg font-bold text-slate-800 mb-4">Recent Punch Records (Phase 4 Placeholder)</h2>
-                        <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                            <svg className="w-16 h-16 mb-4 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div className="flex justify-between items-center mb-6">
+                            <h2 className="text-lg font-bold text-slate-800">Recent Punch Records</h2>
+                            <button className="text-sm text-blue-600 hover:underline font-medium">Export CSV</button>
+                        </div>
+                        <div className="flex flex-col items-center justify-center py-16 text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                            <svg className="w-16 h-16 mb-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                             </svg>
-                            <p>Data will populate here once employees start using the H5 App.</p>
+                            <p className="font-medium text-slate-500">No records found for today</p>
+                            <p className="text-sm mt-1">Data will populate here once employees start using the H5 App.</p>
                         </div>
                     </div>
                 </div>

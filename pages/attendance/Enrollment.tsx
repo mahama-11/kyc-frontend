@@ -37,7 +37,7 @@ export const AttendanceEnrollment: React.FC = () => {
                 }
             } catch (err) {
                 console.error("Camera access denied", err);
-                alert("Please enable camera permissions to capture your face.");
+                showToast("Please enable camera permissions to capture your face.");
             }
         }
     };
@@ -49,6 +49,13 @@ export const AttendanceEnrollment: React.FC = () => {
         }
     };
 
+    // Temporary custom toast state (A real app might use a context/library like react-toastify)
+    const [toastMsg, setToastMsg] = useState('');
+    const showToast = (msg: string) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(''), 3000);
+    };
+
     // Step 1: Handle ID Upload
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -58,14 +65,14 @@ export const AttendanceEnrollment: React.FC = () => {
         setIsLoading(true);
         
         try {
-            // Mock API Call for local testing or real API if backend is connected
+            // Real API Call
             const res = await AttendanceService.processOCR(file, idType) as any;
             setOcrData({ ...ocrData, ...res.fields });
             setSessionId(res.session_id);
             setRawOcrJson(res.raw_json);
             setStep(2);
         } catch (err: any) {
-            alert(err.message || 'Failed to process ID card');
+            showToast(err.message || 'Failed to process ID card');
         } finally {
             setIsLoading(false);
         }
@@ -106,16 +113,23 @@ export const AttendanceEnrollment: React.FC = () => {
             
             // Success! Save identity for quick punch-in
             localStorage.setItem('attendance_employee_name', ocrData.name);
+            localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
             navigate('/attendance/punch');
         } catch (err: any) {
-            alert(err.message || 'Failed to enroll');
+            showToast(err.message || 'Failed to enroll');
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="flex flex-col min-h-screen bg-white">
+        <div className="flex flex-col min-h-screen bg-white relative">
+            {/* Custom Toast */}
+            {toastMsg && (
+                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-6 py-3 rounded-full shadow-xl text-sm animate-fade-in whitespace-nowrap">
+                    {toastMsg}
+                </div>
+            )}
             {/* Header */}
             <div className="pt-8 pb-4 px-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-10">
                 <h1 className="text-xl font-bold text-slate-900">Welcome Onboard</h1>
@@ -192,7 +206,7 @@ export const AttendanceEnrollment: React.FC = () => {
 
                         <button 
                             onClick={() => {
-                                if (!idImage) return alert("Please upload an ID image first");
+                                if (!idImage) return showToast("Please upload an ID image first");
                                 setStep(2);
                             }}
                             disabled={!idImage || isLoading}
@@ -270,7 +284,7 @@ export const AttendanceEnrollment: React.FC = () => {
                             <button onClick={() => setStep(1)} className="w-1/3 py-4 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Back</button>
                             <button 
                                 onClick={() => {
-                                    if (!ocrData.id_number || !ocrData.name) return alert("ID Number and Name are required");
+                                    if (!ocrData.id_number || !ocrData.name) return showToast("ID Number and Name are required");
                                     setStep(3);
                                     setTimeout(startCamera, 100);
                                 }} 
