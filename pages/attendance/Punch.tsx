@@ -17,10 +17,33 @@ export const AttendancePunch: React.FC = () => {
         setTimeout(() => setToastMsg(''), 3000);
     };
 
+    const [locationText, setLocationText] = useState('Checking location...');
+    const [isLocationReady, setIsLocationReady] = useState(false);
+
     // Clock
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
         return () => clearInterval(timer);
+    }, []);
+
+    // Get initial location on load
+    useEffect(() => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    setLocationText(`📍 Lat: ${position.coords.latitude.toFixed(4)}, Lng: ${position.coords.longitude.toFixed(4)}`);
+                    setIsLocationReady(true);
+                },
+                (error) => {
+                    setLocationText('📍 Location access denied or unavailable');
+                    setIsLocationReady(true);
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        } else {
+            setLocationText('📍 Geolocation not supported');
+            setIsLocationReady(true);
+        }
     }, []);
 
     // Check device trust (localStorage)
@@ -69,8 +92,18 @@ export const AttendancePunch: React.FC = () => {
 
     const executePunchIn = async (latitude: number, longitude: number, fallbackImage?: string) => {
         try {
+            // Check if we have the ID number, if not, try to get it from local storage one more time
+            let idNum = employeeIdNumber;
+            if (!idNum) {
+                idNum = localStorage.getItem('attendance_employee_id_number');
+            }
+            
+            if (!idNum) {
+                throw new Error("Missing Employee ID Number. Please identify yourself again.");
+            }
+
             await AttendanceService.punchIn({
-                id_number: employeeIdNumber || '',
+                id_number: idNum,
                 punch_type: 'in', // Simplification: assuming 'in' for MVP
                 liveness_data: 'mock_base64_face_data', // In a real app, this comes from camera
                 fallback_mode: !!fallbackImage,
@@ -152,9 +185,12 @@ export const AttendancePunch: React.FC = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
-            {/* Custom Toast */}
+            {/* Custom Toast - Moved to bottom with better styling */}
             {toastMsg && (
-                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-6 py-3 rounded-full shadow-xl text-sm animate-fade-in whitespace-nowrap">
+                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 backdrop-blur text-white px-6 py-3.5 rounded-2xl shadow-2xl text-sm animate-fade-in whitespace-nowrap flex items-center gap-2 border border-white/10">
+                    <svg className="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
                     {toastMsg}
                 </div>
             )}
@@ -171,6 +207,9 @@ export const AttendancePunch: React.FC = () => {
                 </div>
                 <div className="text-slate-500 mt-2 font-medium">
                     {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                </div>
+                <div className={`mt-3 text-xs inline-flex items-center gap-1 px-3 py-1 rounded-full ${isLocationReady && locationText.includes('Lat') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    {locationText}
                 </div>
             </div>
 

@@ -12,16 +12,23 @@ export const AttendanceAdminDashboard: React.FC = () => {
         setLoading(true);
         setError('');
         try {
-            // Note: In a real app, you would use your main Console axios instance with Admin JWT auth
-            // Here we just call the endpoint directly for demonstration
-            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=test_org_123`);
+            // Get the JWT token from the console's main auth context
+            // Assuming it's stored in localStorage under 'token' by your AuthContext
+            const consoleToken = localStorage.getItem('token');
+            
+            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=test_org_123`, {
+                headers: {
+                    Authorization: `Bearer ${consoleToken}`
+                }
+            });
+            
             if (res.data.code === 0) {
                 setMagicLinks(res.data.data);
             } else {
                 setError(res.data.message);
             }
         } catch (err: any) {
-            setError(err.message || 'Failed to generate link');
+            setError(err.response?.data?.message || err.message || 'Failed to generate link');
         } finally {
             setLoading(false);
         }
