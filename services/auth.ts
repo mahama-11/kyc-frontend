@@ -266,13 +266,11 @@ export const authService = {
               if (!u.permissions) u.permissions = [];
               
               // 3. Map Legacy Fields if necessary
-              if (!u.organizations) {
-                  u.organizations = [{
-                      id: u.currentOrgId || 'org_1',
-                      name: (u as any).company || 'Default Org',
-                      role: u.orgRole || 'owner'
-                  }];
-              }
+            if (!u.organizations) {
+                // If backend didn't send organizations, and it's not a platform admin, we should NOT fabricate a 'Default Org'.
+                // The backend /me API should return the organizations array.
+                u.organizations = [];
+            }
               
               return { success: true, data: u };
           }
