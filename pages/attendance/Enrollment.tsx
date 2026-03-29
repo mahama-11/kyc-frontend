@@ -1,9 +1,118 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AttendanceService } from '../../services/attendance/api';
 
 export const AttendanceEnrollment: React.FC = () => {
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const navigate = useNavigate();
+    
+    // UI States
+    const [isLoading, setIsLoading] = useState(false);
+    const [idType, setIdType] = useState('thai_id');
+    const [idImage, setIdImage] = useState<File | null>(null);
+    const [faceImage, setFaceImage] = useState<string | null>(null);
+    const [agreed, setAgreed] = useState(false);
+    
+    // Data States
+    const [ocrData, setOcrData] = useState<any>({ id_number: '', name: '', phone: '' });
+    const [sessionId, setSessionId] = useState('');
+    const [rawOcrJson, setRawOcrJson] = useState('');
+
+    // Refs
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    // Stop camera when unmounting or changing steps
+    useEffect(() => {
+        return () => stopCamera();
+    }, [step]);
+
+    const startCamera = async () => {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                }
+            } catch (err) {
+                console.error("Camera access denied", err);
+                alert("Please enable camera permissions to capture your face.");
+            }
+        }
+    };
+
+    const stopCamera = () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    };
+
+    // Step 1: Handle ID Upload
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        
+        setIdImage(file);
+        setIsLoading(true);
+        
+        try {
+            // Mock API Call for local testing or real API if backend is connected
+            const res = await AttendanceService.processOCR(file, idType) as any;
+            setOcrData({ ...ocrData, ...res.fields });
+            setSessionId(res.session_id);
+            setRawOcrJson(res.raw_json);
+            setStep(2);
+        } catch (err: any) {
+            alert(err.message || 'Failed to process ID card');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Step 3: Capture Face
+    const handleCaptureFace = () => {
+        if (videoRef.current && canvasRef.current) {
+            const context = canvasRef.current.getContext('2d');
+            canvasRef.current.width = videoRef.current.videoWidth;
+            canvasRef.current.height = videoRef.current.videoHeight;
+            context?.drawImage(videoRef.current, 0, 0);
+            
+            const base64Image = canvasRef.current.toDataURL('image/jpeg');
+            setFaceImage(base64Image);
+            stopCamera();
+        }
+    };
+
+    const handleRetake = () => {
+        setFaceImage(null);
+        startCamera();
+    };
+
+    const handleSubmit = async () => {
+        setIsLoading(true);
+        try {
+            await AttendanceService.submitEnrollment({
+                session_id: sessionId,
+                id_number: ocrData.id_number,
+                name: ocrData.name,
+                phone: ocrData.phone,
+                id_type: idType,
+                face_image: faceImage,
+                final_fields: ocrData,
+                raw_ocr_json: rawOcrJson
+            });
+            
+            // Success! Save identity for quick punch-in
+            localStorage.setItem('attendance_employee_name', ocrData.name);
+            navigate('/attendance/punch');
+        } catch (err: any) {
+            alert(err.message || 'Failed to enroll');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     return (
         <div className="flex flex-col min-h-screen bg-white">
@@ -25,28 +134,69 @@ export const AttendanceEnrollment: React.FC = () => {
                         <p className="text-slate-500 mb-8">Please scan your ID card to quickly fill in your information.</p>
                         
                         <div className="flex-1 flex flex-col items-center justify-center">
-                            <div className="w-full aspect-[1.58] border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 flex flex-col items-center justify-center cursor-pointer hover:bg-blue-50 transition-colors relative overflow-hidden group">
-                                <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                </div>
-                                <span className="font-medium text-blue-600">Tap to Scan ID Front</span>
+                            <input 
+                                type="file" 
+                                accept="image/*" 
+                                capture="environment" 
+                                className="hidden" 
+                                ref={fileInputRef} 
+                                onChange={handleFileChange}
+                            />
+                            <div 
+                                onClick={() => fileInputRef.current?.click()}
+                                className={`w-full aspect-[1.58] border-2 border-dashed ${idImage ? 'border-emerald-200 bg-emerald-50' : 'border-blue-200 bg-blue-50/50'} rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-blue-50 transition-colors relative overflow-hidden group`}
+                            >
+                                {isLoading ? (
+                                    <div className="flex flex-col items-center">
+                                        <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-3"></div>
+                                        <span className="text-blue-600 font-medium">Extracting Info...</span>
+                                    </div>
+                                ) : idImage ? (
+                                    <div className="flex flex-col items-center text-emerald-600">
+                                        <svg className="w-12 h-12 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        <span className="font-medium">Image Uploaded</span>
+                                        <span className="text-xs mt-1 text-emerald-500 underline">Tap to retake</span>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </div>
+                                        <span className="font-medium text-blue-600">Tap to Scan ID Front</span>
+                                    </>
+                                )}
                             </div>
                             
-                            <div className="mt-6 w-full">
+                            <div className="mt-6 w-full relative">
                                 <label className="block text-sm font-medium text-slate-700 mb-1">Document Type</label>
-                                <select className="w-full border-slate-200 rounded-lg bg-slate-50 focus:ring-blue-500 focus:border-blue-500 py-3">
+                                <select 
+                                    value={idType}
+                                    onChange={(e) => setIdType(e.target.value)}
+                                    className="w-full border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 appearance-none shadow-sm text-slate-700"
+                                >
                                     <option value="thai_id">Thai National ID</option>
                                     <option value="passport">Passport</option>
+                                    <option value="driving_license">Driving License</option>
+                                    <option value="voter_id">Voter ID</option>
                                 </select>
+                                <div className="absolute inset-y-0 right-0 top-6 flex items-center px-4 pointer-events-none text-slate-500">
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
                             </div>
                         </div>
 
                         <button 
-                            onClick={() => setStep(2)}
-                            className="mt-8 w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 active:scale-[0.98] transition-all"
+                            onClick={() => {
+                                if (!idImage) return alert("Please upload an ID image first");
+                                setStep(2);
+                            }}
+                            disabled={!idImage || isLoading}
+                            className="mt-8 w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50"
                         >
                             Continue
                         </button>
@@ -67,7 +217,12 @@ export const AttendanceEnrollment: React.FC = () => {
                             <div>
                                 <label className="block text-sm font-medium text-slate-700 mb-1">ID Number</label>
                                 <div className="relative">
-                                    <input type="text" defaultValue="1234567890123" className="w-full border-slate-200 rounded-lg pr-10 focus:ring-blue-500 focus:border-blue-500" />
+                                    <input 
+                                        type="text" 
+                                        value={ocrData.id_number || ''}
+                                        onChange={(e) => setOcrData({...ocrData, id_number: e.target.value})}
+                                        className="w-full border border-slate-200 rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
+                                    />
                                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                                         <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
                                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -78,7 +233,12 @@ export const AttendanceEnrollment: React.FC = () => {
                             <div>
                                 <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
                                 <div className="relative">
-                                    <input type="text" defaultValue="John Doe" className="w-full border-slate-200 rounded-lg pr-10 focus:ring-blue-500 focus:border-blue-500" />
+                                    <input 
+                                        type="text" 
+                                        value={ocrData.name || ''}
+                                        onChange={(e) => setOcrData({...ocrData, name: e.target.value})}
+                                        className="w-full border border-slate-200 rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
+                                    />
                                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                                         <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
                                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -88,13 +248,28 @@ export const AttendanceEnrollment: React.FC = () => {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number (Required for Punch-in)</label>
-                                <input type="tel" placeholder="e.g. 0812345678" className="w-full border-slate-200 rounded-lg focus:ring-blue-500 focus:border-blue-500" />
+                                <input 
+                                    type="tel" 
+                                    value={ocrData.phone || ''}
+                                    onChange={(e) => setOcrData({...ocrData, phone: e.target.value})}
+                                    placeholder="e.g. 0812345678" 
+                                    className="w-full border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
+                                />
                             </div>
                         </div>
 
                         <div className="flex gap-3 mt-8">
                             <button onClick={() => setStep(1)} className="w-1/3 py-4 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Back</button>
-                            <button onClick={() => setStep(3)} className="w-2/3 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors">Next: Face Capture</button>
+                            <button 
+                                onClick={() => {
+                                    if (!ocrData.id_number || !ocrData.name) return alert("ID Number and Name are required");
+                                    setStep(3);
+                                    setTimeout(startCamera, 100);
+                                }} 
+                                className="w-2/3 bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors"
+                            >
+                                Next: Face Capture
+                            </button>
                         </div>
                     </div>
                 )}
@@ -106,18 +281,48 @@ export const AttendanceEnrollment: React.FC = () => {
                         
                         <div className="flex-1 flex flex-col items-center justify-center">
                             <div className="w-48 h-48 rounded-full border-4 border-dashed border-blue-200 bg-blue-50 flex items-center justify-center relative overflow-hidden mb-6">
-                                <svg className="w-16 h-16 text-blue-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                                {/* Camera overlay would go here */}
+                                {!faceImage ? (
+                                    <>
+                                        <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover scale-150" />
+                                        <div className="absolute inset-0 bg-blue-900/10 pointer-events-none"></div>
+                                        {/* Overlay guidelines */}
+                                        <div className="absolute inset-0 border-[20px] border-white/40 rounded-full pointer-events-none"></div>
+                                    </>
+                                ) : (
+                                    <img src={faceImage} alt="Captured face" className="w-full h-full object-cover" />
+                                )}
+                                <canvas ref={canvasRef} className="hidden" />
                             </div>
-                            <p className="text-sm text-slate-600 font-medium">Please look straight at the camera</p>
+
+                            {/* Camera Controls */}
+                            {!faceImage ? (
+                                <button 
+                                    onClick={handleCaptureFace}
+                                    className="px-6 py-2 bg-blue-100 text-blue-700 font-bold rounded-full hover:bg-blue-200 transition-colors"
+                                >
+                                    Capture Face
+                                </button>
+                            ) : (
+                                <button 
+                                    onClick={handleRetake}
+                                    className="px-6 py-2 bg-slate-100 text-slate-600 font-bold rounded-full hover:bg-slate-200 transition-colors"
+                                >
+                                    Retake Photo
+                                </button>
+                            )}
+
+                            <p className="text-sm text-slate-600 font-medium mt-4">Please look straight at the camera</p>
                             <p className="text-xs text-slate-400 mt-1">Ensure good lighting</p>
                         </div>
 
                         <div className="mt-8 mb-6">
                             <label className="flex items-start gap-3 cursor-pointer p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                <input type="checkbox" className="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                                <input 
+                                    type="checkbox" 
+                                    checked={agreed}
+                                    onChange={(e) => setAgreed(e.target.checked)}
+                                    className="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500" 
+                                />
                                 <span className="text-sm text-slate-600 leading-tight">
                                     I have read and agree to the <a href="#" className="text-blue-600 font-medium hover:underline">Privacy & Biometric Data Processing Agreement</a>.
                                 </span>
@@ -125,10 +330,11 @@ export const AttendanceEnrollment: React.FC = () => {
                         </div>
 
                         <button 
-                            onClick={() => navigate('/attendance/punch')}
+                            onClick={handleSubmit}
+                            disabled={!agreed || !faceImage || isLoading}
                             className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Submit & Complete
+                            {isLoading ? 'Enrolling...' : 'Submit & Complete'}
                         </button>
                     </div>
                 )}

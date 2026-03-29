@@ -46,7 +46,24 @@ export const AttendancePunch: React.FC = () => {
         } else {
             sessionStorage.setItem('punch_fail_count', (failCount + 1).toString());
             // In real app, this would trigger liveness
-            setTimeout(() => setState('success'), 1500);
+            setTimeout(() => {
+                // Get geolocation before success
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            console.log('Got location:', position.coords.latitude, position.coords.longitude);
+                            setState('success');
+                        },
+                        (error) => {
+                            console.warn('Geolocation failed:', error.message);
+                            setState('success'); // Still allow punch-in if GPS fails
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    setState('success');
+                }
+            }, 1500);
         }
     };
 
@@ -155,8 +172,31 @@ export const AttendancePunch: React.FC = () => {
                         <p className="text-slate-500 mb-1">Punched in at {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                         
                         <div className="mt-12 w-full max-w-xs space-y-3">
-                            <button onClick={() => window.close()} className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold">Close App</button>
-                            <button className="w-full bg-white border border-slate-200 text-slate-600 py-4 rounded-xl font-bold">View My Records</button>
+                            <button onClick={() => {
+                                try {
+                                    // Try modern close approaches for PWA / WeChat / DingTalk
+                                    window.opener = null;
+                                    window.open('', '_self');
+                                    window.close();
+                                    
+                                    // Fallback for WeChat specifically
+                                    if (typeof (window as any).WeixinJSBridge !== 'undefined') {
+                                        (window as any).WeixinJSBridge.call('closeWindow');
+                                    }
+                                } catch (e) {
+                                    // Fallback if browser blocks close
+                                    setState('init');
+                                    window.location.href = 'about:blank';
+                                }
+                            }} className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-colors">
+                                Close App
+                            </button>
+                            <button 
+                                onClick={() => alert('View My Records feature coming soon in Phase 4')} 
+                                className="w-full bg-white border border-slate-200 text-slate-600 py-4 rounded-xl font-bold hover:bg-slate-50 transition-colors"
+                            >
+                                View My Records
+                            </button>
                         </div>
                     </div>
                 )}
