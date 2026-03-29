@@ -74,7 +74,7 @@ export const UserMenu: React.FC<{ displayOrgName?: string }> = ({ displayOrgName
                         </button>
                     </div>
 
-                    <Link to="/console/account/profile" onClick={() => setIsOpen(false)} className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
+                    <Link to="/account/profile" onClick={() => setIsOpen(false)} className="block px-4 py-2 mt-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2">
                         <UserIcon size={16} /> {t.settings?.account_settings || 'User Settings'}
                     </Link>
 

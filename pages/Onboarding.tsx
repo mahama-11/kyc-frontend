@@ -82,7 +82,7 @@ export const Onboarding: React.FC = () => {
                         <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => navigate('/console/account/profile')}
+                            onClick={() => navigate('/account/profile')}
                             className="flex items-center gap-2"
                         >
                             <User size={14} /> Personal Settings

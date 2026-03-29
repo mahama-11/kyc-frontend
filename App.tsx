@@ -89,10 +89,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     }
 
     // 只有当用户既没有激活组织，也没有任何组织列表时，才强制 onboarding
-    const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/console/account');
+    // 我们必须确保用户在 /console 根目录下时，或者其他依赖 org 的路由下被拦截
+    const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/account');
     const hasAnyOrg = (user.organizations && user.organizations.length > 0);
     
-    // 如果没有组织，且访问的不是被允许的路径，拦截到 /onboarding
+    // 如果没有组织，且访问的是 /console 根目录，我们其实更希望它去 onboarding
+    // 但是，如果他正在访问被允许的路径（如 onboarding 本身，或者个人设置），我们就**不要拦截**他。
     if (!user.currentOrgId && !user.isPlatformAdmin && !hasAnyOrg && !isAllowedPath) {
         return <Navigate to="/onboarding" replace />;
     }
@@ -178,6 +180,19 @@ const App: React.FC = () => {
                       } />
                     </Route>
                     
+                    {/* Account Settings Routes */}
+                    <Route path="/account" element={
+                        <ProtectedRoute>
+                            <AccountLayout />
+                            <ChatWidget />
+                        </ProtectedRoute>
+                    }>
+                      <Route index element={<Navigate to="/account/profile" replace />} />
+                      <Route path="profile" element={<AccountProfile />} />
+                      <Route path="security" element={<Security />} />
+                      <Route path="preferences" element={<AccountPreferences />} />
+                    </Route>
+
                     {/* Protected Routes (Pages requiring login) */}
                     <Route element={
                         <ProtectedRoute allowEmbed={true}>
@@ -203,6 +218,18 @@ const App: React.FC = () => {
                         <Route path="/action-liveness" element={<ActionLiveness />} />
                     </Route>
                     
+                    {/* Account Routes (Protected, but NO ConsoleLayout) */}
+                    <Route path="/account/*" element={
+                      <ProtectedRoute>
+                          <AccountLayout />
+                      </ProtectedRoute>
+                    }>
+                        <Route path="profile" element={<AccountProfile />} />
+                        <Route path="security" element={<Security />} />
+                        <Route path="preferences" element={<AccountPreferences />} />
+                        <Route path="*" element={<Navigate to="/account/profile" replace />} />
+                    </Route>
+
                     {/* Console/Admin Routes (Already Protected) */}
                     <Route element={
                       <ProtectedRoute>
@@ -213,13 +240,6 @@ const App: React.FC = () => {
                       </ProtectedRoute>
                     }>
                         <Route path="/console/*" element={<Console />} />
-                        
-                        {/* 将个人设置路由移入 Console 路由组，以便它们共享 ConsoleLayout，并且能正确被匹配 */}
-                        <Route path="/console/account" element={<Navigate to="/console/account/profile" replace />} />
-                        <Route path="/console/account/profile" element={<AccountProfile />} />
-                        <Route path="/console/account/security" element={<Security />} />
-                        <Route path="/console/account/preferences" element={<AccountPreferences />} />
-
                         <Route path="/admin/*" element={
                             <AdminGuard>
                                 <Admin />
