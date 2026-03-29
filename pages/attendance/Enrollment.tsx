@@ -215,35 +215,43 @@ export const AttendanceEnrollment: React.FC = () => {
 
                         <div className="space-y-5 flex-1">
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">ID Number</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
+                                    ID Number <span className="text-red-500">*</span>
+                                </label>
                                 <div className="relative">
                                     <input 
                                         type="text" 
                                         value={ocrData.id_number || ''}
                                         onChange={(e) => setOcrData({...ocrData, id_number: e.target.value})}
-                                        className="w-full border border-slate-200 rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
+                                        className={`w-full border ${!ocrData.id_number ? 'border-red-300' : 'border-slate-200'} rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm`} 
                                     />
-                                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                                        <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                    </div>
+                                    {ocrData.id_number && (
+                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                            <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                            </svg>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
+                                    Full Name <span className="text-red-500">*</span>
+                                </label>
                                 <div className="relative">
                                     <input 
                                         type="text" 
                                         value={ocrData.name || ''}
                                         onChange={(e) => setOcrData({...ocrData, name: e.target.value})}
-                                        className="w-full border border-slate-200 rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
+                                        className={`w-full border ${!ocrData.name ? 'border-red-300' : 'border-slate-200'} rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm`} 
                                     />
-                                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                                        <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                    </div>
+                                    {ocrData.name && (
+                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                            <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                            </svg>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <div>

@@ -4,7 +4,7 @@ import { CONFIG } from '../config';
 // Create a dedicated axios instance for the Attendance App
 // This ensures it uses the Magic Link token and doesn't conflict with the main Console auth
 export const attendanceApi = axios.create({
-    baseURL: CONFIG.API_URL,
+    baseURL: CONFIG.API_BASE_URL,
     timeout: 15000,
 });
 
@@ -54,25 +54,25 @@ export const AttendanceService = {
         formData.append('image', file);
         formData.append('id_type', idType);
         
-        return attendanceApi.post('/api/v1/attendance/enroll/ocr', formData, {
+        return attendanceApi.post('/attendance/enroll/ocr', formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
         });
     },
 
     submitEnrollment: async (data: any) => {
-        return attendanceApi.post('/api/v1/attendance/enroll/submit', data);
+        return attendanceApi.post('/attendance/enroll/submit', data);
     },
 
     // 2. Punch-in
     getConfig: async () => {
-        return attendanceApi.get('/api/v1/attendance/config');
+        return attendanceApi.get('/attendance/config');
     },
 
     punchIdentityMatch: async (query: string) => {
-        return attendanceApi.post('/api/v1/attendance/punch/identity', { query });
+        return attendanceApi.post('/attendance/punch/identity', { query });
     },
 
     punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string }) => {
-        return attendanceApi.post('/api/v1/attendance/punch', data);
+        return attendanceApi.post('/attendance/punch', data);
     }
 };

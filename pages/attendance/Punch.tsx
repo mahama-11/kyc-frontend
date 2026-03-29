@@ -115,8 +115,8 @@ export const AttendancePunch: React.FC = () => {
 
                 {state === 'ready' && (
                     <div className="w-full flex flex-col items-center animate-fade-in">
-                        <h2 className="text-2xl font-bold text-slate-800 mb-8 text-center">
-                            Good morning,<br/>
+                        <h2 className="text-2xl font-bold text-slate-800 mb-12 text-center">
+                            {currentTime.getHours() < 12 ? 'Good morning' : currentTime.getHours() < 18 ? 'Good afternoon' : 'Good evening'},<br/>
                             <span className="text-blue-600">{cachedName}</span>
                         </h2>
 
@@ -126,13 +126,13 @@ export const AttendancePunch: React.FC = () => {
                             <div className="absolute inset-2 bg-blue-300 rounded-full animate-pulse opacity-40" />
                             <div className="w-56 h-56 bg-gradient-to-tr from-blue-600 to-blue-400 rounded-full shadow-2xl shadow-blue-500/40 flex flex-col items-center justify-center text-white relative z-10 transition-transform group-active:scale-95">
                                 <svg className="w-16 h-16 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 <span className="text-xl font-bold">Punch In</span>
                             </div>
                         </div>
 
-                        <button onClick={handleSwitchIdentity} className="mt-16 text-slate-400 text-sm hover:text-slate-600 transition-colors">
+                        <button onClick={handleSwitchIdentity} className="mt-20 text-slate-400 text-sm hover:text-slate-600 transition-colors">
                             Not {cachedName}? Switch identity
                         </button>
                     </div>
@@ -172,30 +172,14 @@ export const AttendancePunch: React.FC = () => {
                         <p className="text-slate-500 mb-1">Punched in at {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                         
                         <div className="mt-12 w-full max-w-xs space-y-3">
-                            <button onClick={() => {
-                                try {
-                                    // Try modern close approaches for PWA / WeChat / DingTalk
-                                    window.opener = null;
-                                    window.open('', '_self');
-                                    window.close();
-                                    
-                                    // Fallback for WeChat specifically
-                                    if (typeof (window as any).WeixinJSBridge !== 'undefined') {
-                                        (window as any).WeixinJSBridge.call('closeWindow');
-                                    }
-                                } catch (e) {
-                                    // Fallback if browser blocks close
-                                    setState('init');
-                                    window.location.href = 'about:blank';
-                                }
-                            }} className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-colors">
-                                Close App
-                            </button>
                             <button 
-                                onClick={() => alert('View My Records feature coming soon in Phase 4')} 
-                                className="w-full bg-white border border-slate-200 text-slate-600 py-4 rounded-xl font-bold hover:bg-slate-50 transition-colors"
+                                onClick={() => {
+                                    // Set state back to ready so the user can punch out later
+                                    setState('ready');
+                                }} 
+                                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-colors"
                             >
-                                View My Records
+                                Done
                             </button>
                         </div>
                     </div>
