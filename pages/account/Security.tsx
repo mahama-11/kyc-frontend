@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Smartphone, AlertTriangle, Monitor, Laptop, Globe, LogOut } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
@@ -169,7 +169,14 @@ export const Security: React.FC = () => {
         
         if (!res.success) {
             if (res.error?.includes('You own organizations')) {
-                toast.error(`Cannot delete account: ${res.error}. Please go to Organization Settings to delete them first.`);
+                toast.error(
+                    <div className="flex flex-col gap-1">
+                        <span className="font-semibold">Cannot delete account</span>
+                        <span>{res.error}</span>
+                        <Link to="/console/settings" className="text-xs underline mt-1 w-fit hover:text-white">Go to Organization Settings</Link>
+                    </div>, 
+                    { duration: 6000 }
+                );
             } else {
                 toast.error(res.error || "Failed to delete account");
             }
