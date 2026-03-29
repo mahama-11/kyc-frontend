@@ -24,6 +24,11 @@ The application uses a nested layout strategy to handle different contexts (Mark
   - `Header`: Extremely minimal, containing a "Back to Console" button and breadcrumbs.
   - `Sidebar`: Settings-specific navigation.
   - **No Global Footer**: Similar to the Console Layout, personal settings do not include the marketing footer to avoid distraction.
+- **Routing Independence**: Crucially, this layout is completely decoupled from `ConsoleLayout`. It sits at `/account/*` (not `/console/account/*`). This ensures that users who do not belong to any organization (Zero-Org state) can still access their personal settings without triggering the Console's organization-requirement interceptors.
+
+### 1.4 Onboarding Layout (`pages/Onboarding.tsx`)
+- **Purpose**: A dedicated "Zero-Org" trap. If a user logs in but has no organizations (or deleted their last one), the global routing (`App.tsx`) forces them here.
+- **Capabilities**: They cannot navigate to `/console/*`. They can only create an organization, or navigate to `/account/*` to modify their profile or log out.
 
 ---
 
@@ -33,8 +38,13 @@ The application uses a nested layout strategy to handle different contexts (Mark
 Previously, user dropdown menus were duplicated across `Layout.tsx` and `ConsoleLayout.tsx`. 
 - **Refactoring**: Extracted to `components/UserMenu.tsx`.
 - **Benefit**: Ensures a Single Source of Truth (SSOT) for user actions (Profile, Admin Portal, Theme Toggle, Logout). Any changes to the user menu structure automatically propagate to all application shells.
+- **Zero-Org Awareness**: The component conditionally hides links that require organization context (like "Dashboard") if the user is in a Zero-Org state.
 
-### 2.2 The `Footer` Component
+### 2.2 The `Avatar` Component (Dynamic Fallbacks)
+- **Refactoring**: Enhanced `components/UI.tsx` -> `Avatar`.
+- **Benefit**: If a user lacks a profile picture (e.g., failed to fetch from OAuth provider), the component falls back to their initials. To improve the SaaS visual quality, a stable, dynamic gradient background is generated using a string hashing algorithm on the user's name or email. This ensures visual consistency across sessions without requiring stored avatar images.
+
+### 2.3 The `Footer` Component
 Previously embedded directly within `Layout.tsx`.
 - **Refactoring**: Extracted to `components/Footer.tsx`.
 - **Benefit**: Allows specific marketing pages to include the footer without forcing the layout wrapper to conditionally render it. It explicitly keeps the Application Workspaces (Console/Account) clean.
