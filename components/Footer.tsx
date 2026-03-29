@@ -45,7 +45,7 @@ export const Footer: React.FC = () => {
                     <div>
                         <h4 className="font-semibold text-slate-900 dark:text-white mb-4">{t.footer.legal_header}</h4>
                         <ul className="space-y-2 text-sm text-slate-500 dark:text-slate-400">
-                            <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.privacy}</span></li>
+                            <li><Link to="/privacy" className="hover:text-primary-500">{t.footer.legal.privacy}</Link></li>
                             <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.terms}</span></li>
                             <li><span className="cursor-pointer hover:text-primary-500">{t.footer.legal.compliance}</span></li>
                         </ul>

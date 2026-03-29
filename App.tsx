@@ -35,6 +35,7 @@ import { AccountProfile } from './pages/account/Profile';
 import { Security } from './pages/account/Security';
 import { AccountPreferences } from './pages/account/Preferences';
 import { ActionLiveness } from './pages/ActionLiveness';
+import { Privacy } from './pages/Privacy';
 
 // Re-export for backward compatibility
 export { useLanguage };
@@ -93,7 +94,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
     const hasAnyOrg = (user.organizations && user.organizations.length > 0);
     
     // 如果没有组织，且访问的是 /console 根目录，我们其实更希望它去 onboarding
-    // 之前在 ConsoleLayout 里有个 redirect 到 profile 的逻辑，但如果在 App.tsx 就拦截到 onboarding 会更符合 "强迫建组织" 的初衷
+    // 但是，如果他正在访问被允许的路径（如 onboarding 本身，或者个人设置），我们就**不要拦截**他。
     if (!user.currentOrgId && !user.isPlatformAdmin && !hasAnyOrg && !isAllowedPath) {
         return <Navigate to="/onboarding" replace />;
     }
@@ -171,6 +172,7 @@ const App: React.FC = () => {
                       <Route path="/developers" element={<Developers />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/register" element={<Register />} />
+                      <Route path="/privacy" element={<Privacy />} />
                       <Route path="/onboarding" element={
                         <ProtectedRoute>
                           <Onboarding />
