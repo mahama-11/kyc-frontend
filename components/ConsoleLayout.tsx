@@ -184,13 +184,6 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
         { icon: Users, label: t.console.team, path: '/console/team', show: !hasNoOrgs && can('team.read') },
         { icon: Settings, label: 'Org Settings', path: '/console/settings', show: !hasNoOrgs && can('org.update') },
       ]
-    },
-    {
-      title: 'Personal',
-      items: [
-        { icon: UserIcon, label: 'Profile', path: '/account/profile', show: true },
-        { icon: ShieldCheck, label: 'Security', path: '/account/security', show: true },
-      ]
     }
   ];
 
