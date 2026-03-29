@@ -201,7 +201,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       // 如果用户在 /console 根目录，我们应该把它踢到 /onboarding，而不是 profile，这样更符合强引导逻辑。
       // 注意：App.tsx 的 ProtectedRoute 已经拦截了 /console 到 /onboarding。
       // 如果用户还在 /console 内部的其他非 account 路由（比如通过浏览器历史回退进来的），也踢到 /onboarding
-      if (hasNoOrgs && !location.pathname.startsWith('/console/account/') && location.pathname !== '/onboarding') {
+      if (hasNoOrgs && !location.pathname.startsWith('/console/account') && location.pathname !== '/onboarding') {
           navigate('/onboarding', { replace: true });
       }
   }, [hasNoOrgs, location.pathname, navigate]);

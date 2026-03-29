@@ -89,7 +89,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowEmbed?: boolean
 
     // 只有当用户既没有激活组织，也没有任何组织列表时，才强制 onboarding
     // 我们必须确保用户在 /console 根目录下时，或者其他依赖 org 的路由下被拦截
-    const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/console/account/');
+    const isAllowedPath = location.pathname === '/onboarding' || location.pathname.startsWith('/console/account');
     const hasAnyOrg = (user.organizations && user.organizations.length > 0);
     
     // 如果没有组织，且访问的是 /console 根目录，我们其实更希望它去 onboarding
