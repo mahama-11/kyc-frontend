@@ -35,7 +35,7 @@ export const AttendancePunch: React.FC = () => {
         
         try {
             // Real API Call: match identity by phone suffix
-            const res = await AttendanceService.punchIdentityMatch(phoneSuffix);
+            const res = await AttendanceService.punchIdentityMatch(phoneSuffix) as any;
             
             setCachedName(res.name);
             setEmployeeIdNumber(res.id_number);

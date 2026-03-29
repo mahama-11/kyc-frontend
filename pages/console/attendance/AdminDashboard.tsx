@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { CONFIG } from '../../../config';
+import { CONFIG } from '../../../services/config';
 import { QRCodeSVG } from 'qrcode.react';
 
 export const AttendanceAdminDashboard: React.FC = () => {

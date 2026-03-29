@@ -74,7 +74,7 @@ export const AttendanceService = {
         return attendanceApi.post('/attendance/punch/identity', { query });
     },
 
-    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string }) => {
+    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_data?: string }) => {
         return attendanceApi.post('/attendance/punch', data);
     }
 };
