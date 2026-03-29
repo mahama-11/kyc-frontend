@@ -7,18 +7,18 @@ export type ToastType = 'success' | 'error' | 'info' | 'warning';
 interface Toast {
   id: string;
   type: ToastType;
-  message: string;
+  message: React.ReactNode;
   duration?: number;
 }
 
 interface ToastContextType {
-  addToast: (type: ToastType, message: string, duration?: number) => void;
+  addToast: (type: ToastType, message: React.ReactNode, duration?: number) => void;
   removeToast: (id: string) => void;
   toast: {
-      success: (msg: string) => void;
-      error: (msg: string) => void;
-      info: (msg: string) => void;
-      warning: (msg: string) => void;
+      success: (msg: React.ReactNode) => void;
+      error: (msg: React.ReactNode) => void;
+      info: (msg: React.ReactNode) => void;
+      warning: (msg: React.ReactNode) => void;
   }
 }
 
@@ -37,7 +37,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  const addToast = useCallback((type: ToastType, message: string, duration = 3000) => {
+  const addToast = useCallback((type: ToastType, message: React.ReactNode, duration = 3000) => {
     const id = Math.random().toString(36).substr(2, 9);
     setToasts(prev => [...prev, { id, type, message, duration }]);
 
@@ -47,10 +47,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [removeToast]);
 
   const toastHelpers = {
-      success: (msg: string) => addToast('success', msg),
-      error: (msg: string) => addToast('error', msg),
-      info: (msg: string) => addToast('info', msg),
-      warning: (msg: string) => addToast('warning', msg),
+      success: (msg: React.ReactNode) => addToast('success', msg),
+      error: (msg: React.ReactNode) => addToast('error', msg),
+      info: (msg: React.ReactNode) => addToast('info', msg),
+      warning: (msg: React.ReactNode) => addToast('warning', msg),
   };
 
   return (
@@ -76,7 +76,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 {t.type === 'warning' && <AlertTriangle size={20} />}
             </div>
             <div className="py-4 -ml-2 mr-4 flex-1">
-                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t.message}</p>
+                <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{t.message}</div>
             </div>
             <button 
                 onClick={() => removeToast(t.id)}

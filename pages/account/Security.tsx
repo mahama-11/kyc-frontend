@@ -173,9 +173,8 @@ export const Security: React.FC = () => {
                     <div className="flex flex-col gap-1">
                         <span className="font-semibold">Cannot delete account</span>
                         <span>{res.error}</span>
-                        <Link to="/console/settings" className="text-xs underline mt-1 w-fit hover:text-white">Go to Organization Settings</Link>
-                    </div>, 
-                    { duration: 6000 }
+                        <a href="/console/settings" className="text-xs underline mt-1 w-fit hover:text-slate-700 dark:hover:text-white">Go to Organization Settings</a>
+                    </div>
                 );
             } else {
                 toast.error(res.error || "Failed to delete account");
