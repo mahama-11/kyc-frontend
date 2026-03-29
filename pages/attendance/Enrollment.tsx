@@ -69,6 +69,21 @@ export const AttendanceEnrollment: React.FC = () => {
         const file = e.target.files?.[0];
         if (!file) return;
         
+        // Basic file validation
+        if (!file.type.startsWith('image/')) {
+            showToast("Please select a valid image file.");
+            // Reset input
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+        }
+
+        // 10MB limit
+        if (file.size > 10 * 1024 * 1024) {
+            showToast("Image size must be less than 10MB.");
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+        }
+        
         setIdImage(file);
         setIsLoading(true);
         
@@ -81,6 +96,8 @@ export const AttendanceEnrollment: React.FC = () => {
             setStep(2);
         } catch (err: any) {
             showToast(err.message || 'Failed to process ID card');
+            setIdImage(null); // Reset image on failure
+            if (fileInputRef.current) fileInputRef.current.value = '';
         } finally {
             setIsLoading(false);
         }

@@ -30,8 +30,29 @@ export const AttendancePunch: React.FC = () => {
     useEffect(() => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    setLocationText(`📍 Lat: ${position.coords.latitude.toFixed(4)}, Lng: ${position.coords.longitude.toFixed(4)}`);
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    try {
+                        // Reverse Geocoding using OpenStreetMap Nominatim (Free, no API key required for low volume)
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            // Extract a readable address (e.g., street name or building)
+                            const readableAddress = data.address?.road || data.address?.suburb || data.address?.neighbourhood || data.display_name?.split(',')[0];
+                            if (readableAddress) {
+                                setLocationText(`📍 ${readableAddress}`);
+                            } else {
+                                setLocationText(`📍 Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+                            }
+                        } else {
+                            setLocationText(`📍 Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+                        }
+                    } catch (e) {
+                        // Fallback to raw coordinates if reverse geocoding fails
+                        setLocationText(`📍 Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+                    }
                     setIsLocationReady(true);
                 },
                 (error) => {
@@ -220,7 +241,7 @@ export const AttendancePunch: React.FC = () => {
                 <div className="text-slate-500 mt-2 font-medium">
                     {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </div>
-                <div className={`mt-3 text-xs inline-flex items-center gap-1 px-3 py-1 rounded-full ${isLocationReady && locationText.includes('Lat') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                <div className={`mt-3 text-xs inline-flex items-center gap-1 px-3 py-1 rounded-full ${isLocationReady && !locationText.includes('denied') && !locationText.includes('error') && !locationText.includes('Checking') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                     {locationText}
                 </div>
             </div>
