@@ -118,7 +118,10 @@ export const AttendancePunch: React.FC = () => {
             // Extract the user-friendly error message from the backend response
             const errMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Identity not found. Are you enrolled?';
             
-            if (err.response?.status === 404) {
+            // Check specific business error codes based on response.go definitions
+            const code = err.response?.data?.code;
+            
+            if (code === 2008 || err.response?.status === 404) {
                 showToast("We couldn't find an employee with this phone number.");
             } else {
                 showToast(errMsg);

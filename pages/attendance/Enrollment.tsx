@@ -146,8 +146,11 @@ export const AttendanceEnrollment: React.FC = () => {
             localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
             navigate('/attendance/punch');
         } catch (err: any) {
-            // Handle 409 Conflict (Already enrolled) elegantly
-            if (err.response && err.response.data && err.response.data.code === 409) {
+            // Handle specific business errors via HTTP status code or our custom internal code
+            const code = err.response?.data?.code;
+            
+            // 409 Conflict or custom CodeAlreadyEnrolled (2009)
+            if (err.response?.status === 409 || code === 2009) {
                 showToast("You are already enrolled! Redirecting to punch-in page...");
                 
                 // Cache their info anyway since we know who they are
@@ -159,7 +162,7 @@ export const AttendanceEnrollment: React.FC = () => {
                     navigate('/attendance/punch' + window.location.search);
                 }, 2000);
             } else {
-                showToast(err.response?.data?.message || err.message || 'Failed to enroll');
+                showToast(err.response?.data?.message || err.response?.data?.error || err.message || 'Enrollment failed');
             }
         } finally {
             setIsLoading(false);
