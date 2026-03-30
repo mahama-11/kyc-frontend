@@ -111,10 +111,12 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
   
   // Auto-start logic
   useEffect(() => {
-    if (autoStart && sessionState === 'idle' && token) {
+    // To prevent infinite loop if session creation fails and resets to idle:
+    // Only auto-start once per mount/token change.
+    if (autoStart && sessionState === 'idle' && token && !isStartingRef.current && !error) {
       startSession();
     }
-  }, [autoStart, sessionState, token]);
+  }, [autoStart, sessionState, token, error]);
 
   // Cleanup on unmount
   useEffect(() => {

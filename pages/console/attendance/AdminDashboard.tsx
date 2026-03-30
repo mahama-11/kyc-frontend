@@ -11,6 +11,12 @@ export const AttendanceAdminDashboard: React.FC = () => {
     const [magicLinks, setMagicLinks] = useState<{ token: string, enroll_url: string, punch_url: string } | null>(null);
     const [records, setRecords] = useState<any[]>([]);
     const [error, setError] = useState('');
+    
+    // Pagination and Filtering states
+    const [currentPage, setCurrentPage] = useState(1);
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [typeFilter, setTypeFilter] = useState('all');
+    const recordsPerPage = 10;
 
     // Fetch existing magic link on component mount
     React.useEffect(() => {
@@ -27,13 +33,23 @@ export const AttendanceAdminDashboard: React.FC = () => {
                 params: { org_id: user.currentOrgId },
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
-            if (res.data.success && res.data.data) {
+            if (res.data.code === 200 && res.data.data) {
                 setRecords(res.data.data);
             }
         } catch (err) {
             console.error("Failed to fetch records", err);
         }
     };
+
+    // Filter and Paginate Records
+    const filteredRecords = records.filter(r => {
+        const matchStatus = statusFilter === 'all' || r.status === statusFilter;
+        const matchType = typeFilter === 'all' || r.punch_type === typeFilter;
+        return matchStatus && matchType;
+    });
+    
+    const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+    const paginatedRecords = filteredRecords.slice((currentPage - 1) * recordsPerPage, currentPage * recordsPerPage);
 
     const generateMagicLink = async (forceRotate = false) => {
         if (!user || !user.currentOrgId) {
@@ -190,7 +206,28 @@ export const AttendanceAdminDashboard: React.FC = () => {
                     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                         <div className="flex justify-between items-center mb-6">
                             <h2 className="text-lg font-bold text-slate-800">Recent Punch Records</h2>
-                            <button className="text-sm text-blue-600 hover:underline font-medium">Export CSV</button>
+                            <div className="flex gap-4">
+                                <select 
+                                    className="text-sm border-slate-200 rounded-lg text-slate-600 focus:ring-blue-500 focus:border-blue-500"
+                                    value={typeFilter}
+                                    onChange={e => { setTypeFilter(e.target.value); setCurrentPage(1); }}
+                                >
+                                    <option value="all">All Types</option>
+                                    <option value="in">Punch In</option>
+                                    <option value="out">Punch Out</option>
+                                </select>
+                                <select 
+                                    className="text-sm border-slate-200 rounded-lg text-slate-600 focus:ring-blue-500 focus:border-blue-500"
+                                    value={statusFilter}
+                                    onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+                                >
+                                    <option value="all">All Status</option>
+                                    <option value="success">Success</option>
+                                    <option value="manual_review">Manual Review</option>
+                                    <option value="failed">Failed</option>
+                                </select>
+                                <button className="text-sm text-blue-600 hover:underline font-medium px-2">Export CSV</button>
+                            </div>
                         </div>
                         {records.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-16 text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
@@ -201,7 +238,8 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                 <p className="text-sm mt-1">Data will populate here once employees start using the H5 App.</p>
                             </div>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <>
+                                <div className="overflow-x-auto">
                                 <table className="w-full text-left text-sm">
                                     <thead className="text-slate-500 border-b border-slate-200">
                                         <tr>
@@ -213,7 +251,7 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
-                                        {records.map((r, i) => (
+                                        {paginatedRecords.length > 0 ? paginatedRecords.map((r, i) => (
                                             <tr key={i} className="hover:bg-slate-50">
                                                 <td className="py-3 text-slate-800 font-bold">{r.employee?.name || 'Unknown'}</td>
                                                 <td className="py-3 text-slate-500 font-mono text-xs">{r.employee?.id_number || r.employee_id}</td>
@@ -224,15 +262,51 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                                     </span>
                                                 </td>
                                                 <td className="py-3">
-                                                    <span className={`px-2 py-1 rounded-md text-xs font-medium ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                                                        {r.status}
+                                                    <span className={`px-2 py-1 rounded-md text-xs font-medium ${
+                                                        r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 
+                                                        r.status === 'manual_review' ? 'bg-amber-100 text-amber-700' :
+                                                        'bg-rose-100 text-rose-700'
+                                                    }`}>
+                                                        {r.status === 'manual_review' ? 'Review Needed' : r.status.charAt(0).toUpperCase() + r.status.slice(1)}
                                                     </span>
                                                 </td>
                                             </tr>
-                                        ))}
+                                        )) : (
+                                            <tr>
+                                                <td colSpan={5} className="py-8 text-center text-slate-400">
+                                                    No records match the current filters.
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
+                            
+                            {/* Pagination Controls */}
+                            {totalPages > 1 && (
+                                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+                                    <div className="text-sm text-slate-500">
+                                        Showing {(currentPage - 1) * recordsPerPage + 1} to {Math.min(currentPage * recordsPerPage, filteredRecords.length)} of {filteredRecords.length} records
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button 
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 border border-slate-200 rounded text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            Previous
+                                        </button>
+                                        <button 
+                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="px-3 py-1 border border-slate-200 rounded text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            Next
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </>
                         )}
                     </div>
                 </div>
