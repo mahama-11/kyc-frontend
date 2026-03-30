@@ -95,13 +95,14 @@ export const AttendanceService = {
         return res.data;
     },
 
-    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_file?: File | Blob }) => {
+    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_file?: File | Blob, liveness_task_id?: string }) => {
         const formData = new FormData();
         formData.append('id_number', data.id_number);
         formData.append('punch_type', data.punch_type);
         if (data.fallback_mode !== undefined) formData.append('fallback_mode', String(data.fallback_mode));
         if (data.latitude !== undefined) formData.append('latitude', String(data.latitude));
         if (data.longitude !== undefined) formData.append('longitude', String(data.longitude));
+        if (data.liveness_task_id) formData.append('liveness_task_id', data.liveness_task_id);
         
         // Append the file directly as binary
         if (data.liveness_file) {

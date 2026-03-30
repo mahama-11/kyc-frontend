@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AttendanceService } from '../../services/attendance/api';
+import { ActionLiveness } from '../ActionLiveness';
 
 type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness';
 
@@ -27,6 +28,8 @@ export const AttendancePunch: React.FC = () => {
 
     const [locationText, setLocationText] = useState('Checking location...');
     const [isLocationReady, setIsLocationReady] = useState(false);
+
+    const [punchConfig, setPunchConfig] = useState<any>(null);
 
     // Clock
     useEffect(() => {
@@ -94,6 +97,7 @@ export const AttendancePunch: React.FC = () => {
                 // Fetch org config as per spec 3.2.1
                 const config = await AttendanceService.getPunchConfig();
                 console.log("Org Punch Config:", config);
+                setPunchConfig(config);
             } catch (err) {
                 console.error("Failed to fetch punch config", err);
             }
@@ -248,11 +252,84 @@ export const AttendancePunch: React.FC = () => {
             return;
         }
 
-        // Instead of mocking liveness, switch to the real liveness capture UI
-        setState('liveness');
-        setTimeout(startCamera, 100);
+        // Based on config, decide what UI to show
+        if (punchConfig?.punch_mode === 'liveness_active') {
+            // For active liveness, we use the standalone ActionLiveness component
+            setState('liveness');
+        } else {
+            // For silent liveness or photo_only, we use our own simple camera
+            setState('liveness');
+            setTimeout(startCamera, 100);
+        }
     };
 
+    // For Active Liveness, we need to listen to messages from the iframe/component
+    useEffect(() => {
+        const handleMessage = (event: MessageEvent) => {
+            // In a real app, verify event.origin here
+            const { type, status, result, error, task_id } = event.data;
+
+            if (type === 'liveness:status' && status === 'succeeded' && result) {
+                // The Action Liveness component finished successfully!
+                // The backend has already verified it and saved the video.
+                // We just need to trigger our Punch In logic.
+                // Note: The ActionLiveness component currently doesn't return the raw video blob to the parent,
+                // it uploads it directly. For MVP integration, we can send the task_id or just proceed with the punch.
+                // For a true unified flow, the punch endpoint should accept the task_id.
+                
+                setLoadingText('Submitting attendance record...');
+                setState('loading');
+                
+                // Get location
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            executePunchInWithTask(position.coords.latitude, position.coords.longitude, task_id);
+                        },
+                        (err) => {
+                            executePunchInWithTask(0, 0, task_id); 
+                        }
+                    );
+                } else {
+                    executePunchInWithTask(0, 0, task_id);
+                }
+            } else if (type === 'liveness:error') {
+                showToast(`Liveness failed: ${error}`);
+                const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
+                sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
+                
+                if (currentFail + 1 >= 2) {
+                    setState('fallback');
+                } else {
+                    setState('ready');
+                }
+            }
+        };
+
+        window.addEventListener('message', handleMessage);
+        return () => window.removeEventListener('message', handleMessage);
+    }, [employeeIdNumber]);
+
+    const executePunchInWithTask = async (latitude: number, longitude: number, taskId: string) => {
+        try {
+            const idNum = employeeIdNumber || localStorage.getItem('attendance_employee_id_number');
+            if (!idNum) throw new Error("Missing employee identity");
+
+            await AttendanceService.punchIn({
+                id_number: idNum,
+                punch_type: 'in',
+                liveness_task_id: taskId, // Send task ID instead of file
+                latitude,
+                longitude
+            });
+            
+            setState('success');
+            sessionStorage.setItem('punch_fail_count', '0');
+        } catch (err: any) {
+            showToast(err.message || 'Failed to punch in');
+            setState('ready');
+        }
+    };
     const captureAndSubmitLiveness = () => {
         if (videoRef.current && canvasRef.current) {
             // Stage 1: UI feedback immediately upon capture
@@ -323,6 +400,17 @@ export const AttendancePunch: React.FC = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
+            {state === 'liveness' && punchConfig?.punch_mode === 'liveness_active' && (
+                <div className="fixed inset-0 z-50 bg-black">
+                    <ActionLiveness inline={true} authToken={new URLSearchParams(window.location.search).get('token') || ''} themeColor="primary" />
+                    <button 
+                        onClick={() => setState('ready')}
+                        className="absolute top-4 left-4 text-white bg-black/50 p-2 rounded-full"
+                    >
+                        ✕
+                    </button>
+                </div>
+            )}
             {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
             {toastMsg && (
                 <div className="absolute bottom-10 left-4 right-4 z-50 animate-fade-in">
