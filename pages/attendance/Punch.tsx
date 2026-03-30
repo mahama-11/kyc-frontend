@@ -247,6 +247,13 @@ export const AttendancePunch: React.FC = () => {
     const handlePunch = () => {
         // Based on config, decide what UI to show
         if (punchConfig?.punch_mode === 'liveness_active') {
+            // Check if we have the token
+            const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
+            if (!t) {
+                showToast("Missing authentication token");
+                return;
+            }
+            
             // For active liveness, we use the standalone ActionLiveness component
             setState('liveness');
         } else {
@@ -399,7 +406,8 @@ export const AttendancePunch: React.FC = () => {
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
             {state === 'liveness' && punchConfig?.punch_mode === 'liveness_active' && (
-                <div className="fixed inset-0 z-50 bg-black flex flex-col">
+                <div className="fixed inset-0 z-[100] bg-black flex flex-col w-full h-full">
+                    {/* Render the full component. It starts in 'idle' mode showing the IntroView which has a Start button */}
                     <ActionLiveness 
                         inline={true} 
                         // The magic link token in the URL is what gives us access to the attendance APIs.
@@ -409,7 +417,7 @@ export const AttendancePunch: React.FC = () => {
                     />
                     <button 
                         onClick={() => setState('ready')}
-                        className="absolute top-4 left-4 text-white bg-black/50 p-2 rounded-full z-[60]"
+                        className="absolute top-4 left-4 text-white bg-black/50 p-2 rounded-full z-[110]"
                     >
                         ✕
                     </button>
