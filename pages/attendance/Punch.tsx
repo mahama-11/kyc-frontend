@@ -261,15 +261,19 @@ export const AttendancePunch: React.FC = () => {
     useEffect(() => {
         const handleMessage = (event: MessageEvent) => {
             // In a real app, verify event.origin here
-            const { type, status, result, error, task_id } = event.data;
+            const { type, status, result, error } = event.data;
 
-            if (type === 'liveness:status' && status === 'succeeded' && result) {
+            if (type === 'liveness:done' && result) {
                 // The Action Liveness component finished successfully!
-                // The backend has already verified it and saved the video.
                 // We just need to trigger our Punch In logic.
-                // Note: The ActionLiveness component currently doesn't return the raw video blob to the parent,
-                // it uploads it directly. For MVP integration, we can send the task_id or just proceed with the punch.
-                // For a true unified flow, the punch endpoint should accept the task_id.
+                // The actual task ID is inside the result object returned by the component
+                const taskId = result.request_id || result.task_id;
+                
+                if (!taskId) {
+                    showToast('Liveness succeeded but missing task ID');
+                    setState('ready');
+                    return;
+                }
                 
                 setLoadingText('Submitting attendance record...');
                 setState('loading');
@@ -278,14 +282,14 @@ export const AttendancePunch: React.FC = () => {
                 if (navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
                         (position) => {
-                            executePunchInWithTask(position.coords.latitude, position.coords.longitude, task_id);
+                            executePunchInWithTask(position.coords.latitude, position.coords.longitude, taskId);
                         },
                         (err) => {
-                            executePunchInWithTask(0, 0, task_id); 
+                            executePunchInWithTask(0, 0, taskId); 
                         }
                     );
                 } else {
-                    executePunchInWithTask(0, 0, task_id);
+                    executePunchInWithTask(0, 0, taskId);
                 }
             } else if (type === 'liveness:error') {
                 showToast(`Liveness failed: ${error}`);
