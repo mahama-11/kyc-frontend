@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AttendanceService } from '../../services/attendance/api';
 import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
+import { Camera, CheckCircle, Clock, MapPin, MapPinOff, ShieldCheck, UserCheck, Smartphone, Check, User, AlertCircle, ScanFace } from 'lucide-react';
 
 type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness' | 'liveness_failed';
 type LivenessInnerState = 'idle' | 'starting' | 'recording' | 'uploading' | 'verifying' | 'success' | 'error';
@@ -183,13 +184,44 @@ export const AttendancePunch: React.FC = () => {
             }
 
             setLivenessState('verifying');
-            // Since it's MVP, we assume success immediately or poll
-            // For now, let's just proceed with punch
-            stopCamera();
-            setLivenessState('success');
             
-            // Execute Punch
-            executePunch(sid);
+            // Poll for verification result
+            let attempts = 0;
+            const maxAttempts = 30;
+
+            const poll = async (): Promise<boolean> => {
+                try {
+                    const verifyRes = await client.post<any>('/kyc/liveness/action/verify', { session_id: sid });
+                    if (verifyRes.success && verifyRes.data) {
+                        const res = verifyRes.data;
+                        if (res.status === 'succeeded') {
+                            return true;
+                        } else if (res.status === 'failed') {
+                            return false;
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Polling error:", e);
+                }
+
+                attempts++;
+                if (attempts >= maxAttempts) {
+                    throw new Error('Verification timeout');
+                }
+
+                await new Promise(r => setTimeout(r, 1000));
+                return poll();
+            };
+
+            const isSuccess = await poll();
+            stopCamera();
+
+            if (isSuccess) {
+                setLivenessState('success');
+                executePunch(sid);
+            } else {
+                throw new Error("Liveness check failed");
+            }
 
         } catch (err: any) {
             console.error(err);
@@ -695,16 +727,21 @@ export const AttendancePunch: React.FC = () => {
 
             {/* Header / Time */}
             <div className="pt-12 pb-8 px-6 text-center relative z-10">
-                <div className="text-5xl font-light text-slate-800 tracking-tight tabular-nums">
-                    {currentTime.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })}
+                <div className="text-5xl font-light text-slate-800 tracking-tight tabular-nums flex justify-center items-baseline">
+                    <span>{currentTime.getHours().toString().padStart(2, '0')}:{currentTime.getMinutes().toString().padStart(2, '0')}</span>
                     <span className="text-2xl text-slate-400 ml-1">
-                        :{currentTime.toLocaleTimeString('en-US', { hour12: false, second: '2-digit' })}
+                        :{currentTime.getSeconds().toString().padStart(2, '0')}
                     </span>
                 </div>
                 <div className="text-slate-500 mt-2 font-medium">
                     {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </div>
-                <div className={`mt-3 text-xs inline-flex items-center gap-1 px-3 py-1 rounded-full ${isLocationReady && !locationText.includes('denied') && !locationText.includes('error') && !locationText.includes('Checking') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                <div className={`mt-3 text-xs inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ${isLocationReady && !locationText.includes('denied') && !locationText.includes('error') && !locationText.includes('Checking') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    {isLocationReady && !locationText.includes('denied') && !locationText.includes('error') && !locationText.includes('Checking') ? (
+                        <MapPin className="w-3.5 h-3.5" />
+                    ) : (
+                        <MapPinOff className="w-3.5 h-3.5" />
+                    )}
                     {locationText}
                 </div>
             </div>
@@ -714,10 +751,8 @@ export const AttendancePunch: React.FC = () => {
                 
                 {state === 'identity_check' && (
                     <div className="w-full max-w-sm animate-fade-in flex flex-col items-center">
-                        <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-blue-500 mb-6">
-                            <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
-                            </svg>
+                        <div className="w-20 h-20 bg-white rounded-2xl shadow-sm flex items-center justify-center text-blue-500 mb-6 border border-slate-100">
+                            <UserCheck className="w-10 h-10" />
                         </div>
                         <h2 className="text-xl font-bold text-slate-900 mb-2">Identify Yourself</h2>
                         <p className="text-slate-500 text-sm text-center mb-8">Enter the last 4 digits of your phone number to verify your identity.</p>
@@ -748,12 +783,10 @@ export const AttendancePunch: React.FC = () => {
                 {state === 'ready' && (
                     <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
                         <div className="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6 shadow-inner relative">
-                            <svg className="w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
+                            <User className="w-10 h-10 text-blue-600" />
                             <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm">
                                 <div className="w-6 h-6 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
-                                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                                    <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
                                 </div>
                             </div>
                         </div>
@@ -763,13 +796,12 @@ export const AttendancePunch: React.FC = () => {
 
                         <button 
                             onClick={handlePunch}
-                            className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-600/30 hover:bg-blue-700 hover:shadow-blue-600/40 active:scale-95 transition-all flex items-center justify-center gap-2"
+                            disabled={!isLocationReady || loadingText !== 'Processing...'}
+                            className="group relative w-48 h-48 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 text-white font-bold text-2xl shadow-[0_10px_40px_-10px_rgba(37,99,235,0.5)] flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed border-4 border-white"
                         >
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            Punch In
+                            <ScanFace className="w-10 h-10 mb-2 opacity-90 group-hover:scale-110 transition-transform" />
+                            <span>Punch In</span>
+                            <div className="absolute inset-0 rounded-full border-[12px] border-blue-500/20 animate-pulse pointer-events-none"></div>
                         </button>
 
                         <button 
@@ -833,9 +865,7 @@ export const AttendancePunch: React.FC = () => {
                                 onChange={handleFallbackPhoto} 
                             />
                             <div className="w-full bg-orange-500 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/30">
-                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                </svg>
+                                <Camera className="w-6 h-6" />
                                 Take Photo to Punch
                             </div>
                         </div>
@@ -868,12 +898,10 @@ export const AttendancePunch: React.FC = () => {
                 {state === 'success' && (
                     <div className="w-full flex flex-col items-center animate-fade-in">
                         <div className="w-24 h-24 bg-emerald-500 text-white rounded-full flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/30">
-                            <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
+                            <CheckCircle className="w-12 h-12" />
                         </div>
                         <h2 className="text-3xl font-bold text-slate-900 mb-2">Success!</h2>
-                        <p className="text-slate-500 mb-1">Punched in at {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                        <p className="text-slate-500 mb-1">Punched in at {currentTime.getHours().toString().padStart(2, '0')}:{currentTime.getMinutes().toString().padStart(2, '0')}</p>
                         
                         <div className="mt-12 w-full max-w-xs space-y-3">
                             <button 
