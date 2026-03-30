@@ -142,7 +142,7 @@ export const AttendanceEnrollment: React.FC = () => {
             const res = await fetch(faceImage as string);
             const blob = await res.blob();
 
-            await AttendanceService.submitEnrollment({
+            const enrollRes = await AttendanceService.submitEnrollment({
                 session_id: sessionId,
                 id_number: ocrData.id_number,
                 name: ocrData.name,
@@ -156,6 +156,9 @@ export const AttendanceEnrollment: React.FC = () => {
             // Success! Save identity for quick punch-in
             localStorage.setItem('attendance_employee_name', ocrData.name);
             localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
+            if (enrollRes.data && enrollRes.data.employee_no) {
+                localStorage.setItem('attendance_employee_no', enrollRes.data.employee_no);
+            }
             navigate('/attendance/punch');
         } catch (err: any) {
             // Handle specific business errors via HTTP status code or our custom internal code
@@ -168,6 +171,9 @@ export const AttendanceEnrollment: React.FC = () => {
                 // Cache their info anyway since we know who they are
                 localStorage.setItem('attendance_employee_name', ocrData.name);
                 localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
+                if (err.response?.data?.data?.employee_no) {
+                    localStorage.setItem('attendance_employee_no', err.response.data.data.employee_no);
+                }
                 
                 // Redirect after a short delay so they can read the toast
                 setTimeout(() => {

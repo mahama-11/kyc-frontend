@@ -30,8 +30,12 @@ export const AttendancePunch: React.FC = () => {
         try {
             const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
             const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: t || '' });
-            // The ApiClient.get method only takes one argument (the URL). Query params should be appended to the URL.
-            const url = `/attendance/self/records?id_number=${encodeURIComponent(employeeIdNumber || '')}`;
+            
+            // Prefer employee_no if available, fallback to id_number for backward compatibility
+            const employeeNo = localStorage.getItem('attendance_employee_no');
+            const identParam = employeeNo ? `employee_no=${encodeURIComponent(employeeNo)}` : `id_number=${encodeURIComponent(employeeIdNumber || '')}`;
+            
+            const url = `/attendance/self/records?${identParam}`;
             const res = await client.get<any>(url);
             if (res.success && res.data) {
                 setMyRecords(res.data);
@@ -368,10 +372,11 @@ export const AttendancePunch: React.FC = () => {
             // Device Trust: Check if we have cached credentials
             const savedName = localStorage.getItem('attendance_employee_name');
             const savedId = localStorage.getItem('attendance_employee_id_number');
+            const savedNo = localStorage.getItem('attendance_employee_no');
             
-            if (savedName && savedId) {
+            if (savedName && (savedId || savedNo)) {
                 setCachedName(savedName);
-                setEmployeeIdNumber(savedId);
+                setEmployeeIdNumber(savedId); // Keep this for backward compatibility in state if needed
                 setState('ready'); // Skip identity check
             } else {
                 setState('identity_check');
@@ -397,6 +402,9 @@ export const AttendancePunch: React.FC = () => {
             // Cache it
             localStorage.setItem('attendance_employee_name', res.name);
             localStorage.setItem('attendance_employee_id_number', res.id_number);
+            if (res.employee_no) {
+                localStorage.setItem('attendance_employee_no', res.employee_no);
+            }
             
             setState('ready');
         } catch (err: any) {
@@ -419,6 +427,7 @@ export const AttendancePunch: React.FC = () => {
     const handleSwitchIdentity = () => {
         localStorage.removeItem('attendance_employee_name');
         localStorage.removeItem('attendance_employee_id_number');
+        localStorage.removeItem('attendance_employee_no');
         setCachedName(null);
         setEmployeeIdNumber(null);
         setPhoneSuffix('');
@@ -534,7 +543,7 @@ export const AttendancePunch: React.FC = () => {
 
     const executePunchInWithTask = async (latitude: number, longitude: number, taskId: string) => {
         try {
-            const idNum = employeeIdNumber || localStorage.getItem('attendance_employee_id_number');
+            const idNum = localStorage.getItem('attendance_employee_no') || employeeIdNumber || localStorage.getItem('attendance_employee_id_number');
             if (!idNum) throw new Error("Missing employee identity");
 
             await AttendanceService.punchIn({
