@@ -12,6 +12,7 @@ export const AttendanceEnrollment: React.FC = () => {
     const [idImage, setIdImage] = useState<File | null>(null);
     const [faceImage, setFaceImage] = useState<string | null>(null);
     const [agreed, setAgreed] = useState(false);
+    const [isCameraActive, setIsCameraActive] = useState(false);
     
     // Data States
     const [ocrData, setOcrData] = useState<any>({ id_number: '', name: '', phone: '' });
@@ -34,19 +35,22 @@ export const AttendanceEnrollment: React.FC = () => {
                 const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
                 if (videoRef.current) {
                     videoRef.current.srcObject = stream;
+                    setIsCameraActive(true);
                 }
             } catch (err: any) {
                 console.error("Camera access denied", err);
+                setIsCameraActive(false);
                 if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-                    showToast("Camera access was denied. Please allow camera access in your browser settings to continue.");
+                    showToast("Camera access is blocked. Please tap the 'Aa' or lock icon in your browser's address bar to allow camera access, then refresh the page.");
                 } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-                    showToast("No camera device found on this device.");
+                    showToast("No camera found. Please ensure your device has a working front-facing camera.");
                 } else {
                     showToast("Failed to access camera: " + err.message);
                 }
             }
         } else {
-            showToast("Your browser does not support camera access.");
+            setIsCameraActive(false);
+            showToast("Your browser does not support camera access. Please use a modern browser like Safari or Chrome.");
         }
     };
 
@@ -54,6 +58,7 @@ export const AttendanceEnrollment: React.FC = () => {
         if (videoRef.current && videoRef.current.srcObject) {
             const stream = videoRef.current.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
+            setIsCameraActive(false);
         }
     };
 
@@ -149,13 +154,15 @@ export const AttendanceEnrollment: React.FC = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-white relative">
-            {/* Custom Toast - Moved to bottom with better styling */}
+            {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
             {toastMsg && (
-                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 backdrop-blur text-white px-6 py-3.5 rounded-2xl shadow-2xl text-sm animate-fade-in whitespace-nowrap flex items-center gap-2 border border-white/10">
-                    <svg className="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    {toastMsg}
+                <div className="absolute bottom-10 left-4 right-4 z-50 animate-fade-in">
+                    <div className="bg-slate-900/95 backdrop-blur text-white px-4 py-3.5 rounded-2xl shadow-2xl text-sm flex items-start gap-3 border border-white/10 mx-auto max-w-sm w-full">
+                        <svg className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span className="leading-relaxed whitespace-normal break-words">{toastMsg}</span>
+                    </div>
                 </div>
             )}
             {/* Header */}
@@ -353,7 +360,8 @@ export const AttendanceEnrollment: React.FC = () => {
                             {!faceImage ? (
                                 <button 
                                     onClick={handleCaptureFace}
-                                    className="px-6 py-2 bg-blue-100 text-blue-700 font-bold rounded-full hover:bg-blue-200 transition-colors"
+                                    disabled={!isCameraActive}
+                                    className="px-6 py-2 bg-blue-100 text-blue-700 font-bold rounded-full hover:bg-blue-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Capture Face
                                 </button>
@@ -386,7 +394,7 @@ export const AttendanceEnrollment: React.FC = () => {
 
                         <button 
                             onClick={handleSubmit}
-                            disabled={!agreed || !faceImage || isLoading}
+                            disabled={isLoading || !agreed || !faceImage}
                             className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isLoading ? 'Enrolling...' : 'Submit & Complete'}

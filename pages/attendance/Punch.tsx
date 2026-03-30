@@ -14,6 +14,7 @@ export const AttendancePunch: React.FC = () => {
     // Camera Refs for Liveness
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const [isCameraActive, setIsCameraActive] = useState(false);
 
     // Custom Toast State
     const [toastMsg, setToastMsg] = useState('');
@@ -184,15 +185,25 @@ export const AttendancePunch: React.FC = () => {
                 const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
                 if (videoRef.current) {
                     videoRef.current.srcObject = stream;
+                    setIsCameraActive(true);
                 }
             } catch (err: any) {
                 console.error("Camera access denied", err);
-                showToast("Camera access is required for liveness detection.");
-                setState('ready');
+                setIsCameraActive(false);
+                
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    showToast("Camera access is blocked. Please tap the 'Aa' or lock icon in your browser's address bar to allow camera access, then refresh the page.");
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    showToast("No camera found. Please ensure your device has a working front-facing camera.");
+                } else {
+                    showToast("Failed to access camera: " + err.message);
+                }
+                
+                // Keep them in liveness state so they can see the error and the retry/cancel buttons
             }
         } else {
-            showToast("Your browser does not support camera access.");
-            setState('ready');
+            setIsCameraActive(false);
+            showToast("Your browser does not support camera access. Please use a modern browser like Safari or Chrome.");
         }
     };
 
@@ -200,6 +211,7 @@ export const AttendancePunch: React.FC = () => {
         if (videoRef.current && videoRef.current.srcObject) {
             const stream = videoRef.current.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
+            setIsCameraActive(false);
         }
     };
 
@@ -271,13 +283,15 @@ export const AttendancePunch: React.FC = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
-            {/* Custom Toast - Moved to bottom with better styling */}
+            {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
             {toastMsg && (
-                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 backdrop-blur text-white px-6 py-3.5 rounded-2xl shadow-2xl text-sm animate-fade-in whitespace-nowrap flex items-center gap-2 border border-white/10">
-                    <svg className="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    {toastMsg}
+                <div className="absolute bottom-10 left-4 right-4 z-50 animate-fade-in">
+                    <div className="bg-slate-900/95 backdrop-blur text-white px-4 py-3.5 rounded-2xl shadow-2xl text-sm flex items-start gap-3 border border-white/10 mx-auto max-w-sm w-full">
+                        <svg className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span className="leading-relaxed whitespace-normal break-words">{toastMsg}</span>
+                    </div>
                 </div>
             )}
             {/* Background Decorations */}
@@ -386,7 +400,8 @@ export const AttendancePunch: React.FC = () => {
 
                         <button 
                             onClick={captureAndSubmitLiveness}
-                            className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-600/30 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                            disabled={!isCameraActive}
+                            className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-600/30 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                         >
                             Verify & Punch In
                         </button>
