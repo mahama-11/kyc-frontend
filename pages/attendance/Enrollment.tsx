@@ -130,13 +130,17 @@ export const AttendanceEnrollment: React.FC = () => {
     const handleSubmit = async () => {
         setIsLoading(true);
         try {
+            // Convert base64 to Blob for standard multipart/form-data upload
+            const res = await fetch(faceImage as string);
+            const blob = await res.blob();
+
             await AttendanceService.submitEnrollment({
                 session_id: sessionId,
                 id_number: ocrData.id_number,
                 name: ocrData.name,
                 phone: ocrData.phone,
                 id_type: idType,
-                face_image: faceImage,
+                face_file: blob,
                 final_fields: ocrData,
                 raw_ocr_json: rawOcrJson
             });

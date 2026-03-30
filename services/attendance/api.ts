@@ -62,8 +62,22 @@ export const AttendanceService = {
         });
     },
 
-    submitEnrollment: async (data: any) => {
-        return attendanceApi.post('/attendance/enroll/submit', data);
+    submitEnrollment: async (data: { session_id: string, id_number: string, name: string, phone: string, face_file: File | Blob, id_type?: string, final_fields?: any, raw_ocr_json?: string }) => {
+        const formData = new FormData();
+        formData.append('session_id', data.session_id);
+        formData.append('id_number', data.id_number);
+        formData.append('name', data.name);
+        formData.append('phone', data.phone);
+        formData.append('face_image', data.face_file, 'enroll_face.jpg');
+        
+        if (data.id_type) formData.append('id_type', data.id_type);
+        if (data.final_fields) formData.append('final_fields', JSON.stringify(data.final_fields));
+        if (data.raw_ocr_json) formData.append('raw_ocr_json', data.raw_ocr_json);
+
+        return attendanceApi.post('/attendance/enroll/submit', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30000
+        });
     },
 
     // 2. Punch-in
