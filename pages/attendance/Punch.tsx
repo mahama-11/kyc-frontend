@@ -399,11 +399,17 @@ export const AttendancePunch: React.FC = () => {
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
             {state === 'liveness' && punchConfig?.punch_mode === 'liveness_active' && (
-                <div className="fixed inset-0 z-50 bg-black">
-                    <ActionLiveness inline={true} authToken={new URLSearchParams(window.location.search).get('token') || ''} themeColor="primary" />
+                <div className="fixed inset-0 z-50 bg-black flex flex-col">
+                    <ActionLiveness 
+                        inline={true} 
+                        // The magic link token in the URL is what gives us access to the attendance APIs.
+                        // ActionLiveness uses this token to call /kyc/liveness/action/session etc.
+                        authToken={sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token') || ''} 
+                        themeColor="primary" 
+                    />
                     <button 
                         onClick={() => setState('ready')}
-                        className="absolute top-4 left-4 text-white bg-black/50 p-2 rounded-full"
+                        className="absolute top-4 left-4 text-white bg-black/50 p-2 rounded-full z-[60]"
                     >
                         ✕
                     </button>
