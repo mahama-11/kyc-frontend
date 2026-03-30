@@ -98,7 +98,7 @@ export const AttendancePunch: React.FC = () => {
                 setCountdown(currentCount);
                 if (currentCount <= 0) {
                     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-                    startRecording(stream, response.data.session_id);
+                    startRecording(stream, response.data.session_id, response.data.actions.length);
                 }
             }, 1000);
 
@@ -110,7 +110,7 @@ export const AttendancePunch: React.FC = () => {
         }
     };
 
-    const startRecording = (stream: MediaStream, sid: string) => {
+    const startRecording = (stream: MediaStream, sid: string, actionsCount: number) => {
         try {
             const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
             const recorder = new MediaRecorder(stream, { mimeType });
@@ -127,11 +127,11 @@ export const AttendancePunch: React.FC = () => {
 
             recorder.start(200);
 
-            // Action sequence logic
+            // Action sequence logic aligned with Playground (2 seconds per action)
             let actionIdx = 0;
             const nextAction = () => {
                 actionIdx++;
-                if (actionIdx >= livenessActions.length) {
+                if (actionIdx >= actionsCount) {
                     if (actionTimerRef.current) clearInterval(actionTimerRef.current);
                     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
                         mediaRecorderRef.current.stop();
@@ -141,8 +141,8 @@ export const AttendancePunch: React.FC = () => {
                 }
             };
 
-            // Assuming 3 seconds per action
-            actionTimerRef.current = setInterval(nextAction, 3000);
+            // Playground uses 2 seconds per action
+            actionTimerRef.current = setInterval(nextAction, 2000);
 
         } catch (e) {
             console.error(e);
@@ -161,7 +161,7 @@ export const AttendancePunch: React.FC = () => {
             const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
             const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: t || '' });
 
-            const response = await client.post<any>('/kyc/liveness/action/upload', formData);
+            const response = await client.postFormData<any>('/kyc/liveness/action/upload', formData);
 
             if (!response.success) {
                 // If it's a quota issue, it will throw, handled in catch
@@ -554,7 +554,7 @@ export const AttendancePunch: React.FC = () => {
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
             {state === 'liveness' && getEffectiveMode() === 'liveness_active' && (
-                <div className="w-full max-w-sm flex flex-col items-center animate-fade-in z-[100] mt-10">
+                <div className="w-full max-w-sm flex flex-col items-center mx-auto animate-fade-in z-[100] mt-10">
                     <h2 className="text-xl font-bold text-slate-800 mb-2">Liveness Check</h2>
                     <p className="text-slate-500 mb-8 text-center text-sm">
                         {livenessState === 'starting' && "Initializing camera..."}
@@ -687,7 +687,7 @@ export const AttendancePunch: React.FC = () => {
                 )}
 
                 {state === 'liveness' && getEffectiveMode() !== 'liveness_active' && (
-                    <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
+                    <div className="w-full max-w-sm flex flex-col items-center mx-auto animate-fade-in">
                         <h2 className="text-xl font-bold text-slate-800 mb-2">Face Verification</h2>
                         <p className="text-slate-500 mb-8 text-center text-sm">Please position your face in the circle to punch in.</p>
                         
