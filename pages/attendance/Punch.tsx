@@ -15,6 +15,8 @@ export const AttendancePunch: React.FC = () => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isCameraActive, setIsCameraActive] = useState(false);
+    const [capturedImage, setCapturedImage] = useState<string | null>(null);
+    const [loadingText, setLoadingText] = useState('Processing...');
 
     // Custom Toast State
     const [toastMsg, setToastMsg] = useState('');
@@ -85,21 +87,37 @@ export const AttendancePunch: React.FC = () => {
         }
     }, []);
 
-    // Check device trust (localStorage)
+    // Initialize App & Device Trust
     useEffect(() => {
-        const cachedName = localStorage.getItem('attendance_employee_name');
-        const cachedId = localStorage.getItem('attendance_employee_id_number');
-        if (cachedName && cachedId) {
-            setCachedName(cachedName);
-            setEmployeeIdNumber(cachedId);
-            setState('ready');
-        } else {
-            setState('identity_check');
-        }
+        const initConfig = async () => {
+            try {
+                // Fetch org config as per spec 3.2.1
+                const config = await AttendanceService.getPunchConfig();
+                console.log("Org Punch Config:", config);
+            } catch (err) {
+                console.error("Failed to fetch punch config", err);
+            }
+            
+            // Device Trust: Check if we have cached credentials
+            const savedName = localStorage.getItem('attendance_employee_name');
+            const savedId = localStorage.getItem('attendance_employee_id_number');
+            
+            if (savedName && savedId) {
+                setCachedName(savedName);
+                setEmployeeIdNumber(savedId);
+                setState('ready'); // Skip identity check
+            } else {
+                setState('identity_check');
+            }
+        };
+        
+        initConfig();
     }, []);
 
     const handleIdentify = async () => {
         if (phoneSuffix.length !== 4) return showToast('Please enter 4 digits');
+        setLoadingText('Verifying identity...');
+        setCapturedImage(null);
         setState('loading');
         
         try {
@@ -137,6 +155,7 @@ export const AttendancePunch: React.FC = () => {
         setCachedName(null);
         setEmployeeIdNumber(null);
         setPhoneSuffix('');
+        setCapturedImage(null);
         setState('identity_check');
     };
 
@@ -241,6 +260,7 @@ export const AttendancePunch: React.FC = () => {
 
     const captureAndSubmitLiveness = () => {
         if (videoRef.current && canvasRef.current) {
+            setLoadingText('Analyzing facial features...');
             setState('loading');
             const context = canvasRef.current.getContext('2d');
             canvasRef.current.width = videoRef.current.videoWidth;
@@ -248,23 +268,31 @@ export const AttendancePunch: React.FC = () => {
             context?.drawImage(videoRef.current, 0, 0);
             
             const base64Image = canvasRef.current.toDataURL('image/jpeg');
+            setCapturedImage(base64Image);
             stopCamera();
             
-            // Now get geolocation and execute punch in with the real image
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
-                    },
-                    (error) => {
-                        console.warn('Geolocation failed:', error.message);
-                        executePunchIn(0, 0, base64Image); 
-                    },
-                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-                );
-            } else {
-                executePunchIn(0, 0, base64Image);
-            }
+            // Introduce a small delay to show the scanning animation
+            setTimeout(() => {
+                setLoadingText('Verifying location...');
+                // Now get geolocation and execute punch in with the real image
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            setLoadingText('Submitting punch record...');
+                            executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
+                        },
+                        (error) => {
+                            console.warn('Geolocation failed:', error.message);
+                            setLoadingText('Submitting punch record...');
+                            executePunchIn(0, 0, base64Image); 
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    setLoadingText('Submitting punch record...');
+                    executePunchIn(0, 0, base64Image);
+                }
+            }, 1500);
         }
     };
 
@@ -272,12 +300,15 @@ export const AttendancePunch: React.FC = () => {
         const file = e.target.files?.[0];
         if (!file) return;
         
+        setLoadingText('Processing photo...');
+        setCapturedImage(null);
         setState('loading');
         
         // Convert file to base64
         const reader = new FileReader();
         reader.onloadend = () => {
             const base64Image = reader.result as string;
+            setCapturedImage(base64Image);
             
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
@@ -297,8 +328,8 @@ export const AttendancePunch: React.FC = () => {
             {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
             {toastMsg && (
                 <div className="absolute bottom-10 left-4 right-4 z-50 animate-fade-in">
-                    <div className="bg-slate-900/95 backdrop-blur text-white px-4 py-3.5 rounded-2xl shadow-2xl text-sm flex items-start gap-3 border border-white/10 mx-auto max-w-sm w-full">
-                        <svg className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="bg-rose-600/95 backdrop-blur text-white px-4 py-3.5 rounded-2xl shadow-2xl text-sm flex items-start gap-3 border border-rose-500/20 mx-auto max-w-sm w-full">
+                        <svg className="w-5 h-5 text-white/90 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         <span className="leading-relaxed whitespace-normal break-words">{toastMsg}</span>
@@ -352,7 +383,7 @@ export const AttendancePunch: React.FC = () => {
                             <button 
                                 type="submit"
                                 disabled={phoneSuffix.length !== 4}
-                                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold mt-4 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Confirm Identity
                             </button>
@@ -373,8 +404,8 @@ export const AttendancePunch: React.FC = () => {
                             </div>
                         </div>
                         
-                        <h2 className="text-xl font-bold text-slate-800 mb-1">Welcome back,</h2>
-                        <p className="text-slate-500 mb-8">{cachedName}</p>
+                        <h2 className="text-xl text-slate-500 mb-1">Welcome back,</h2>
+                        <p className="text-2xl font-bold text-slate-800 mb-8">{cachedName}</p>
 
                         <button 
                             onClick={handlePunch}
@@ -384,7 +415,7 @@ export const AttendancePunch: React.FC = () => {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
-                            Start Liveness Detection
+                            Punch In
                         </button>
 
                         <button 
@@ -459,8 +490,23 @@ export const AttendancePunch: React.FC = () => {
 
                 {state === 'loading' && (
                     <div className="w-full flex flex-col items-center justify-center animate-fade-in">
-                        <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-6"></div>
-                        <h2 className="text-xl font-bold text-slate-800">Processing...</h2>
+                        {capturedImage ? (
+                            <div className="relative w-48 h-48 rounded-full overflow-hidden mb-8 shadow-2xl border-4 border-blue-100">
+                                <img src={capturedImage} alt="Captured" className="w-full h-full object-cover transform -scale-x-100" />
+                                <div className="absolute inset-0 bg-blue-500/20"></div>
+                                <div className="absolute left-0 w-full h-1 bg-blue-400 shadow-[0_0_15px_rgba(96,165,250,0.8)]" style={{ animation: 'scan 2s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}></div>
+                                <style>{`
+                                    @keyframes scan {
+                                        0% { top: 0; }
+                                        50% { top: 100%; }
+                                        100% { top: 0; }
+                                    }
+                                `}</style>
+                            </div>
+                        ) : (
+                            <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-6"></div>
+                        )}
+                        <h2 className="text-xl font-bold text-slate-800">{loadingText}</h2>
                         <p className="text-slate-500 mt-2">Please wait a moment</p>
                     </div>
                 )}

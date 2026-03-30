@@ -75,6 +75,12 @@ export const AttendanceService = {
         return attendanceApi.post('/attendance/punch/identity', { query });
     },
 
+    // Get Organization Punch Config
+    getPunchConfig: async () => {
+        const res = await attendanceApi.get('/attendance/punch/config');
+        return res.data;
+    },
+
     punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_data?: string }) => {
         return attendanceApi.post('/attendance/punch', data);
     }
