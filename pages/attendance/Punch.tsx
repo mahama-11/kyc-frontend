@@ -195,7 +195,7 @@ export const AttendancePunch: React.FC = () => {
             showToast(errMsg);
             
             // If it's a face verification failure, increment fail count
-            if (errMsg.includes('face verification failed') || errMsg.includes('liveness')) {
+            if (errMsg.includes('face verification failed') || errMsg.includes('liveness') || err.response?.status === 401) {
                 const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
                 sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
                 
