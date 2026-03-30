@@ -312,21 +312,26 @@ export const AttendancePunch: React.FC = () => {
                         <h2 className="text-xl font-bold text-slate-900 mb-2">Identify Yourself</h2>
                         <p className="text-slate-500 text-sm text-center mb-8">Enter the last 4 digits of your phone number to verify your identity.</p>
                         
-                        <input 
-                            type="tel" 
-                            maxLength={4}
-                            value={phoneSuffix}
-                            onChange={(e) => setPhoneSuffix(e.target.value)}
-                            placeholder="e.g. 5678" 
-                            className="w-full text-center text-2xl tracking-[0.5em] font-bold border-slate-200 rounded-xl py-4 focus:ring-blue-500 focus:border-blue-500 shadow-sm" 
-                        />
-                        <button 
-                            onClick={handleIdentify}
-                            disabled={phoneSuffix.length !== 4}
-                            className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        <form 
+                            onSubmit={(e) => { e.preventDefault(); handleIdentify(); }}
+                            className="w-full"
                         >
-                            Confirm Identity
-                        </button>
+                            <input 
+                                type="tel" 
+                                maxLength={4}
+                                value={phoneSuffix}
+                                onChange={(e) => setPhoneSuffix(e.target.value)}
+                                placeholder="e.g. 5678" 
+                                className="w-full text-center text-2xl tracking-[0.5em] font-bold border-slate-200 rounded-xl py-4 focus:ring-blue-500 focus:border-blue-500 shadow-sm" 
+                            />
+                            <button 
+                                type="submit"
+                                disabled={phoneSuffix.length !== 4}
+                                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold mt-4 hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Confirm Identity
+                            </button>
+                        </form>
                     </div>
                 )}
 
