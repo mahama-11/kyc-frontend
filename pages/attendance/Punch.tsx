@@ -5,7 +5,7 @@ import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
 import { Camera, CheckCircle, Clock, MapPin, MapPinOff, ShieldCheck, UserCheck, Smartphone, Check, User, AlertCircle, ScanFace } from 'lucide-react';
 
-type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness' | 'liveness_failed';
+type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness' | 'liveness_failed' | 'records';
 type LivenessInnerState = 'idle' | 'starting' | 'recording' | 'uploading' | 'verifying' | 'success' | 'error';
 
 export const AttendancePunch: React.FC = () => {
@@ -14,6 +14,34 @@ export const AttendancePunch: React.FC = () => {
     const [cachedName, setCachedName] = useState<string | null>(null);
     const [phoneSuffix, setPhoneSuffix] = useState('');
     const [employeeIdNumber, setEmployeeIdNumber] = useState<string | null>(null);
+    const [myRecords, setMyRecords] = useState<any[]>([]);
+    const [loadingRecords, setLoadingRecords] = useState(false);
+
+    // Fetch personal records when entering 'records' state
+    useEffect(() => {
+        if (state === 'records' && employeeIdNumber) {
+            fetchMyRecords();
+        }
+    }, [state, employeeIdNumber]);
+
+    const fetchMyRecords = async () => {
+        setLoadingRecords(true);
+        try {
+            const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
+            const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: t || '' });
+            // The ApiClient.get method only takes one argument (the URL). Query params should be appended to the URL.
+            const url = `/attendance/self/records?id_number=${encodeURIComponent(employeeIdNumber || '')}`;
+            const res = await client.get<any>(url);
+            if (res.success && res.data) {
+                setMyRecords(res.data);
+            }
+        } catch (e) {
+            console.error("Failed to fetch records", e);
+            showToast("Failed to load records");
+        } finally {
+            setLoadingRecords(false);
+        }
+    };
     
     // Camera Refs for Liveness
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -712,6 +740,53 @@ export const AttendancePunch: React.FC = () => {
                     </div>
                 </div>
             )}
+            {/* My Records State */}
+            {state === 'records' && (
+                <div className="w-full max-w-md mx-auto flex flex-col items-center animate-fade-in pt-6">
+                    <h2 className="text-2xl font-bold text-slate-800 mb-6">My Records</h2>
+                    
+                    <div className="w-full bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+                        {loadingRecords ? (
+                            <div className="p-8 flex justify-center">
+                                <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                        ) : myRecords.length === 0 ? (
+                            <div className="p-8 text-center text-slate-500">No punch records found.</div>
+                        ) : (
+                            <div className="divide-y divide-slate-100">
+                                {myRecords.map((r, i) => (
+                                    <div key={i} className="p-4 flex justify-between items-center hover:bg-slate-50">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-slate-800">
+                                                {new Date(r.punch_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                                            </span>
+                                            <span className="text-xs text-slate-500">
+                                                {new Date(r.punch_time).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-col items-end gap-1">
+                                            <span className={`px-2 py-1 rounded text-xs font-bold ${r.punch_type === 'in' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                {r.punch_type.toUpperCase()}
+                                            </span>
+                                            <span className={`text-xs ${r.status === 'success' ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                                {r.status}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <button 
+                        onClick={() => setState('ready')}
+                        className="w-full max-w-xs bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-colors"
+                    >
+                        Back to Punch
+                    </button>
+                </div>
+            )}
+
             {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
             {toastMsg && (
                 <div className="absolute bottom-10 left-4 right-4 z-50 animate-fade-in">
@@ -893,17 +968,20 @@ export const AttendancePunch: React.FC = () => {
                             <CheckCircle className="w-12 h-12" />
                         </div>
                         <h2 className="text-3xl font-bold text-slate-900 mb-2">Success!</h2>
-                        <p className="text-slate-500 mb-1">Punched in at {currentTime.getHours().toString().padStart(2, '0')}:{currentTime.getMinutes().toString().padStart(2, '0')}</p>
+                        <p className="text-slate-500 mb-8">Punched in at {currentTime.getHours().toString().padStart(2, '0')}:{currentTime.getMinutes().toString().padStart(2, '0')}</p>
                         
-                        <div className="mt-12 w-full max-w-xs space-y-3">
+                        <div className="w-full space-y-4 px-4">
                             <button 
-                                onClick={() => {
-                                    // Set state back to ready so the user can punch out later
-                                    setState('ready');
-                                }} 
-                                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-colors"
+                                onClick={() => setState('ready')}
+                                className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-600/30"
                             >
                                 Done
+                            </button>
+                            <button 
+                                onClick={() => setState('records')}
+                                className="w-full bg-slate-100 text-slate-700 py-4 rounded-xl font-bold hover:bg-slate-200 transition-colors border border-slate-300"
+                            >
+                                View My Records
                             </button>
                         </div>
                     </div>

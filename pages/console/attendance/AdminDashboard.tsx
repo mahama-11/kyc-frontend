@@ -9,14 +9,31 @@ export const AttendanceAdminDashboard: React.FC = () => {
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [magicLinks, setMagicLinks] = useState<{ token: string, enroll_url: string, punch_url: string } | null>(null);
+    const [records, setRecords] = useState<any[]>([]);
     const [error, setError] = useState('');
 
     // Fetch existing magic link on component mount
     React.useEffect(() => {
         if (user && user.currentOrgId) {
             generateMagicLink(false);
+            fetchRecords();
         }
     }, [user?.currentOrgId]);
+
+    const fetchRecords = async () => {
+        if (!user?.currentOrgId) return;
+        try {
+            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/records`, {
+                params: { org_id: user.currentOrgId },
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            if (res.data.success && res.data.data) {
+                setRecords(res.data.data);
+            }
+        } catch (err) {
+            console.error("Failed to fetch records", err);
+        }
+    };
 
     const generateMagicLink = async (forceRotate = false) => {
         if (!user || !user.currentOrgId) {
@@ -175,13 +192,46 @@ export const AttendanceAdminDashboard: React.FC = () => {
                             <h2 className="text-lg font-bold text-slate-800">Recent Punch Records</h2>
                             <button className="text-sm text-blue-600 hover:underline font-medium">Export CSV</button>
                         </div>
-                        <div className="flex flex-col items-center justify-center py-16 text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
-                            <svg className="w-16 h-16 mb-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                            </svg>
-                            <p className="font-medium text-slate-500">No records found for today</p>
-                            <p className="text-sm mt-1">Data will populate here once employees start using the H5 App.</p>
-                        </div>
+                        {records.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-16 text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                                <svg className="w-16 h-16 mb-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                </svg>
+                                <p className="font-medium text-slate-500">No records found for today</p>
+                                <p className="text-sm mt-1">Data will populate here once employees start using the H5 App.</p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="text-slate-500 border-b border-slate-200">
+                                        <tr>
+                                            <th className="pb-3 font-medium">Employee ID</th>
+                                            <th className="pb-3 font-medium">Time</th>
+                                            <th className="pb-3 font-medium">Type</th>
+                                            <th className="pb-3 font-medium">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {records.map((r, i) => (
+                                            <tr key={i} className="hover:bg-slate-50">
+                                                <td className="py-3 text-slate-800 font-medium">{r.employee_id}</td>
+                                                <td className="py-3 text-slate-600">{new Date(r.punch_time).toLocaleString()}</td>
+                                                <td className="py-3">
+                                                    <span className={`px-2 py-1 rounded-md text-xs font-medium ${r.punch_type === 'in' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                        {r.punch_type.toUpperCase()}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3">
+                                                    <span className={`px-2 py-1 rounded-md text-xs font-medium ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                                                        {r.status}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
