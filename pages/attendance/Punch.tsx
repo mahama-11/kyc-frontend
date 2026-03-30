@@ -260,8 +260,10 @@ export const AttendancePunch: React.FC = () => {
 
     const captureAndSubmitLiveness = () => {
         if (videoRef.current && canvasRef.current) {
-            setLoadingText('Analyzing facial features...');
+            // Stage 1: UI feedback immediately upon capture
+            setLoadingText('Verifying location...');
             setState('loading');
+            
             const context = canvasRef.current.getContext('2d');
             canvasRef.current.width = videoRef.current.videoWidth;
             canvasRef.current.height = videoRef.current.videoHeight;
@@ -271,28 +273,25 @@ export const AttendancePunch: React.FC = () => {
             setCapturedImage(base64Image);
             stopCamera();
             
-            // Introduce a small delay to show the scanning animation
-            setTimeout(() => {
-                setLoadingText('Verifying location...');
-                // Now get geolocation and execute punch in with the real image
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (position) => {
-                            setLoadingText('Submitting punch record...');
-                            executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
-                        },
-                        (error) => {
-                            console.warn('Geolocation failed:', error.message);
-                            setLoadingText('Submitting punch record...');
-                            executePunchIn(0, 0, base64Image); 
-                        },
-                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-                    );
-                } else {
-                    setLoadingText('Submitting punch record...');
-                    executePunchIn(0, 0, base64Image);
-                }
-            }, 1500);
+            // Stage 2: Real asynchronous Geolocation fetching
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        // Stage 3: Real network request to the backend
+                        setLoadingText('Analyzing facial features & submitting...');
+                        executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
+                    },
+                    (error) => {
+                        console.warn('Geolocation failed:', error.message);
+                        setLoadingText('Analyzing facial features & submitting (No GPS)...');
+                        executePunchIn(0, 0, base64Image); 
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            } else {
+                setLoadingText('Analyzing facial features & submitting (No GPS)...');
+                executePunchIn(0, 0, base64Image);
+            }
         }
     };
 
