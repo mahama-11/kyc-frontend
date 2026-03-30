@@ -26,9 +26,10 @@ export interface ActionLivenessProps {
   inline?: boolean;
   authToken?: string;
   themeColor?: string;
+  autoStart?: boolean; // New prop to skip IntroView and start immediately
 }
 
-export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, authToken, themeColor = 'primary' }) => {
+export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, authToken, themeColor = 'primary', autoStart = false }) => {
   const { t, lang } = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -108,6 +109,13 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
     fetchToken();
   }, [user, searchParams]);
   
+  // Auto-start logic
+  useEffect(() => {
+    if (autoStart && sessionState === 'idle' && token) {
+      startSession();
+    }
+  }, [autoStart, sessionState, token]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -548,7 +556,7 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
         )}
         
         {/* Main Content */}
-        {sessionState === 'idle' && (
+        {sessionState === 'idle' && !autoStart && (
           <IntroView 
             onStart={startSession} 
             inline={inline} 

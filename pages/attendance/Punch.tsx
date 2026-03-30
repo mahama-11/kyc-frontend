@@ -427,6 +427,7 @@ export const AttendancePunch: React.FC = () => {
                     {/* Render the full component. It starts in 'idle' mode showing the IntroView which has a Start button */}
                     <ActionLiveness 
                         inline={true} 
+                        autoStart={true}
                         // The magic link token in the URL is what gives us access to the attendance APIs.
                         // ActionLiveness uses this token to call /kyc/liveness/action/session etc.
                         authToken={sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token') || ''} 
