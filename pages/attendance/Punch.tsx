@@ -171,7 +171,7 @@ export const AttendancePunch: React.FC = () => {
 
             await AttendanceService.punchIn({
                 id_number: idNum,
-                punch_type: 'in', // TODO: Enhance UI to let user select 'in' or 'out' based on shift
+                punch_type: 'in', // Defaults to 'in' for MVP, can be expanded to let user select shift direction
                 liveness_file: blob || undefined, // Send the real captured Blob
                 fallback_mode: !!fallbackImageBase64,
                 fallback_image: fallbackImageBase64 || undefined,
@@ -245,13 +245,6 @@ export const AttendancePunch: React.FC = () => {
     };
 
     const handlePunch = () => {
-        // Mock fallback logic after 2 failures for demonstration
-        const failCount = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
-        if (failCount >= 2) {
-            setState('fallback');
-            return;
-        }
-
         // Based on config, decide what UI to show
         if (punchConfig?.punch_mode === 'liveness_active') {
             // For active liveness, we use the standalone ActionLiveness component
@@ -259,6 +252,7 @@ export const AttendancePunch: React.FC = () => {
         } else {
             // For silent liveness or photo_only, we use our own simple camera
             setState('liveness');
+            // Give React a tick to render the video element before grabbing it
             setTimeout(startCamera, 100);
         }
     };

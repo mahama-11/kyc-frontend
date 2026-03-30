@@ -124,5 +124,9 @@ export const AttendanceService = {
             headers: { 'Content-Type': 'multipart/form-data' },
             timeout: 30000
         });
+    },
+
+    getSelfRecords: async (id_number: string) => {
+        return attendanceApi.get(`/attendance/self/records?id_number=${encodeURIComponent(id_number)}`);
     }
 };

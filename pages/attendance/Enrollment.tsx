@@ -93,7 +93,7 @@ export const AttendanceEnrollment: React.FC = () => {
         setIsLoading(true);
         
         try {
-            // Real API Call
+            // Real OCR Call
             const res = await AttendanceService.processOCR(file, idType) as any;
             setOcrData({ ...ocrData, ...res.fields });
             setSessionId(res.session_id);
