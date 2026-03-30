@@ -152,7 +152,28 @@ export const AttendancePunch: React.FC = () => {
             setState('success');
             sessionStorage.setItem('punch_fail_count', '0'); // Reset counter on success
         } catch (err: any) {
-            showToast(err.message || 'Failed to punch in');
+            // Handle 429 Rate Limit (Fallback immediately as per spec)
+            if (err.response && err.response.status === 429) {
+                showToast('System is busy. Switched to fast photo punch-in mode.');
+                setState('fallback');
+                return;
+            }
+
+            // Handle other errors
+            const errMsg = err.response?.data?.message || err.message || 'Failed to punch in';
+            showToast(errMsg);
+            
+            // If it's a face verification failure, increment fail count
+            if (errMsg.includes('face verification failed') || errMsg.includes('liveness')) {
+                const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
+                sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
+                
+                if (currentFail + 1 >= 2) {
+                    setState('fallback');
+                    return;
+                }
+            }
+            
             setState('ready');
         }
     };
