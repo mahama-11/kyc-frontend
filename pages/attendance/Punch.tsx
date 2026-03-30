@@ -783,15 +783,6 @@ export const AttendancePunch: React.FC = () => {
 
                 {state === 'ready' && (
                     <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
-                        <div className="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6 shadow-inner relative">
-                            <User className="w-10 h-10 text-blue-600" />
-                            <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm">
-                                <div className="w-6 h-6 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
-                                    <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
-                                </div>
-                            </div>
-                        </div>
-                        
                         <h2 className="text-xl text-slate-500 mb-1">Welcome back,</h2>
                         <p className="text-2xl font-bold text-slate-800 mb-8">{cachedName}</p>
 
