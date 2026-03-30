@@ -115,7 +115,15 @@ export const AttendancePunch: React.FC = () => {
             
             setState('ready');
         } catch (err: any) {
-            showToast(err.message || 'Identity not found. Are you enrolled?');
+            // Extract the user-friendly error message from the backend response
+            const errMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Identity not found. Are you enrolled?';
+            
+            if (err.response?.status === 404) {
+                showToast("We couldn't find an employee with this phone number.");
+            } else {
+                showToast(errMsg);
+            }
+            
             setState('identity_check');
         }
     };
