@@ -159,27 +159,22 @@ export const AttendancePunch: React.FC = () => {
         setState('identity_check');
     };
 
-    const executePunchIn = async (latitude: number, longitude: number, livenessData: string, fallbackImage?: string) => {
+    const executePunchIn = async (latitude: number, longitude: number, blob: Blob | null, fallbackImageBase64: string | null = null) => {
         try {
-            // Check if we have the ID number, if not, try to get it from local storage one more time
-            let idNum = employeeIdNumber;
-            if (!idNum) {
-                idNum = localStorage.getItem('attendance_employee_id_number');
-            }
-            
-            if (!idNum) {
-                throw new Error("Missing Employee ID Number. Please identify yourself again.");
-            }
+            // Determine user identity
+            const idNum = employeeIdNumber || localStorage.getItem('attendance_employee_id_number');
+            if (!idNum) throw new Error("Missing employee identity");
 
             await AttendanceService.punchIn({
                 id_number: idNum,
                 punch_type: 'in', // TODO: Enhance UI to let user select 'in' or 'out' based on shift
-                liveness_data: livenessData, // Send the real captured base64 image
-                fallback_mode: !!fallbackImage,
-                fallback_image: fallbackImage,
+                liveness_file: blob || undefined, // Send the real captured Blob
+                fallback_mode: !!fallbackImageBase64,
+                fallback_image: fallbackImageBase64 || undefined,
                 latitude,
                 longitude
             });
+            
             setState('success');
             sessionStorage.setItem('punch_fail_count', '0'); // Reset counter on success
         } catch (err: any) {
@@ -274,24 +269,28 @@ export const AttendancePunch: React.FC = () => {
             stopCamera();
             
             // Stage 2: Real asynchronous Geolocation fetching
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        // Stage 3: Real network request to the backend
-                        setLoadingText('Analyzing facial features & submitting...');
-                        executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
-                    },
-                    (error) => {
-                        console.warn('Geolocation failed:', error.message);
-                        setLoadingText('Analyzing facial features & submitting (No GPS)...');
-                        executePunchIn(0, 0, base64Image); 
-                    },
-                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-                );
-            } else {
-                setLoadingText('Analyzing facial features & submitting (No GPS)...');
-                executePunchIn(0, 0, base64Image);
-            }
+            canvasRef.current.toBlob((blob) => {
+                if (!blob) return;
+                
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            // Stage 3: Real network request to the backend
+                            setLoadingText('Analyzing facial features & submitting...');
+                            executePunchIn(position.coords.latitude, position.coords.longitude, blob);
+                        },
+                        (error) => {
+                            console.warn('Geolocation failed:', error.message);
+                            setLoadingText('Analyzing facial features & submitting (No GPS)...');
+                            executePunchIn(0, 0, blob); 
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    setLoadingText('Analyzing facial features & submitting (No GPS)...');
+                    executePunchIn(0, 0, blob);
+                }
+            }, 'image/jpeg');
         }
     };
 
@@ -311,12 +310,12 @@ export const AttendancePunch: React.FC = () => {
             
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    (position) => executePunchIn(position.coords.latitude, position.coords.longitude, "", base64Image),
-                    (error) => executePunchIn(0, 0, "", base64Image),
+                    (position) => executePunchIn(position.coords.latitude, position.coords.longitude, null, base64Image),
+                    (error) => executePunchIn(0, 0, null, base64Image),
                     { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
                 );
             } else {
-                executePunchIn(0, 0, "", base64Image);
+                executePunchIn(0, 0, null, base64Image);
             }
         };
         reader.readAsDataURL(file);

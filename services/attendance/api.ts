@@ -81,7 +81,33 @@ export const AttendanceService = {
         return res.data;
     },
 
-    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_data?: string }) => {
-        return attendanceApi.post('/attendance/punch', data);
+    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_file?: File | Blob }) => {
+        const formData = new FormData();
+        formData.append('id_number', data.id_number);
+        formData.append('punch_type', data.punch_type);
+        if (data.fallback_mode !== undefined) formData.append('fallback_mode', String(data.fallback_mode));
+        if (data.latitude !== undefined) formData.append('latitude', String(data.latitude));
+        if (data.longitude !== undefined) formData.append('longitude', String(data.longitude));
+        
+        // Append the file directly as binary
+        if (data.liveness_file) {
+            formData.append('liveness_image', data.liveness_file, 'punch_face.jpg');
+        } else if (data.fallback_image) {
+            // If we have a fallback image in base64, we should ideally convert it to blob too
+            // But for now, if the API expects it, we can send it or convert it
+            // Assuming fallback_image is base64, we can convert it here:
+            try {
+                const res = await fetch(data.fallback_image);
+                const blob = await res.blob();
+                formData.append('liveness_image', blob, 'fallback_face.jpg');
+            } catch (e) {
+                console.error("Failed to convert fallback image to blob", e);
+            }
+        }
+
+        return attendanceApi.post('/attendance/punch', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30000
+        });
     }
 };
