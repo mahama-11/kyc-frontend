@@ -24,6 +24,14 @@ export const AttendanceEnrollment: React.FC = () => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
+    useEffect(() => {
+        // Save token to session storage immediately upon landing
+        const token = new URLSearchParams(window.location.search).get('token');
+        if (token) {
+            sessionStorage.setItem('attendance_token', token);
+        }
+    }, []);
+
     // Stop camera when unmounting or changing steps
     useEffect(() => {
         return () => stopCamera();

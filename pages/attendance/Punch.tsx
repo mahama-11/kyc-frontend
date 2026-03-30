@@ -31,6 +31,14 @@ export const AttendancePunch: React.FC = () => {
 
     const [punchConfig, setPunchConfig] = useState<any>(null);
 
+    useEffect(() => {
+        // Ensure token is saved on mount if coming directly to this URL
+        const token = new URLSearchParams(window.location.search).get('token');
+        if (token) {
+            sessionStorage.setItem('attendance_token', token);
+        }
+    }, []);
+
     // Clock
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
