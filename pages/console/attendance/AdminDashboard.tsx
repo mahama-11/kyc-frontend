@@ -11,6 +11,13 @@ export const AttendanceAdminDashboard: React.FC = () => {
     const [magicLinks, setMagicLinks] = useState<{ token: string, enroll_url: string, punch_url: string } | null>(null);
     const [error, setError] = useState('');
 
+    // Fetch existing magic link on component mount
+    React.useEffect(() => {
+        if (user && user.currentOrgId) {
+            generateMagicLink(false);
+        }
+    }, [user?.currentOrgId]);
+
     const generateMagicLink = async (forceRotate = false) => {
         if (!user || !user.currentOrgId) {
             setError("No organization selected. Please select an organization first.");
