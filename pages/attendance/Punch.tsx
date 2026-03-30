@@ -258,7 +258,9 @@ export const AttendancePunch: React.FC = () => {
 
     const handlePunch = () => {
         // Based on config, decide what UI to show
-        if (punchConfig?.punch_mode === 'liveness_active') {
+        const mode = punchConfig?.punch_mode || 'liveness_active'; // Default to active if undefined
+        
+        if (mode === 'liveness_active') {
             // Check if we have the token
             const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
             if (!t) {
@@ -415,9 +417,12 @@ export const AttendancePunch: React.FC = () => {
         reader.readAsDataURL(file);
     };
 
+    // Helper to determine the effective punch mode
+    const getEffectiveMode = () => punchConfig?.punch_mode || 'liveness_active';
+
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
-            {state === 'liveness' && punchConfig?.punch_mode === 'liveness_active' && (
+            {state === 'liveness' && getEffectiveMode() === 'liveness_active' && (
                 <div className="fixed inset-0 z-[100] bg-black flex flex-col w-full h-full">
                     {/* Render the full component. It starts in 'idle' mode showing the IntroView which has a Start button */}
                     <ActionLiveness 
@@ -537,7 +542,7 @@ export const AttendancePunch: React.FC = () => {
                     </div>
                 )}
 
-                {state === 'liveness' && punchConfig?.punch_mode !== 'liveness_active' && (
+                {state === 'liveness' && getEffectiveMode() !== 'liveness_active' && (
                     <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
                         <h2 className="text-xl font-bold text-slate-800 mb-2">Face Verification</h2>
                         <p className="text-slate-500 mb-8 text-center text-sm">Please position your face in the circle to punch in.</p>
