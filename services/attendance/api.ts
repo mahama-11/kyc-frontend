@@ -57,7 +57,8 @@ export const AttendanceService = {
         formData.append('id_type', idType);
         
         return attendanceApi.post('/attendance/enroll/ocr', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 60000 // OCR can be slow, increase timeout to 60s
         });
     },
 
