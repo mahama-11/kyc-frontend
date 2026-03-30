@@ -205,7 +205,8 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                 <table className="w-full text-left text-sm">
                                     <thead className="text-slate-500 border-b border-slate-200">
                                         <tr>
-                                            <th className="pb-3 font-medium">Employee ID</th>
+                                            <th className="pb-3 font-medium">Employee Name</th>
+                                            <th className="pb-3 font-medium">ID Number</th>
                                             <th className="pb-3 font-medium">Time</th>
                                             <th className="pb-3 font-medium">Type</th>
                                             <th className="pb-3 font-medium">Status</th>
@@ -214,7 +215,8 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                     <tbody className="divide-y divide-slate-100">
                                         {records.map((r, i) => (
                                             <tr key={i} className="hover:bg-slate-50">
-                                                <td className="py-3 text-slate-800 font-medium">{r.employee_id}</td>
+                                                <td className="py-3 text-slate-800 font-bold">{r.employee?.name || 'Unknown'}</td>
+                                                <td className="py-3 text-slate-500 font-mono text-xs">{r.employee?.id_number || r.employee_id}</td>
                                                 <td className="py-3 text-slate-600">{new Date(r.punch_time).toLocaleString()}</td>
                                                 <td className="py-3">
                                                     <span className={`px-2 py-1 rounded-md text-xs font-medium ${r.punch_type === 'in' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
