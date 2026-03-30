@@ -8,7 +8,7 @@ export const AttendanceEnrollment: React.FC = () => {
     
     // UI States
     const [isLoading, setIsLoading] = useState(false);
-    const [idType, setIdType] = useState('thai_id');
+    const [idType, setIdType] = useState('id_card');
     const [idImage, setIdImage] = useState<File | null>(null);
     const [faceImage, setFaceImage] = useState<string | null>(null);
     const [agreed, setAgreed] = useState(false);
@@ -221,10 +221,15 @@ export const AttendanceEnrollment: React.FC = () => {
                                     onChange={(e) => setIdType(e.target.value)}
                                     className="w-full border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 appearance-none shadow-sm text-slate-700"
                                 >
-                                    <option value="thai_id">Thai National ID</option>
+                                    <option value="id_card">National ID</option>
                                     <option value="passport">Passport</option>
-                                    <option value="driving_license">Driving License</option>
-                                    <option value="voter_id">Voter ID</option>
+                                    <option value="driver_license">Driving License</option>
+                                    <option value="vehicle_license">Vehicle License</option>
+                                    <option value="bank_card">Bank Card</option>
+                                    <option value="business_license">Business License</option>
+                                    <option value="vat_certificate">VAT Certificate</option>
+                                    <option value="NPWP">NPWP</option>
+                                    <option value="general">General Document</option>
                                 </select>
                                 <div className="absolute inset-y-0 right-0 top-6 flex items-center px-4 pointer-events-none text-slate-500">
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
