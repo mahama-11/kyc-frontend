@@ -146,7 +146,21 @@ export const AttendanceEnrollment: React.FC = () => {
             localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
             navigate('/attendance/punch');
         } catch (err: any) {
-            showToast(err.message || 'Failed to enroll');
+            // Handle 409 Conflict (Already enrolled) elegantly
+            if (err.response && err.response.data && err.response.data.code === 409) {
+                showToast("You are already enrolled! Redirecting to punch-in page...");
+                
+                // Cache their info anyway since we know who they are
+                localStorage.setItem('attendance_employee_name', ocrData.name);
+                localStorage.setItem('attendance_employee_id_number', ocrData.id_number);
+                
+                // Redirect after a short delay so they can read the toast
+                setTimeout(() => {
+                    navigate('/attendance/punch' + window.location.search);
+                }, 2000);
+            } else {
+                showToast(err.response?.data?.message || err.message || 'Failed to enroll');
+            }
         } finally {
             setIsLoading(false);
         }
@@ -309,14 +323,28 @@ export const AttendanceEnrollment: React.FC = () => {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number (Required for Punch-in)</label>
-                                <input 
-                                    type="tel" 
-                                    value={ocrData.phone || ''}
-                                    onChange={(e) => setOcrData({...ocrData, phone: e.target.value})}
-                                    placeholder="e.g. 0812345678" 
-                                    className="w-full border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm" 
-                                />
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
+                                    Phone Number (Required for Punch-in) <span className="text-red-500">*</span>
+                                </label>
+                                <div className="relative">
+                                    <input 
+                                        type="tel" 
+                                        value={ocrData.phone || ''}
+                                        onChange={(e) => setOcrData({...ocrData, phone: e.target.value.replace(/\D/g, '')})}
+                                        placeholder="e.g. 0812345678" 
+                                        className={`w-full border ${(!ocrData.phone || ocrData.phone.length < 4) ? 'border-red-300' : 'border-slate-200'} rounded-lg pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 py-3 px-4 shadow-sm`} 
+                                    />
+                                    {ocrData.phone && ocrData.phone.length >= 4 && (
+                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                            <svg className="h-5 w-5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                            </svg>
+                                        </div>
+                                    )}
+                                </div>
+                                {(!ocrData.phone || ocrData.phone.length < 4) && (
+                                    <p className="text-xs text-red-500 mt-1">Must be at least 4 digits</p>
+                                )}
                             </div>
                         </div>
 
@@ -325,6 +353,7 @@ export const AttendanceEnrollment: React.FC = () => {
                             <button 
                                 onClick={() => {
                                     if (!ocrData.id_number || !ocrData.name) return showToast("ID Number and Name are required");
+                                    if (!ocrData.phone || ocrData.phone.length < 4) return showToast("A valid phone number (min 4 digits) is required");
                                     setStep(3);
                                     setTimeout(startCamera, 100);
                                 }} 
@@ -359,11 +388,10 @@ export const AttendanceEnrollment: React.FC = () => {
                             {/* Camera Controls */}
                             {!faceImage ? (
                                 <button 
-                                    onClick={handleCaptureFace}
-                                    disabled={!isCameraActive}
-                                    className="px-6 py-2 bg-blue-100 text-blue-700 font-bold rounded-full hover:bg-blue-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    onClick={isCameraActive ? handleCaptureFace : startCamera}
+                                    className={`px-6 py-2 font-bold rounded-full transition-colors ${isCameraActive ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-slate-200 text-slate-500 hover:bg-slate-300'}`}
                                 >
-                                    Capture Face
+                                    {isCameraActive ? 'Capture Face' : 'Enable Camera'}
                                 </button>
                             ) : (
                                 <button 
