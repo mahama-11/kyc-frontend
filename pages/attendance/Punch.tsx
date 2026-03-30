@@ -525,7 +525,7 @@ export const AttendancePunch: React.FC = () => {
                     </div>
                 )}
 
-                {state === 'liveness' && (
+                {state === 'liveness' && punchConfig?.punch_mode !== 'liveness_active' && (
                     <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
                         <h2 className="text-xl font-bold text-slate-800 mb-2">Face Verification</h2>
                         <p className="text-slate-500 mb-8 text-center text-sm">Please position your face in the circle to punch in.</p>
