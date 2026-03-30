@@ -16,6 +16,7 @@ export const AttendancePunch: React.FC = () => {
     const [employeeIdNumber, setEmployeeIdNumber] = useState<string | null>(null);
     const [myRecords, setMyRecords] = useState<any[]>([]);
     const [loadingRecords, setLoadingRecords] = useState(false);
+    const [punchType, setPunchType] = useState<'in' | 'out'>('in'); // Add state for punch type
 
     // Fetch personal records when entering 'records' state
     useEffect(() => {
@@ -538,7 +539,7 @@ export const AttendancePunch: React.FC = () => {
 
             await AttendanceService.punchIn({
                 id_number: idNum,
-                punch_type: 'in',
+                punch_type: punchType,
                 liveness_task_id: taskId, // Send task ID instead of file
                 latitude,
                 longitude
@@ -861,14 +862,35 @@ export const AttendancePunch: React.FC = () => {
                         <h2 className="text-xl text-slate-500 mb-1">Welcome back,</h2>
                         <p className="text-2xl font-bold text-slate-800 mb-8">{cachedName}</p>
 
+                        <div className="flex bg-slate-200/50 p-1 rounded-full mb-8 shadow-inner">
+                            <button
+                                onClick={() => setPunchType('in')}
+                                className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${punchType === 'in' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Punch In
+                            </button>
+                            <button
+                                onClick={() => setPunchType('out')}
+                                className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${punchType === 'out' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Punch Out
+                            </button>
+                        </div>
+
                         <button 
                             onClick={handlePunch}
                             disabled={!isLocationReady || loadingText !== 'Processing...'}
-                            className="group relative w-48 h-48 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 text-white font-bold text-2xl shadow-[0_10px_40px_-10px_rgba(37,99,235,0.5)] flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed border-4 border-white"
+                            className={`group relative w-48 h-48 rounded-full text-white font-bold text-2xl flex flex-col items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed border-4 border-white ${
+                                punchType === 'in' 
+                                ? 'bg-gradient-to-b from-blue-500 to-blue-600 shadow-[0_10px_40px_-10px_rgba(37,99,235,0.5)]' 
+                                : 'bg-gradient-to-b from-orange-400 to-orange-500 shadow-[0_10px_40px_-10px_rgba(249,115,22,0.5)]'
+                            }`}
                         >
                             <ScanFace className="w-10 h-10 mb-2 opacity-90 group-hover:scale-110 transition-transform" />
-                            <span>Punch In</span>
-                            <div className="absolute inset-0 rounded-full border-[12px] border-blue-500/20 animate-pulse pointer-events-none"></div>
+                            <span>{punchType === 'in' ? 'Punch In' : 'Punch Out'}</span>
+                            <div className={`absolute inset-0 rounded-full border-[12px] animate-pulse pointer-events-none ${
+                                punchType === 'in' ? 'border-blue-500/20' : 'border-orange-500/20'
+                            }`}></div>
                         </button>
 
                         <button 
