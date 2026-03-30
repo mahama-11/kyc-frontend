@@ -4,7 +4,7 @@ import { AttendanceService } from '../../services/attendance/api';
 import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
 
-type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness';
+type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness' | 'liveness_failed';
 type LivenessInnerState = 'idle' | 'starting' | 'recording' | 'uploading' | 'verifying' | 'success' | 'error';
 
 export const AttendancePunch: React.FC = () => {
@@ -28,6 +28,7 @@ export const AttendancePunch: React.FC = () => {
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [countdown, setCountdown] = useState(3);
     const [recordingTime, setRecordingTime] = useState(0);
+    const [smoothProgress, setSmoothProgress] = useState(0);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const recordedChunksRef = useRef<Blob[]>([]);
     const actionTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -128,21 +129,34 @@ export const AttendancePunch: React.FC = () => {
             recorder.start(200);
 
             // Action sequence logic aligned with Playground (2 seconds per action)
-            let actionIdx = 0;
-            const nextAction = () => {
-                actionIdx++;
-                if (actionIdx >= actionsCount) {
+            const durationSec = 2;
+            const durationMs = durationSec * 1000;
+            const totalDuration = actionsCount * durationMs;
+            let elapsedTime = 0;
+            
+            setSmoothProgress(0);
+            setCurrentActionIndex(0);
+
+            actionTimerRef.current = setInterval(() => {
+                elapsedTime += 100; // update every 100ms for smooth progress
+                
+                // Calculate smooth progress
+                const progressPercent = Math.min((elapsedTime / totalDuration) * 100, 100);
+                setSmoothProgress(progressPercent);
+                
+                // Update action index
+                const newIdx = Math.floor(elapsedTime / durationMs);
+                if (newIdx < actionsCount) {
+                    setCurrentActionIndex(newIdx);
+                }
+
+                if (elapsedTime >= totalDuration) {
                     if (actionTimerRef.current) clearInterval(actionTimerRef.current);
                     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
                         mediaRecorderRef.current.stop();
                     }
-                } else {
-                    setCurrentActionIndex(actionIdx);
                 }
-            };
-
-            // Playground uses 2 seconds per action
-            actionTimerRef.current = setInterval(nextAction, 2000);
+            }, 100);
 
         } catch (e) {
             console.error(e);
@@ -188,11 +202,7 @@ export const AttendancePunch: React.FC = () => {
         stopCamera();
         const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
         sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
-        if (currentFail + 1 >= 2) {
-            setState('fallback');
-        } else {
-            setState('ready');
-        }
+        setState('liveness_failed');
     };
 
     const executePunch = (taskId?: string) => {
@@ -560,8 +570,8 @@ export const AttendancePunch: React.FC = () => {
                         {livenessState === 'starting' && "Initializing camera..."}
                         {livenessState === 'recording' && countdown > 0 && `Starting in ${countdown}...`}
                         {livenessState === 'recording' && countdown === 0 && (
-                            <span className="text-blue-600 font-bold text-lg">
-                                Please: {actionLabels[livenessActions[currentActionIndex]] || livenessActions[currentActionIndex]}
+                            <span className="text-blue-600 font-bold text-lg animate-pulse">
+                                {actionLabels[livenessActions[currentActionIndex]] || livenessActions[currentActionIndex]}
                             </span>
                         )}
                         {livenessState === 'uploading' && "Uploading video..."}
@@ -569,11 +579,58 @@ export const AttendancePunch: React.FC = () => {
                         {livenessState === 'success' && "Liveness verified!"}
                     </p>
                     
+                    {/* Action Step Indicators */}
+                    {livenessState === 'recording' && countdown === 0 && livenessActions.length > 0 && (
+                        <div className="flex gap-2 mb-6">
+                            {livenessActions.map((action, idx) => {
+                                const isCompleted = idx < currentActionIndex;
+                                const isCurrent = idx === currentActionIndex;
+                                return (
+                                    <div 
+                                        key={idx} 
+                                        className={`flex items-center justify-center w-8 h-8 rounded-full border-2 transition-all ${
+                                            isCompleted 
+                                                ? 'bg-green-100 border-green-500 text-green-600' 
+                                                : isCurrent 
+                                                ? 'bg-blue-100 border-blue-500 text-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.5)]' 
+                                                : 'bg-slate-100 border-slate-300 text-slate-400'
+                                        }`}
+                                    >
+                                        {isCompleted ? (
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        ) : (
+                                            <span className="text-xs font-bold">{idx + 1}</span>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
                     <div className="w-64 h-64 rounded-full border-4 border-dashed border-blue-400 bg-slate-100 flex items-center justify-center relative overflow-hidden mb-8 shadow-xl">
                         <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover scale-150 transform -scale-x-100" />
                         <div className="absolute inset-0 bg-blue-900/10 pointer-events-none"></div>
                         {/* Overlay guidelines */}
                         <div className="absolute inset-0 border-[30px] border-white/60 rounded-full pointer-events-none"></div>
+                        
+                        {/* Circular Progress Overlay */}
+                        {livenessState === 'recording' && countdown === 0 && (
+                            <svg className="absolute inset-0 w-full h-full transform -rotate-90 pointer-events-none">
+                                <circle 
+                                    cx="128" 
+                                    cy="128" 
+                                    r="124" 
+                                    fill="none" 
+                                    stroke="rgba(59, 130, 246, 0.5)" 
+                                    strokeWidth="8"
+                                    strokeDasharray="780" /* 2 * PI * 124 approx 779 */
+                                    strokeDashoffset={780 - (780 * smoothProgress) / 100}
+                                    className="transition-all duration-100"
+                                />
+                            </svg>
+                        )}
                     </div>
                     
                     <button 
@@ -582,6 +639,44 @@ export const AttendancePunch: React.FC = () => {
                     >
                         Cancel
                     </button>
+                </div>
+            )}
+
+            {/* Liveness Failed State */}
+            {state === 'liveness_failed' && (
+                <div className="w-full max-w-sm flex flex-col items-center mx-auto animate-fade-in mt-10">
+                    <div className="w-20 h-20 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-rose-500/20">
+                        <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <h2 className="text-2xl font-bold text-slate-800 mb-2">Verification Failed</h2>
+                    <p className="text-slate-500 text-center mb-8 px-4">
+                        We couldn't verify your live actions. Please ensure good lighting and follow the instructions carefully.
+                    </p>
+                    
+                    <div className="w-full space-y-4 px-4">
+                        <button 
+                            onClick={handlePunch}
+                            className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-600/30"
+                        >
+                            Retry Liveness Check
+                        </button>
+                        
+                        <button 
+                            onClick={() => setState('fallback')}
+                            className="w-full bg-slate-100 text-slate-700 py-4 rounded-xl font-bold hover:bg-slate-200 transition-colors border border-slate-300"
+                        >
+                            Use Manual Fallback (Photo)
+                        </button>
+                        
+                        <button 
+                            onClick={() => setState('ready')}
+                            className="w-full text-slate-500 py-2 font-medium hover:text-slate-700 transition-colors"
+                        >
+                            Cancel
+                        </button>
+                    </div>
                 </div>
             )}
             {/* Custom Toast - Moved to bottom with better styling, updated for wrapping long messages */}
