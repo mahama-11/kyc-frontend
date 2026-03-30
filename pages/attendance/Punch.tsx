@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AttendanceService } from '../../services/attendance/api';
 
-type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading';
+type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness';
 
 export const AttendancePunch: React.FC = () => {
     const [state, setState] = useState<PunchState>('init');
@@ -9,6 +10,10 @@ export const AttendancePunch: React.FC = () => {
     const [cachedName, setCachedName] = useState<string | null>(null);
     const [phoneSuffix, setPhoneSuffix] = useState('');
     const [employeeIdNumber, setEmployeeIdNumber] = useState<string | null>(null);
+    
+    // Camera Refs for Liveness
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
 
     // Custom Toast State
     const [toastMsg, setToastMsg] = useState('');
@@ -123,7 +128,7 @@ export const AttendancePunch: React.FC = () => {
         setState('identity_check');
     };
 
-    const executePunchIn = async (latitude: number, longitude: number, fallbackImage?: string) => {
+    const executePunchIn = async (latitude: number, longitude: number, livenessData: string, fallbackImage?: string) => {
         try {
             // Check if we have the ID number, if not, try to get it from local storage one more time
             let idNum = employeeIdNumber;
@@ -138,7 +143,7 @@ export const AttendancePunch: React.FC = () => {
             await AttendanceService.punchIn({
                 id_number: idNum,
                 punch_type: 'in', // Simplification: assuming 'in' for MVP
-                liveness_data: 'mock_base64_face_data', // In a real app, this comes from camera
+                liveness_data: livenessData, // Send the real captured base64 image
                 fallback_mode: !!fallbackImage,
                 fallback_image: fallbackImage,
                 latitude,
@@ -152,9 +157,32 @@ export const AttendancePunch: React.FC = () => {
         }
     };
 
+    const startCamera = async () => {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                }
+            } catch (err: any) {
+                console.error("Camera access denied", err);
+                showToast("Camera access is required for liveness detection.");
+                setState('ready');
+            }
+        } else {
+            showToast("Your browser does not support camera access.");
+            setState('ready');
+        }
+    };
+
+    const stopCamera = () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    };
+
     const handlePunch = () => {
-        setState('loading');
-        
         // Mock fallback logic after 2 failures for demonstration
         const failCount = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
         if (failCount >= 2) {
@@ -162,34 +190,38 @@ export const AttendancePunch: React.FC = () => {
             return;
         }
 
-        // Simulate liveness detection process
-        setTimeout(() => {
-            // For testing: we deliberately fail the first 2 times to show fallback
-            // In reality, this would be determined by the KYC Liveness SDK
-            if (failCount < 2 && Math.random() > 0.5) { // 50% chance to mock a liveness failure
-                sessionStorage.setItem('punch_fail_count', (failCount + 1).toString());
-                showToast('Liveness detection failed. Please try again in better lighting.');
-                setState('ready');
-                return;
-            }
+        // Instead of mocking liveness, switch to the real liveness capture UI
+        setState('liveness');
+        setTimeout(startCamera, 100);
+    };
 
-            // Liveness Passed -> Get Geolocation -> Call API
+    const captureAndSubmitLiveness = () => {
+        if (videoRef.current && canvasRef.current) {
+            setState('loading');
+            const context = canvasRef.current.getContext('2d');
+            canvasRef.current.width = videoRef.current.videoWidth;
+            canvasRef.current.height = videoRef.current.videoHeight;
+            context?.drawImage(videoRef.current, 0, 0);
+            
+            const base64Image = canvasRef.current.toDataURL('image/jpeg');
+            stopCamera();
+            
+            // Now get geolocation and execute punch in with the real image
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        executePunchIn(position.coords.latitude, position.coords.longitude);
+                        executePunchIn(position.coords.latitude, position.coords.longitude, base64Image);
                     },
                     (error) => {
                         console.warn('Geolocation failed:', error.message);
-                        // Still allow punch-in even if GPS fails (send 0,0)
-                        executePunchIn(0, 0); 
+                        executePunchIn(0, 0, base64Image); 
                     },
                     { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
                 );
             } else {
-                executePunchIn(0, 0);
+                executePunchIn(0, 0, base64Image);
             }
-        }, 1500);
+        }
     };
 
     const handleFallbackPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,19 +230,19 @@ export const AttendancePunch: React.FC = () => {
         
         setState('loading');
         
-        // Mock converting file to base64
+        // Convert file to base64
         const reader = new FileReader();
         reader.onloadend = () => {
             const base64Image = reader.result as string;
             
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    (position) => executePunchIn(position.coords.latitude, position.coords.longitude, base64Image),
-                    (error) => executePunchIn(0, 0, base64Image),
-                    { enableHighAccuracy: true, timeout: 5000 }
+                    (position) => executePunchIn(position.coords.latitude, position.coords.longitude, "", base64Image),
+                    (error) => executePunchIn(0, 0, "", base64Image),
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
                 );
             } else {
-                executePunchIn(0, 0, base64Image);
+                executePunchIn(0, 0, "", base64Image);
             }
         };
         reader.readAsDataURL(file);
@@ -278,26 +310,69 @@ export const AttendancePunch: React.FC = () => {
                 )}
 
                 {state === 'ready' && (
-                    <div className="w-full flex flex-col items-center animate-fade-in">
-                        <h2 className="text-2xl font-bold text-slate-800 mb-12 text-center">
-                            {currentTime.getHours() < 12 ? 'Good morning' : currentTime.getHours() < 18 ? 'Good afternoon' : 'Good evening'},<br/>
-                            <span className="text-blue-600">{cachedName}</span>
-                        </h2>
-
-                        {/* The Big Breathing Circle */}
-                        <div className="relative group cursor-pointer" onClick={handlePunch}>
-                            <div className="absolute inset-0 bg-blue-400 rounded-full animate-ping opacity-20" />
-                            <div className="absolute inset-2 bg-blue-300 rounded-full animate-pulse opacity-40" />
-                            <div className="w-56 h-56 bg-gradient-to-tr from-blue-600 to-blue-400 rounded-full shadow-2xl shadow-blue-500/40 flex flex-col items-center justify-center text-white relative z-10 transition-transform group-active:scale-95">
-                                <svg className="w-16 h-16 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span className="text-xl font-bold">Punch In</span>
+                    <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
+                        <div className="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6 shadow-inner relative">
+                            <svg className="w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-sm">
+                                <div className="w-6 h-6 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
+                                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                                </div>
                             </div>
                         </div>
+                        
+                        <h2 className="text-xl font-bold text-slate-800 mb-1">Welcome back,</h2>
+                        <p className="text-slate-500 mb-8">{cachedName}</p>
 
-                        <button onClick={handleSwitchIdentity} className="mt-20 text-slate-400 text-sm hover:text-slate-600 transition-colors">
-                            Not {cachedName}? Switch identity
+                        <button 
+                            onClick={handlePunch}
+                            className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-600/30 hover:bg-blue-700 hover:shadow-blue-600/40 active:scale-95 transition-all flex items-center justify-center gap-2"
+                        >
+                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Start Liveness Detection
+                        </button>
+
+                        <button 
+                            onClick={handleSwitchIdentity}
+                            className="mt-6 text-sm text-slate-400 hover:text-slate-600 transition-colors"
+                        >
+                            Not {cachedName}? Switch user
+                        </button>
+                    </div>
+                )}
+
+                {state === 'liveness' && (
+                    <div className="w-full max-w-sm flex flex-col items-center animate-fade-in">
+                        <h2 className="text-xl font-bold text-slate-800 mb-2">Face Verification</h2>
+                        <p className="text-slate-500 mb-8 text-center text-sm">Please position your face in the circle to punch in.</p>
+                        
+                        <div className="w-64 h-64 rounded-full border-4 border-dashed border-blue-400 bg-slate-100 flex items-center justify-center relative overflow-hidden mb-8 shadow-xl">
+                            <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover scale-150 transform -scale-x-100" />
+                            <div className="absolute inset-0 bg-blue-900/10 pointer-events-none"></div>
+                            {/* Overlay guidelines */}
+                            <div className="absolute inset-0 border-[30px] border-white/60 rounded-full pointer-events-none"></div>
+                            <canvas ref={canvasRef} className="hidden" />
+                        </div>
+
+                        <button 
+                            onClick={captureAndSubmitLiveness}
+                            className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-blue-600/30 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                        >
+                            Verify & Punch In
+                        </button>
+                        
+                        <button 
+                            onClick={() => {
+                                stopCamera();
+                                setState('ready');
+                            }}
+                            className="mt-6 text-sm text-slate-500 hover:text-slate-700 transition-colors font-medium"
+                        >
+                            Cancel
                         </button>
                     </div>
                 )}
