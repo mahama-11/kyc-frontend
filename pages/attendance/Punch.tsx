@@ -173,7 +173,7 @@ export const AttendancePunch: React.FC = () => {
 
             await AttendanceService.punchIn({
                 id_number: idNum,
-                punch_type: 'in', // Simplification: assuming 'in' for MVP
+                punch_type: 'in', // TODO: Enhance UI to let user select 'in' or 'out' based on shift
                 liveness_data: livenessData, // Send the real captured base64 image
                 fallback_mode: !!fallbackImage,
                 fallback_image: fallbackImage,
