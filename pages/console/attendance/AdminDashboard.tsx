@@ -17,14 +17,32 @@ export const AttendanceAdminDashboard: React.FC = () => {
     const [statusFilter, setStatusFilter] = useState('all');
     const [typeFilter, setTypeFilter] = useState('all');
     const recordsPerPage = 10;
+    
+    const [stats, setStats] = useState({ todays_punches: 0, manual_reviews: 0, total_employees: 0 });
 
     // Fetch existing magic link on component mount
     React.useEffect(() => {
         if (user && user.currentOrgId) {
             generateMagicLink(false);
             fetchRecords();
+            fetchStats();
         }
     }, [user?.currentOrgId]);
+
+    const fetchStats = async () => {
+        if (!user?.currentOrgId) return;
+        try {
+            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/stats`, {
+                params: { org_id: user.currentOrgId },
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            if (res.data.code === 200 && res.data.data) {
+                setStats(res.data.data);
+            }
+        } catch (err) {
+            console.error("Failed to fetch stats", err);
+        }
+    };
 
     const fetchRecords = async () => {
         if (!user?.currentOrgId) return;
@@ -142,13 +160,56 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                             <QRCodeSVG value={magicLinks.punch_url} size={160} level="H" includeMargin={false} />
                                         </div>
                                         <div className="w-full flex gap-2">
-                                            <button className="flex-1 bg-white border border-slate-200 text-slate-600 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-50">Print</button>
+                                            <button 
+                                                onClick={() => {
+                                                    const printWindow = window.open('', '', 'height=600,width=800');
+                                                    if (printWindow) {
+                                                        printWindow.document.write(`
+                                                            <html>
+                                                                <head>
+                                                                    <title>Company Punch-in QR Code</title>
+                                                                    <style>
+                                                                        body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
+                                                                        h1 { color: #333; margin-bottom: 2rem; }
+                                                                        .qr-container { padding: 2rem; border: 2px solid #eee; border-radius: 1rem; }
+                                                                    </style>
+                                                                </head>
+                                                                <body>
+                                                                    <h1>Daily Punch-in QR Code</h1>
+                                                                    <div class="qr-container">
+                                                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(magicLinks.punch_url)}" alt="QR Code" />
+                                                                    </div>
+                                                                    <p style="margin-top: 2rem; color: #666;">Scan this code to punch in/out</p>
+                                                                    <script>
+                                                                        window.onload = () => { window.print(); }
+                                                                    </script>
+                                                                </body>
+                                                            </html>
+                                                        `);
+                                                        printWindow.document.close();
+                                                    }
+                                                }}
+                                                className="flex-1 bg-white border border-slate-200 text-slate-600 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-50"
+                                            >
+                                                Print
+                                            </button>
                                             <button 
                                                 onClick={() => {
                                                     navigator.clipboard.writeText(magicLinks.punch_url);
-                                                    alert('Copied to clipboard!');
+                                                    // Use a custom toast instead of alert if available, or a non-blocking UI element
+                                                    const btn = document.getElementById('copy-btn');
+                                                    if (btn) {
+                                                        const originalText = btn.innerText;
+                                                        btn.innerText = 'Copied!';
+                                                        btn.classList.add('text-green-600', 'border-green-200', 'bg-green-50');
+                                                        setTimeout(() => {
+                                                            btn.innerText = originalText;
+                                                            btn.classList.remove('text-green-600', 'border-green-200', 'bg-green-50');
+                                                        }, 2000);
+                                                    }
                                                 }}
-                                                className="flex-1 bg-white border border-slate-200 text-slate-600 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-50"
+                                                id="copy-btn"
+                                                className="flex-1 bg-white border border-slate-200 text-slate-600 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                                             >
                                                 Copy Link
                                             </button>
@@ -186,20 +247,20 @@ export const AttendanceAdminDashboard: React.FC = () => {
                     <div className="grid grid-cols-3 gap-4">
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Today's Punches</div>
-                            <div className="text-3xl font-bold text-slate-800">--</div>
+                            <div className="text-3xl font-bold text-slate-800">{stats.todays_punches}</div>
                             <div className="text-slate-400 text-sm mt-2 flex items-center gap-1">
-                                Waiting for data...
+                                Punches recorded today
                             </div>
                         </div>
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Manual Reviews</div>
-                            <div className="text-3xl font-bold text-slate-800">--</div>
+                            <div className="text-3xl font-bold text-slate-800">{stats.manual_reviews}</div>
                             <div className="text-slate-400 text-sm mt-2">Awaiting your approval</div>
                         </div>
                         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                             <div className="text-slate-500 text-sm font-medium mb-1">Total Employees</div>
-                            <div className="text-3xl font-bold text-slate-800">--</div>
-                            <div className="text-blue-500 text-sm mt-2 cursor-pointer hover:underline">Manage Directory →</div>
+                            <div className="text-3xl font-bold text-slate-800">{stats.total_employees}</div>
+                            <div className="text-blue-500 text-sm mt-2 cursor-pointer hover:underline">Active in directory</div>
                         </div>
                     </div>
 

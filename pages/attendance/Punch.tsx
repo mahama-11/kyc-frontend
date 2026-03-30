@@ -753,7 +753,13 @@ export const AttendancePunch: React.FC = () => {
             {/* My Records State */}
             {state === 'records' && (
                 <div className="w-full max-w-md mx-auto flex flex-col items-center animate-fade-in pt-6">
-                    <h2 className="text-2xl font-bold text-slate-800 mb-6">My Records</h2>
+                    <h2 className="text-2xl font-bold text-slate-800 mb-2">My Records</h2>
+                    {localStorage.getItem('attendance_employee_no') && (
+                        <div className="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-medium mb-6 flex items-center gap-2">
+                            <User className="w-4 h-4" />
+                            Employee ID: {localStorage.getItem('attendance_employee_no')}
+                        </div>
+                    )}
                     
                     <div className="w-full bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-8">
                         {loadingRecords ? (
