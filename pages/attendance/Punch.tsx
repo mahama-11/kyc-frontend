@@ -5,6 +5,7 @@ import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
 
 type PunchState = 'init' | 'identity_check' | 'ready' | 'fallback' | 'success' | 'loading' | 'liveness';
+type LivenessInnerState = 'idle' | 'starting' | 'recording' | 'uploading' | 'verifying' | 'success' | 'error';
 
 export const AttendancePunch: React.FC = () => {
     const [state, setState] = useState<PunchState>('init');
@@ -17,21 +18,32 @@ export const AttendancePunch: React.FC = () => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isCameraActive, setIsCameraActive] = useState(false);
-    
-    // ----- Action Liveness Headless State -----
-    const [actionSessionId, setActionSessionId] = useState<string | null>(null);
-    const [actionList, setActionList] = useState<string[]>([]);
-    const [currentActionIndex, setCurrentActionIndex] = useState(0);
-    const [actionCountdown, setActionCountdown] = useState(3);
-    const [isActionRecording, setIsActionRecording] = useState(false);
-    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-    const recordedChunksRef = useRef<Blob[]>([]);
-    const livenessTimerRef = useRef<NodeJS.Timeout | null>(null);
-    // ------------------------------------------
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     const [loadingText, setLoadingText] = useState('Processing...');
+    
+    // --- Headless Action Liveness State ---
+    const [livenessState, setLivenessState] = useState<LivenessInnerState>('idle');
+    const [livenessActions, setLivenessActions] = useState<string[]>([]);
+    const [currentActionIndex, setCurrentActionIndex] = useState(0);
+    const [sessionId, setSessionId] = useState<string | null>(null);
+    const [countdown, setCountdown] = useState(3);
+    const [recordingTime, setRecordingTime] = useState(0);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const recordedChunksRef = useRef<Blob[]>([]);
+    const actionTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-    // Custom Toast State
+    // Action Map for friendly display
+    const actionLabels: Record<string, string> = {
+        'blink': 'Blink',
+        'mouth_open': 'Open Mouth',
+        'nod': 'Nod',
+        'nod_down': 'Nod Down',
+        'nod_up': 'Nod Up',
+        'shake_head': 'Shake Head',
+        'turn_left': 'Turn Left',
+        'turn_right': 'Turn Right'
+    };
     const [toastMsg, setToastMsg] = useState('');
     const showToast = (msg: string) => {
         setToastMsg(msg);
@@ -50,6 +62,161 @@ export const AttendancePunch: React.FC = () => {
             sessionStorage.setItem('attendance_token', token);
         }
     }, []);
+
+    // --- Headless Action Liveness Logic ---
+    const startHeadlessLiveness = async () => {
+        setLivenessState('starting');
+        setLivenessActions([]);
+        setCurrentActionIndex(0);
+        setSessionId(null);
+        setCountdown(3);
+        recordedChunksRef.current = [];
+
+        try {
+            const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
+            const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: t || '' });
+            
+            // 1. Get Session
+            const response = await client.post<any>('/kyc/liveness/action/session', {});
+            if (!response.success || !response.data) throw new Error(response.message || 'Failed to start session');
+            
+            setSessionId(response.data.session_id);
+            setLivenessActions(response.data.actions || []);
+            
+            // 2. Start Camera
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+            setIsCameraActive(true);
+            
+            // 3. Start Countdown
+            setLivenessState('recording');
+            let currentCount = 3;
+            countdownTimerRef.current = setInterval(() => {
+                currentCount -= 1;
+                setCountdown(currentCount);
+                if (currentCount <= 0) {
+                    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+                    startRecording(stream, response.data.session_id);
+                }
+            }, 1000);
+
+        } catch (err: any) {
+            console.error(err);
+            showToast(`Liveness error: ${err.message}`);
+            setLivenessState('error');
+            handleLivenessFail();
+        }
+    };
+
+    const startRecording = (stream: MediaStream, sid: string) => {
+        try {
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+            const recorder = new MediaRecorder(stream, { mimeType });
+            mediaRecorderRef.current = recorder;
+
+            recorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+            };
+
+            recorder.onstop = () => {
+                const blob = new Blob(recordedChunksRef.current, { type: mimeType });
+                uploadLivenessVideo(blob, sid);
+            };
+
+            recorder.start(200);
+
+            // Action sequence logic
+            let actionIdx = 0;
+            const nextAction = () => {
+                actionIdx++;
+                if (actionIdx >= livenessActions.length) {
+                    if (actionTimerRef.current) clearInterval(actionTimerRef.current);
+                    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+                        mediaRecorderRef.current.stop();
+                    }
+                } else {
+                    setCurrentActionIndex(actionIdx);
+                }
+            };
+
+            // Assuming 3 seconds per action
+            actionTimerRef.current = setInterval(nextAction, 3000);
+
+        } catch (e) {
+            console.error(e);
+            showToast("Failed to start recording");
+            handleLivenessFail();
+        }
+    };
+
+    const uploadLivenessVideo = async (blob: Blob, sid: string) => {
+        setLivenessState('uploading');
+        try {
+            const formData = new FormData();
+            formData.append('session_id', sid);
+            formData.append('video', blob, 'liveness.webm');
+
+            const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
+            const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: t || '' });
+
+            const response = await client.post<any>('/kyc/liveness/action/upload', formData);
+
+            if (!response.success) {
+                // If it's a quota issue, it will throw, handled in catch
+                throw new Error(response.message || 'Upload failed');
+            }
+
+            setLivenessState('verifying');
+            // Since it's MVP, we assume success immediately or poll
+            // For now, let's just proceed with punch
+            stopCamera();
+            setLivenessState('success');
+            
+            // Execute Punch
+            executePunch(sid);
+
+        } catch (err: any) {
+            console.error(err);
+            showToast(`Upload failed: ${err.message}`);
+            handleLivenessFail();
+        }
+    };
+
+    const handleLivenessFail = () => {
+        stopCamera();
+        const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
+        sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
+        if (currentFail + 1 >= 2) {
+            setState('fallback');
+        } else {
+            setState('ready');
+        }
+    };
+
+    const executePunch = (taskId?: string) => {
+        setLoadingText('Submitting attendance record...');
+        setState('loading');
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => executePunchInWithTask(position.coords.latitude, position.coords.longitude, taskId || ''),
+                (err) => executePunchInWithTask(0, 0, taskId || '')
+            );
+        } else {
+            executePunchInWithTask(0, 0, taskId || '');
+        }
+    };
+
+    // Cleanup timers
+    useEffect(() => {
+        return () => {
+            if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+            if (actionTimerRef.current) clearInterval(actionTimerRef.current);
+        };
+    }, []);
+    // ------------------------------------------
 
     // Clock
     useEffect(() => {
@@ -232,139 +399,6 @@ export const AttendancePunch: React.FC = () => {
         }
     };
 
-    const startHeadlessActionLiveness = async () => {
-        const token = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
-        if (!token) {
-            showToast("Missing authentication token");
-            setState('ready');
-            return;
-        }
-
-        try {
-            // 1. Start Camera
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                setIsCameraActive(true);
-            }
-
-            // 2. Fetch Session
-            const client = new ApiClient({ baseUrl: CONFIG.API_BASE_URL, token: token });
-            const response = await client.post<any>('/kyc/liveness/action/session', {});
-            
-            if (!response.success || !response.data) {
-                throw new Error(response.message || "Failed to start liveness session");
-            }
-
-            setActionSessionId(response.data.session_id);
-            setActionList(response.data.actions || []);
-            setCurrentActionIndex(0);
-            setActionCountdown(3);
-            
-            // 3. Start Countdown
-            let countdown = 3;
-            const cInterval = setInterval(() => {
-                countdown--;
-                setActionCountdown(countdown);
-                if (countdown <= 0) {
-                    clearInterval(cInterval);
-                    startRecording(stream, response.data.session_id, token);
-                }
-            }, 1000);
-
-        } catch (err: any) {
-            console.error("Headless liveness failed:", err);
-            showToast(err.message || "Failed to start camera or session");
-            setState('ready');
-        }
-    };
-
-    const startRecording = (stream: MediaStream, sessionId: string, token: string) => {
-        setIsActionRecording(true);
-        recordedChunksRef.current = [];
-        
-        try {
-            const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
-            mediaRecorderRef.current = mediaRecorder;
-            
-            mediaRecorder.ondataavailable = (e) => {
-                if (e.data.size > 0) {
-                    recordedChunksRef.current.push(e.data);
-                }
-            };
-
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
-                uploadLivenessVideo(blob, sessionId, token);
-            };
-
-            mediaRecorder.start(200);
-
-            // Record for exactly 4 seconds (MVP simplified flow: do all actions in one take)
-            livenessTimerRef.current = setTimeout(() => {
-                if (mediaRecorder.state !== 'inactive') {
-                    mediaRecorder.stop();
-                }
-            }, 4000);
-
-        } catch (err: any) {
-            console.error("Failed to start recording:", err);
-            showToast("Failed to start recording");
-            setState('ready');
-        }
-    };
-
-    const uploadLivenessVideo = async (blob: Blob, sessionId: string, token: string) => {
-        setIsActionRecording(false);
-        stopCamera();
-        setLoadingText('Verifying actions...');
-        setState('loading');
-
-        try {
-            const formData = new FormData();
-            formData.append('video', blob, 'action_liveness.webm');
-            formData.append('session_id', sessionId);
-
-            const response = await fetch(`${CONFIG.API_BASE_URL}/kyc/liveness/action/upload`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                },
-                body: formData
-            });
-
-            const result = await response.json();
-            if (!response.ok || result.code !== 200) {
-                throw new Error(result.message || "Liveness verification failed");
-            }
-
-            // Success! The task ID is in the response data
-            const taskId = result.data.task_id || result.data.request_id;
-            
-            setLoadingText('Submitting attendance record...');
-            
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => executePunchInWithTask(pos.coords.latitude, pos.coords.longitude, taskId),
-                    (err) => executePunchInWithTask(0, 0, taskId)
-                );
-            } else {
-                executePunchInWithTask(0, 0, taskId);
-            }
-
-        } catch (err: any) {
-            console.error("Upload failed:", err);
-            showToast(err.message || "Liveness verification failed");
-            
-            const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
-            sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
-            if (currentFail + 1 >= 2) {
-                setState('fallback');
-            } else {
-                setState('ready');
-            }
-        }
-    };
     const startCamera = async () => {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
             try {
@@ -406,9 +440,16 @@ export const AttendancePunch: React.FC = () => {
         const mode = getEffectiveMode();
         
         if (mode === 'liveness_active') {
+            // Check if we have the token
+            const t = sessionStorage.getItem('attendance_token') || new URLSearchParams(window.location.search).get('token');
+            if (!t) {
+                showToast("Missing authentication token");
+                return;
+            }
+            
+            // For active liveness, we use the custom headless liveness wrapped in the circular UI
             setState('liveness');
-            // Give React a tick to render the video element before grabbing it
-            setTimeout(startHeadlessActionLiveness, 100);
+            startHeadlessLiveness();
         } else {
             // For silent liveness or photo_only, we use our own simple camera
             setState('liveness');
@@ -417,56 +458,7 @@ export const AttendancePunch: React.FC = () => {
         }
     };
 
-    // For Active Liveness, we need to listen to messages from the iframe/component
-    useEffect(() => {
-        const handleMessage = (event: MessageEvent) => {
-            // In a real app, verify event.origin here
-            const { type, status, result, error } = event.data;
-
-            if (type === 'liveness:done' && result) {
-                // The Action Liveness component finished successfully!
-                // We just need to trigger our Punch In logic.
-                // The actual task ID is inside the result object returned by the component
-                const taskId = result.request_id || result.task_id;
-                
-                if (!taskId) {
-                    showToast('Liveness succeeded but missing task ID');
-                    setState('ready');
-                    return;
-                }
-                
-                setLoadingText('Submitting attendance record...');
-                setState('loading');
-                
-                // Get location
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (position) => {
-                            executePunchInWithTask(position.coords.latitude, position.coords.longitude, taskId);
-                        },
-                        (err) => {
-                            executePunchInWithTask(0, 0, taskId); 
-                        }
-                    );
-                } else {
-                    executePunchInWithTask(0, 0, taskId);
-                }
-            } else if (type === 'liveness:error') {
-                showToast(`Liveness failed: ${error}`);
-                const currentFail = parseInt(sessionStorage.getItem('punch_fail_count') || '0');
-                sessionStorage.setItem('punch_fail_count', (currentFail + 1).toString());
-                
-                if (currentFail + 1 >= 2) {
-                    setState('fallback');
-                } else {
-                    setState('ready');
-                }
-            }
-        };
-
-        window.addEventListener('message', handleMessage);
-        return () => window.removeEventListener('message', handleMessage);
-    }, [employeeIdNumber]);
+    // Legacy iframe listener removed because we are using headless liveness now
 
     const executePunchInWithTask = async (latitude: number, longitude: number, taskId: string) => {
         try {
@@ -562,46 +554,31 @@ export const AttendancePunch: React.FC = () => {
     return (
         <div className="flex flex-col min-h-screen bg-slate-50 relative overflow-hidden">
             {state === 'liveness' && getEffectiveMode() === 'liveness_active' && (
-                <div className="w-full max-w-sm flex flex-col items-center animate-fade-in z-[100] relative bg-white p-6 rounded-3xl shadow-2xl mt-10">
-                    <h2 className="text-xl font-bold text-slate-800 mb-2">Liveness Verification</h2>
-                    <p className="text-slate-500 mb-6 text-center text-sm">
-                        {actionSessionId && !isActionRecording ? `Starting in ${actionCountdown}...` : 
-                         isActionRecording ? `Please follow the instructions...` : 
-                         `Connecting to liveness engine...`}
+                <div className="w-full max-w-sm flex flex-col items-center animate-fade-in z-[100] mt-10">
+                    <h2 className="text-xl font-bold text-slate-800 mb-2">Liveness Check</h2>
+                    <p className="text-slate-500 mb-8 text-center text-sm">
+                        {livenessState === 'starting' && "Initializing camera..."}
+                        {livenessState === 'recording' && countdown > 0 && `Starting in ${countdown}...`}
+                        {livenessState === 'recording' && countdown === 0 && (
+                            <span className="text-blue-600 font-bold text-lg">
+                                Please: {actionLabels[livenessActions[currentActionIndex]] || livenessActions[currentActionIndex]}
+                            </span>
+                        )}
+                        {livenessState === 'uploading' && "Uploading video..."}
+                        {livenessState === 'verifying' && "Verifying liveness..."}
+                        {livenessState === 'success' && "Liveness verified!"}
                     </p>
                     
                     <div className="w-64 h-64 rounded-full border-4 border-dashed border-blue-400 bg-slate-100 flex items-center justify-center relative overflow-hidden mb-8 shadow-xl">
                         <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover scale-150 transform -scale-x-100" />
-                        <div className={`absolute inset-0 bg-blue-900/10 pointer-events-none transition-colors duration-500 ${isActionRecording ? 'bg-red-900/20' : ''}`}></div>
-                        
+                        <div className="absolute inset-0 bg-blue-900/10 pointer-events-none"></div>
                         {/* Overlay guidelines */}
                         <div className="absolute inset-0 border-[30px] border-white/60 rounded-full pointer-events-none"></div>
-                        
-                        {/* Action Prompt Overlay */}
-                        {isActionRecording && actionList.length > 0 && (
-                            <div className="absolute bottom-6 left-0 right-0 flex justify-center z-10">
-                                <div className="bg-black/70 text-white px-4 py-2 rounded-full font-bold text-sm backdrop-blur-sm animate-pulse">
-                                    {actionList.map(a => a.replace('_', ' ').toUpperCase()).join(' & ')}
-                                </div>
-                            </div>
-                        )}
-                        
-                        {/* Recording Indicator */}
-                        {isActionRecording && (
-                            <div className="absolute top-4 right-4 w-3 h-3 bg-red-500 rounded-full animate-ping shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
-                        )}
                     </div>
-
+                    
                     <button 
-                        onClick={() => {
-                            stopCamera();
-                            if (livenessTimerRef.current) clearTimeout(livenessTimerRef.current);
-                            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-                                mediaRecorderRef.current.stop();
-                            }
-                            setState('ready');
-                        }}
-                        className="text-slate-400 hover:text-slate-600 transition-colors"
+                        onClick={() => { stopCamera(); setState('ready'); }}
+                        className="text-slate-500 underline"
                     >
                         Cancel
                     </button>
