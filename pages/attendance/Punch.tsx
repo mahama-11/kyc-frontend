@@ -693,7 +693,7 @@ export const AttendancePunch: React.FC = () => {
                             onClick={handlePunch}
                             className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-600/30"
                         >
-                            Retry Liveness Check
+                            Retry
                         </button>
                         
                         <button 
