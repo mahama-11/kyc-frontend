@@ -11,7 +11,7 @@ export const AttendanceAdminDashboard: React.FC = () => {
     const [magicLinks, setMagicLinks] = useState<{ token: string, enroll_url: string, punch_url: string } | null>(null);
     const [error, setError] = useState('');
 
-    const generateMagicLink = async () => {
+    const generateMagicLink = async (forceRotate = false) => {
         if (!user || !user.currentOrgId) {
             setError("No organization selected. Please select an organization first.");
             return;
@@ -24,7 +24,9 @@ export const AttendanceAdminDashboard: React.FC = () => {
             const consoleToken = localStorage.getItem('token');
             
             // Use the actual org_id from the AuthContext
-            const res = await axios.get(`${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=${user.currentOrgId}`, {
+            const url = `${CONFIG.API_BASE_URL}/console/attendance/magic-link?org_id=${user.currentOrgId}${forceRotate ? '&rotate=true' : ''}`;
+            
+            const res = await axios.get(url, {
                 headers: {
                     Authorization: `Bearer ${consoleToken}`
                 }
@@ -83,7 +85,7 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                         </svg>
                                     </div>
                                     <button 
-                                        onClick={generateMagicLink}
+                                        onClick={() => generateMagicLink(false)}
                                         disabled={loading}
                                         className="bg-blue-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
                                     >
@@ -128,7 +130,7 @@ export const AttendanceAdminDashboard: React.FC = () => {
                                     </div>
 
                                     <button 
-                                        onClick={generateMagicLink}
+                                        onClick={() => generateMagicLink(true)}
                                         className="w-full text-sm text-blue-600 font-medium hover:underline text-center"
                                     >
                                         Rotate / Generate New Link
