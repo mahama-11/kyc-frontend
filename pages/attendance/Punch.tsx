@@ -187,21 +187,22 @@ export const AttendancePunch: React.FC = () => {
             
             // Poll for verification result
             let attempts = 0;
-            const maxAttempts = 30;
+            const maxAttempts = 30; // 30 attempts, 1s interval
 
             const poll = async (): Promise<boolean> => {
                 try {
                     const verifyRes = await client.post<any>('/kyc/liveness/action/verify', { session_id: sid });
                     if (verifyRes.success && verifyRes.data) {
                         const res = verifyRes.data;
-                        if (res.status === 'succeeded') {
-                            return true;
-                        } else if (res.status === 'failed') {
-                            return false;
+                        
+                        // Check terminal states matching original ActionLiveness logic
+                        if (res.status === 'succeeded' || res.status === 'failed') {
+                            // res.passed is the boolean flag that actually indicates if the user passed the liveness check
+                            return res.passed === true; 
                         }
                     }
                 } catch (e) {
-                    console.warn("Polling error:", e);
+                    console.warn("Polling error (will retry):", e);
                 }
 
                 attempts++;
