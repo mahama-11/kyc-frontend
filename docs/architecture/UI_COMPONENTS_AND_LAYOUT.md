@@ -69,3 +69,23 @@ The application implements a real-time "Active Sessions" device manager in `page
 - **Principle**: No hardcoded strings in Account or Settings UI.
 - **Implementation**: The `locales/en.ts` and `locales/zh.ts` dictionaries include dedicated namespaces (e.g., `settings`, `profile`, `security`) covering every UI label, button text, and placeholder.
 - **Theme Coupling**: Language switching is handled alongside Theme switching in `Preferences.tsx`, leveraging the global `ThemeContext`.
+
+---
+
+## 5. Large Page Decomposition
+
+### 5.1 Admin Console Split
+- **Previous Shape**: `pages/Admin.tsx` contained dashboard, monitor, users, plans, organizations, and audit views in one oversized route file.
+- **Current Structure**:
+  - `pages/Admin.tsx`: Route shell only
+  - `pages/admin/*.tsx`: Independent page modules for each admin sub-area
+  - `pages/admin/components/*`: Shared table helpers like pagination and sortable headers
+- **Benefit**: Route ownership is separated from page implementation, making each admin screen independently maintainable and easier to test.
+
+### 5.2 Attendance Punch Split
+- **Previous Shape**: `pages/attendance/Punch.tsx` mixed identity lookup, location bootstrap, active liveness orchestration, fallback photo flow, records rendering, and success/error states in a single file.
+- **Current Structure**:
+  - `pages/attendance/Punch.tsx`: Page shell and state routing
+  - `pages/attendance/punch/views/*`: State-specific presentation components
+  - `pages/attendance/punch/hooks/*`: Page-level hooks for bootstrap, clock, toast, location, headless liveness, and submission flow
+- **Benefit**: The punch page now follows a clearer orchestration model where UI rendering, environment setup, and submission/liveness logic evolve independently without pushing the main page back over the line-limit guardrail.
