@@ -5,13 +5,11 @@ import { useToast } from '../../components/Toast';
 import { Card, Button, ConfirmDialog, Avatar } from '../../components/UI';
 import { orgService } from '../../services/org';
 import { Invitation } from '../../types';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 
 export const AccountProfile: React.FC = () => {
     const { user, updateUserProfile, refreshUser, switchOrganization } = useAuth();
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { t } = useI18n();
     const toast = useToast();
     
     const [profileData, setProfileData] = useState({

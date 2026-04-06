@@ -2,16 +2,16 @@ import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { User, Shield, Settings, ArrowLeft, LogOut, Moon, Sun, Globe } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
+import { useThemeMode } from '../../ThemeContext';
 
 const logoLight = '/res/logo2.png';
 const logoDark = '/res/logo2.png';
 
 export const AccountLayout: React.FC = () => {
     const { user, logout } = useAuth();
-    const { theme, toggleTheme, lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { theme, toggleTheme } = useThemeMode();
+    const { lang, t } = useI18n();
     const navigate = useNavigate();
 
     const handleLogout = () => {

@@ -109,7 +109,6 @@ export class ApiClient {
     if (!this.config.token && typeof window !== 'undefined') {
         const storedToken = localStorage.getItem('vl_token');
         if (storedToken) {
-            console.log('[ApiClient] Auto-syncing token from localStorage before request');
             this.config.token = storedToken;
         }
     }
@@ -130,7 +129,6 @@ export class ApiClient {
     }
 
     const url = `${this.config.baseUrl}${endpoint}`;
-    console.log(`[ApiClient] Requesting: ${options.method || 'GET'} ${url}`, options);
     
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

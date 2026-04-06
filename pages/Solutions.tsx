@@ -2,12 +2,11 @@
 import React from 'react';
 import { Landmark, Stethoscope, Building2, ShoppingBag, Car, Phone } from 'lucide-react';
 import { Card, Badge, Button } from '../components/UI';
-import { useTheme } from '../App';
-import { TRANSLATIONS } from '../constants';
+import { useI18n } from '../I18nContext';
 
 export const Solutions: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang].solutions;
+  const { t } = useI18n();
+  const solutionsText = t.solutions;
   
   const industryConfig = [
     { key: 'banking', icon: Landmark, color: 'blue' },
@@ -23,16 +22,16 @@ export const Solutions: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
           <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 dark:text-white mb-6">
-            {t.title}
+            {solutionsText.title}
           </h1>
           <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-            {t.subtitle}
+            {solutionsText.subtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {industryConfig.map((config, idx) => {
-            const industryData = t.industries[config.key as keyof typeof t.industries];
+            const industryData = solutionsText.industries[config.key as keyof typeof solutionsText.industries];
             return (
                 <Card key={idx} className="hover:shadow-lg transition-shadow duration-300 h-full flex flex-col">
                 <div className="flex items-center justify-between mb-6">
@@ -60,14 +59,14 @@ export const Solutions: React.FC = () => {
         {/* Case Study Teaser */}
         <div className="mt-24 bg-slate-50 dark:bg-slate-800 rounded-2xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-8 border border-slate-200 dark:border-slate-700">
             <div className="md:w-2/3">
-                <h4 className="text-primary-600 font-semibold uppercase tracking-wide mb-2">{t.case_study.title}</h4>
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">{t.case_study.subtitle}</h3>
+                <h4 className="text-primary-600 font-semibold uppercase tracking-wide mb-2">{solutionsText.case_study.title}</h4>
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">{solutionsText.case_study.subtitle}</h3>
                 <p className="text-slate-600 dark:text-slate-400">
-                    {t.case_study.desc}
+                    {solutionsText.case_study.desc}
                 </p>
             </div>
             <div className="md:w-1/3 flex justify-center md:justify-end">
-                <Button variant="primary">{t.case_study.cta}</Button>
+                <Button variant="primary">{solutionsText.case_study.cta}</Button>
             </div>
         </div>
       </div>

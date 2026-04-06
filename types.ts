@@ -320,14 +320,15 @@ export interface ServiceResponse<T> {
 }
 
 export interface Translation {
-  common: { [key: string]: string };
+  [key: string]: any;
+  common: any;
   nav: { [key: string]: string };
   auth: { [key: string]: string };
-  console: { [key: string]: string };
+  console: any;
   profile: { [key: string]: string };
-  settings: { [key: string]: string };
-  billing: { [key: string]: string };
-  team: { [key: string]: string };
+  settings: any;
+  billing: any;
+  team: any;
   admin: any;
   hero: { [key: string]: string };
   home_stats: { [key: string]: string };
@@ -338,7 +339,11 @@ export interface Translation {
   chat: any;
   footer: any;
   oauth: any;
+  usage?: any;
+  integration?: any;
+  webhooks?: any;
   liveness: any;
+  attendance: any;
 }
 
 export interface FacialArea {

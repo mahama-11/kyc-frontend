@@ -1,12 +1,13 @@
 import React from 'react';
 import { Moon, Sun, Globe } from 'lucide-react';
-import { useTheme } from '../../App';
+import { useI18n } from '../../I18nContext';
+import { useThemeMode } from '../../ThemeContext';
 import { Card } from '../../components/UI';
-import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS, TRANSLATIONS } from '../../constants';
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../../constants';
 
 export const AccountPreferences: React.FC = () => {
-    const { theme, toggleTheme, lang, setLang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { theme, toggleTheme } = useThemeMode();
+    const { lang, setLang, t } = useI18n();
 
     return (
         <div className="space-y-6 animate-fade-in">

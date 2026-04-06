@@ -3,9 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Activity, AlertTriangle, Key, Filter, ChevronDown, Check, TrendingUp, CreditCard, Code, FileText, ExternalLink, Zap, ShieldCheck, Clock, Download, Shield, Users, Link as LinkIcon, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { usePermissions } from '../../PermissionContext';
-import { useTheme } from '../../App';
 import { useToast } from '../../components/Toast';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 import { Card, Button, Badge } from '../../components/UI';
 import { consoleService } from '../../services/console';
 import { oauthService } from '../../services/oauth';
@@ -16,9 +15,8 @@ import { Link } from 'react-router-dom';
 export const Overview: React.FC = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
-  const { lang } = useTheme();
+  const { t } = useI18n();
   const toast = useToast();
-  const t = TRANSLATIONS[lang];
 
   // RBAC permissions check for widgets
   const canReadOAuth = can('oauth.read');

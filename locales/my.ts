@@ -1,5 +1,6 @@
 
 import { Translation } from '../types';
+import { attendanceMy } from './modules/attendance/my';
 
 export const my: Translation = {
   common: {
@@ -373,5 +374,6 @@ export const my: Translation = {
       camera_permission_denied: 'ကင်မရာ အသုံးပြုခွင့် ငြင်းပယ်ထားသည်။ သင့် browser ဆက်တင်များတွင် ကင်မရာ ခွင့်ပြုချက်ကို ဖွင့်ပေးပါ။',
       please_prefix: 'ကျေးဇူးပြု၍ '
     }
-  }
+  },
+  attendance: attendanceMy
 };

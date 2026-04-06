@@ -1,17 +1,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
-import { TRANSLATIONS } from '../constants';
 import { Button } from '../components/UI';
 import { AlertCircle, Clock } from 'lucide-react';
 import { CONFIG } from '../services/config';
+import { useI18n } from '../I18nContext';
 import { useToast } from '../components/Toast';
 
 export const Register: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang].auth;
+  const { t } = useI18n();
+  const authText = t.auth;
   const { register, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,7 +56,7 @@ export const Register: React.FC = () => {
               setIsLimitReached(true);
               setError("Daily registration limit reached. Please try again tomorrow.");
           } else {
-              setError(result.error || t.register_failed);
+              setError(result.error || authText.register_failed);
           }
       }
     }
@@ -72,17 +71,17 @@ export const Register: React.FC = () => {
       return { prompt: text, link: 'Log in', sep: '' };
   };
 
-  const alreadyHaveAccount = parseAuthLink(t.already_have_account);
+  const alreadyHaveAccount = parseAuthLink(authText.already_have_account);
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-slate-50 dark:bg-slate-900">
       <div className="max-w-md w-full space-y-8 bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700">
         <div className="text-center">
           <h2 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
-            {t.register_title}
+            {authText.register_title}
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            {t.register_subtitle}
+            {authText.register_subtitle}
           </p>
         </div>
         
@@ -99,7 +98,7 @@ export const Register: React.FC = () => {
 
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {t.name_placeholder}
+                {authText.name_placeholder}
               </label>
               <input
                 id="name"
@@ -114,7 +113,7 @@ export const Register: React.FC = () => {
             </div>
             <div>
               <label htmlFor="company" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {t.company_placeholder}
+                {authText.company_placeholder}
               </label>
               <input
                 id="company"
@@ -128,7 +127,7 @@ export const Register: React.FC = () => {
             </div>
             <div>
               <label htmlFor="email-address" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {t.email_placeholder}
+                {authText.email_placeholder}
               </label>
               <input
                 id="email-address"
@@ -143,7 +142,7 @@ export const Register: React.FC = () => {
             </div>
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {t.password_placeholder}
+                {authText.password_placeholder}
               </label>
               <input
                 id="password"
@@ -158,11 +157,11 @@ export const Register: React.FC = () => {
             </div>
 
           <p className="text-xs text-slate-500 text-center mt-2">
-            {t.privacy_agreement}
+            {authText.privacy_agreement}
           </p>
 
           <Button type="submit" className="w-full" isLoading={isLoading} disabled={isLimitReached}>
-            {t.register_title}
+            {authText.register_title}
           </Button>
         </form>
 

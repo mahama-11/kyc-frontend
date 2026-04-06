@@ -1,16 +1,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Info, Key, MonitorSmartphone, X, ExternalLink, Activity, Filter, Search, Calendar, Copy, Check } from 'lucide-react';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 import { AuditLog } from '../../types';
 import { Button, Card, Badge } from '../../components/UI';
 import { consoleService } from '../../services/console';
 import { useToast } from '../../components/Toast';
 
 export const OrgAuditLogs: React.FC = () => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin; 
+    const { t } = useI18n();
+    const adminText = t.admin; 
     const toast = useToast();
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
@@ -244,7 +243,7 @@ export const OrgAuditLogs: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                              {loading ? (
-                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{t.common.loading}</td></tr>
                              ) : logs.length === 0 ? (
                                 <tr><td colSpan={6} className="py-12 text-center text-slate-500">No audit records found.</td></tr>
                              ) : logs.map(log => {

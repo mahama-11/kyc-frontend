@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Users, Activity, ShieldAlert, Search, Ban, CheckCircle, Building, MonitorPlay, ChevronLeft, ChevronRight, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown, Package, Edit3, Settings, Database, PlusCircle, MinusCircle, Plus, Trash2, ToggleLeft, ToggleRight, Lock, Key, CreditCard, ChevronDown, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../AuthContext';
-import { useTheme } from '../App';
-import { TRANSLATIONS } from '../constants';
+import { useI18n } from '../I18nContext';
+import { useThemeMode } from '../ThemeContext';
 import { Card, Badge, Button, Modal, ConfirmDialog } from '../components/UI';
 import { CONFIG } from '../services/config';
 import { adminService } from '../services/admin';
@@ -18,11 +18,13 @@ const TablePagination: React.FC<{
     totalPages: number;
     onPageChange: (page: number) => void;
     isLoading: boolean;
-}> = ({ currentPage, totalPages, onPageChange, isLoading }) => {
+    pageLabel: string;
+    ofLabel: string;
+}> = ({ currentPage, totalPages, onPageChange, isLoading, pageLabel, ofLabel }) => {
     return (
         <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/30">
             <span className="text-xs text-slate-500">
-                Page {currentPage} of {totalPages}
+                {pageLabel} {currentPage} {ofLabel} {totalPages}
             </span>
             <div className="flex gap-2">
                 <button
@@ -71,8 +73,8 @@ const SortHeader: React.FC<{
 };
 
 const AdminDashboard: React.FC = () => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin;
+    const { t } = useI18n();
+    const adminText = t.admin;
     const [stats, setStats] = useState<AdminStats | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -94,7 +96,7 @@ const AdminDashboard: React.FC = () => {
 
     return (
         <div className="space-y-6 animate-fade-in">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.dashboard}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{adminText.dashboard}</h1>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="p-6">
@@ -102,7 +104,7 @@ const AdminDashboard: React.FC = () => {
                         <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-lg"><Users size={20}/></div>
                         <span className="text-xs font-bold text-green-500">+12%</span>
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t.total_users}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{adminText.total_users}</p>
                     <p className="text-2xl font-bold text-slate-900 dark:text-white">
                         {loading ? '...' : (stats?.totalUsers?.toLocaleString() ?? 0)}
                     </p>
@@ -112,7 +114,7 @@ const AdminDashboard: React.FC = () => {
                         <div className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 rounded-lg"><Activity size={20}/></div>
                         <span className="text-xs font-bold text-green-500">+5%</span>
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Total Requests (24h)</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{adminText.dashboard_requests_24h}</p>
                     <p className="text-2xl font-bold text-slate-900 dark:text-white">
                         {loading ? '...' : (stats?.totalRequests?.toLocaleString() ?? 0)}
                     </p>
@@ -120,9 +122,9 @@ const AdminDashboard: React.FC = () => {
                 <Card className="p-6">
                     <div className="flex items-center justify-between mb-4">
                         <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 rounded-lg"><ShieldAlert size={20}/></div>
-                        <span className="text-xs font-bold text-slate-400">Stable</span>
+                        <span className="text-xs font-bold text-slate-400">{adminText.dashboard_stable}</span>
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t.active_keys}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{adminText.active_keys}</p>
                     <p className="text-2xl font-bold text-slate-900 dark:text-white">
                         {loading ? '...' : (stats?.activeKeys?.toLocaleString() ?? 0)}
                     </p>
@@ -130,21 +132,21 @@ const AdminDashboard: React.FC = () => {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                 <Card title="Quick Actions">
+                 <Card title={adminText.quick_actions}>
                      <div className="grid grid-cols-2 gap-4">
-                         <Button variant="outline" className="justify-start">Add New Organization</Button>
-                         <Button variant="outline" className="justify-start">Review Pending KYC</Button>
-                         <Button variant="outline" className="justify-start">Export Audit Logs</Button>
-                         <Button variant="outline" className="justify-start text-red-500 border-red-200">System Maintenance</Button>
+                         <Button variant="outline" className="justify-start">{adminText.action_add_org}</Button>
+                         <Button variant="outline" className="justify-start">{adminText.action_review_kyc}</Button>
+                         <Button variant="outline" className="justify-start">{adminText.action_export_audit}</Button>
+                         <Button variant="outline" className="justify-start text-red-500 border-red-200">{adminText.action_system_maintenance}</Button>
                      </div>
                  </Card>
                  
-                 <Card title={t.system_logs}>
+                 <Card title={adminText.system_logs}>
                      <div className="space-y-3 h-48 overflow-y-auto pr-2 custom-scrollbar">
                          {[1,2,3,4,5].map(i => (
                              <div key={i} className="text-xs font-mono p-2 rounded bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex justify-between">
                                  <span className="text-blue-600 dark:text-blue-400">[INFO] Service.OCR</span>
-                                 <span className="text-slate-500">Processed request {Math.random().toString(36).substr(2,6)} in {Math.floor(Math.random()*500)}ms</span>
+                                 <span className="text-slate-500">{adminText.processed_request} {Math.random().toString(36).substr(2,6)} {adminText.in_label} {Math.floor(Math.random()*500)}ms</span>
                              </div>
                          ))}
                      </div>
@@ -155,8 +157,9 @@ const AdminDashboard: React.FC = () => {
 };
 
 const SystemMonitor: React.FC = () => {
-    const { theme, lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin;
+    const { theme } = useThemeMode();
+    const { t } = useI18n();
+    const adminText = t.admin;
     const [activeDashboardId, setActiveDashboardId] = useState(CONFIG.GRAFANA.DASHBOARDS[0].id);
     
     const getUrl = (dashboardPath: string) => {
@@ -170,7 +173,7 @@ const SystemMonitor: React.FC = () => {
         <div className="space-y-4 animate-fade-in h-[calc(100vh-120px)] flex flex-col">
             <div className="flex justify-between items-center flex-shrink-0">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-                    <MonitorPlay className="text-red-500" /> {t.monitor}
+                    <MonitorPlay className="text-red-500" /> {adminText.monitor}
                 </h1>
             </div>
 
@@ -185,7 +188,7 @@ const SystemMonitor: React.FC = () => {
                             : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:border-slate-300'
                         }`}
                     >
-                        {t.monitor_tabs[db.name as keyof typeof t.monitor_tabs] || db.name}
+                        {adminText.monitor_tabs[db.name as keyof typeof adminText.monitor_tabs] || db.name}
                     </button>
                 ))}
             </div>
@@ -194,8 +197,8 @@ const SystemMonitor: React.FC = () => {
                  {CONFIG.USE_MOCK ? (
                      <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 bg-slate-50 dark:bg-slate-900">
                          <Activity size={64} className="mb-4 opacity-20" />
-                         <p className="text-lg font-medium">Grafana Integration Demo</p>
-                         <p className="text-sm opacity-60 mt-1">Active Panel: {activeDashboardId.toUpperCase()}</p>
+                         <p className="text-lg font-medium">{adminText.grafana_demo}</p>
+                         <p className="text-sm opacity-60 mt-1">{adminText.active_panel}: {activeDashboardId.toUpperCase()}</p>
                      </div>
                  ) : (
                      <iframe 
@@ -204,7 +207,7 @@ const SystemMonitor: React.FC = () => {
                         height="100%" 
                         frameBorder="0"
                         className="w-full h-full"
-                        title="Grafana Dashboard"
+                        title={adminText.grafana_dashboard}
                      />
                  )}
             </div>
@@ -214,8 +217,9 @@ const SystemMonitor: React.FC = () => {
 
 const UserManagement: React.FC = () => {
     const { toggleUserStatus } = useAuth();
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin;
+    const { t } = useI18n();
+    const adminText = t.admin;
+    const getUserRoleLabel = (role: string) => role === 'admin' ? adminText.platform_admin : t.common.user;
     
     // Filter State
     const [searchTerm, setSearchTerm] = useState('');
@@ -292,7 +296,7 @@ const UserManagement: React.FC = () => {
         if (!editingUser) return;
         
         if (newPassword && newPassword !== confirmPassword) {
-            alert("Passwords do not match");
+            alert(adminText.passwords_do_not_match);
             return;
         }
 
@@ -311,7 +315,7 @@ const UserManagement: React.FC = () => {
             fetchUsers(); // Refresh list
         } catch (e) {
             console.error(e);
-            alert("Failed to update user");
+            alert(adminText.user_update_failed);
         } finally {
             setIsSaving(false);
         }
@@ -320,7 +324,7 @@ const UserManagement: React.FC = () => {
     return (
         <div className="space-y-6 animate-fade-in">
             <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.user_management}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{adminText.user_management}</h1>
                 <Button size="sm" variant="outline" onClick={fetchUsers} isLoading={loading}>
                     <RefreshCw size={16}/>
                 </Button>
@@ -330,11 +334,11 @@ const UserManagement: React.FC = () => {
             <Modal
                 isOpen={!!editingUser}
                 onClose={() => setEditingUser(null)}
-                title="Edit User"
+                title={adminText.edit_user}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => setEditingUser(null)}>Cancel</Button>
-                        <Button onClick={handleSaveUser} isLoading={isSaving}>Save Changes</Button>
+                        <Button variant="outline" onClick={() => setEditingUser(null)}>{t.common.cancel}</Button>
+                        <Button onClick={handleSaveUser} isLoading={isSaving}>{t.common.save}</Button>
                     </>
                 }
             >
@@ -350,29 +354,29 @@ const UserManagement: React.FC = () => {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">System Role</label>
+                                <label className="block text-sm font-medium mb-1">{adminText.system_role}</label>
                                 <div className="relative">
                                     <select 
                                         value={editRole} 
                                         onChange={(e) => setEditRole(e.target.value as any)}
                                         className="appearance-none block w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600 pr-8 focus:ring-2 focus:ring-primary-500 outline-none cursor-pointer"
                                     >
-                                        <option value="user">User</option>
-                                        <option value="admin">Platform Admin</option>
+                                        <option value="user">{t.common.user}</option>
+                                        <option value="admin">{adminText.platform_admin}</option>
                                     </select>
                                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Status</label>
+                                <label className="block text-sm font-medium mb-1">{t.common.status}</label>
                                 <div className="relative">
                                     <select 
                                         value={editStatus} 
                                         onChange={(e) => setEditStatus(e.target.value as any)}
                                         className="appearance-none block w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600 pr-8 focus:ring-2 focus:ring-primary-500 outline-none cursor-pointer"
                                     >
-                                        <option value="active">Active</option>
-                                        <option value="suspended">Suspended</option>
+                                        <option value="active">{t.common.active}</option>
+                                        <option value="suspended">{t.common.suspended}</option>
                                     </select>
                                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
                                 </div>
@@ -381,19 +385,19 @@ const UserManagement: React.FC = () => {
 
                         <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
                             <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
-                                <Lock size={14} /> Change Password
+                                <Lock size={14} /> {adminText.change_password}
                             </h4>
                             <div className="space-y-3">
                                 <input 
                                     type="password" 
-                                    placeholder="New Password (leave blank to keep current)" 
+                                    placeholder={adminText.new_password_placeholder} 
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     className="w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600 text-sm"
                                 />
                                 <input 
                                     type="password" 
-                                    placeholder="Confirm New Password" 
+                                    placeholder={adminText.confirm_new_password_placeholder} 
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     className="w-full border rounded p-2 bg-white dark:bg-slate-900 dark:border-slate-600 text-sm"
@@ -411,7 +415,7 @@ const UserManagement: React.FC = () => {
                         <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input 
                             type="text" 
-                            placeholder={t.search_placeholder} 
+                        placeholder={adminText.search_placeholder}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -424,9 +428,9 @@ const UserManagement: React.FC = () => {
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 className="appearance-none block px-3 py-2 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none cursor-pointer"
                             >
-                                <option value="">All Status</option>
-                                <option value="active">Active</option>
-                                <option value="suspended">Suspended</option>
+                                <option value="">{adminText.all_status}</option>
+                                <option value="active">{t.common.active}</option>
+                                <option value="suspended">{t.common.suspended}</option>
                             </select>
                             <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                         </div>
@@ -436,9 +440,9 @@ const UserManagement: React.FC = () => {
                                 onChange={(e) => setRoleFilter(e.target.value)}
                                 className="appearance-none block px-3 py-2 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none cursor-pointer"
                             >
-                                <option value="">All Roles</option>
-                                <option value="admin">Admin</option>
-                                <option value="user">User</option>
+                                <option value="">{adminText.all_roles}</option>
+                                <option value="admin">{t.common.admin}</option>
+                                <option value="user">{t.common.user}</option>
                             </select>
                             <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                         </div>
@@ -448,19 +452,19 @@ const UserManagement: React.FC = () => {
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
-                                <SortHeader label={t.columns.user} field="name" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
-                                <SortHeader label={t.columns.role} field="role" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.org}</th>
-                                <SortHeader label={t.columns.status} field="status" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
-                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">{t.columns.action}</th>
+                                <SortHeader label={adminText.columns.user} field="name" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
+                                <SortHeader label={adminText.columns.role} field="role" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.org}</th>
+                                <SortHeader label={adminText.columns.status} field="status" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
+                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">{adminText.columns.action}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {loading ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{t.common.loading}</td></tr>
                             ) : users.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">No users found matching criteria.</td>
+                                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">{adminText.no_users}</td>
                                 </tr>
                             ) : users.map(user => (
                                 <tr key={user.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
@@ -474,18 +478,18 @@ const UserManagement: React.FC = () => {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <Badge color={user.role === 'admin' ? 'red' : 'blue'}>{user.role}</Badge>
+                                        <Badge color={user.role === 'admin' ? 'red' : 'blue'}>{getUserRoleLabel(user.role)}</Badge>
                                     </td>
                                     <td className="px-6 py-4">
                                          <div className="flex items-center gap-2">
                                             <Building size={14} className="text-slate-400"/>
                                             {/* Fix: removed access to non-existent property user.org_name */}
-                                            <span className="text-slate-700 dark:text-slate-300 font-medium">{user.organization?.name || 'N/A'}</span>
+                                            <span className="text-slate-700 dark:text-slate-300 font-medium">{user.organization?.name || adminText.not_available}</span>
                                          </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <Badge color={user.status === 'active' ? 'green' : 'red'}>
-                                          {user.status === 'active' ? TRANSLATIONS[lang].common.active : TRANSLATIONS[lang].common.suspended}
+                                          {user.status === 'active' ? t.common.active : t.common.suspended}
                                         </Badge>
                                     </td>
                                     <td className="px-6 py-4 text-right">
@@ -493,14 +497,14 @@ const UserManagement: React.FC = () => {
                                             <button
                                                 onClick={() => handleEditClick(user)}
                                                 className="p-2 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-primary-600 transition-colors"
-                                                title="Edit User Details"
+                                                title={adminText.edit_user_details}
                                             >
                                                 <Edit3 size={16} />
                                             </button>
                                             <button 
                                                 onClick={() => toggleUserStatus(user.id)}
                                                 className={`p-2 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${user.status === 'active' ? 'text-red-500' : 'text-green-500'}`}
-                                                title={user.status === 'active' ? t.suspend : t.activate}
+                                                title={user.status === 'active' ? adminText.suspend : adminText.activate}
                                             >
                                                 {user.status === 'active' ? <Ban size={16} /> : <CheckCircle size={16} />}
                                             </button>
@@ -516,6 +520,8 @@ const UserManagement: React.FC = () => {
                     totalPages={totalPages} 
                     onPageChange={setPage} 
                     isLoading={loading}
+                    pageLabel={adminText.page}
+                    ofLabel={adminText.of}
                 />
             </Card>
         </div>
@@ -523,6 +529,8 @@ const UserManagement: React.FC = () => {
 }
 
 const PlanManagement: React.FC = () => {
+    const { t } = useI18n();
+    const adminText = t.admin;
     const [plans, setPlans] = useState<Plan[]>([]);
     const [loading, setLoading] = useState(true);
     const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
@@ -569,7 +577,7 @@ const PlanManagement: React.FC = () => {
     }
 
     const handleDelete = async (planId: string) => {
-        if (confirm("Are you sure you want to delete this plan? This action cannot be undone.")) {
+        if (confirm(adminText.plan_delete_confirm)) {
             await adminService.deletePlan(planId);
             fetchPlans();
         }
@@ -597,37 +605,37 @@ const PlanManagement: React.FC = () => {
     return (
         <div className="space-y-6 animate-fade-in">
             <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Plan Management</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{adminText.plans}</h1>
                 <Button onClick={handleCreate} size="sm">
-                    <Plus size={16} className="mr-2"/> Create Plan
+                    <Plus size={16} className="mr-2"/> {adminText.create_plan}
                 </Button>
             </div>
 
             <Modal
                 isOpen={!!editingPlan}
                 onClose={() => { setEditingPlan(null); setIsCreating(false); }}
-                title={isCreating ? "Create New Plan" : "Edit Plan"}
-                footer={<><Button variant="outline" onClick={() => { setEditingPlan(null); setIsCreating(false); }}>Cancel</Button><Button onClick={handleSave}>Save</Button></>}
+                title={isCreating ? adminText.create_new_plan : adminText.edit_plan}
+                footer={<><Button variant="outline" onClick={() => { setEditingPlan(null); setIsCreating(false); }}>{t.common.cancel}</Button><Button onClick={handleSave}>{t.common.save}</Button></>}
             >
                 {editingPlan && (
                     <div className="space-y-6">
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">ID</label>
+                                <label className="block text-sm font-medium mb-1">{adminText.plan_id}</label>
                                 <input 
                                     className="w-full border rounded p-2 bg-transparent dark:border-slate-600 disabled:opacity-50" 
                                     value={editingPlan.id} 
                                     onChange={e => setEditingPlan({...editingPlan, id: e.target.value})} 
                                     disabled={!isCreating}
-                                    placeholder="e.g. starter_v2"
+                                    placeholder={adminText.plan_id_placeholder}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Name</label>
+                                <label className="block text-sm font-medium mb-1">{adminText.plan_name}</label>
                                 <input className="w-full border rounded p-2 bg-transparent dark:border-slate-600" value={editingPlan.name} onChange={e => setEditingPlan({...editingPlan, name: e.target.value})} />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Price ({editingPlan.currency || 'USD'})</label>
+                                <label className="block text-sm font-medium mb-1">{adminText.plan_price} ({editingPlan.currency || 'USD'})</label>
                                 <input type="number" className="w-full border rounded p-2 bg-transparent dark:border-slate-600" value={editingPlan.price} onChange={e => setEditingPlan({...editingPlan, price: Number(e.target.value)})} />
                             </div>
                             <div className="flex items-center pt-6">
@@ -638,16 +646,16 @@ const PlanManagement: React.FC = () => {
                                         onChange={e => setEditingPlan({...editingPlan, isActive: e.target.checked})}
                                         className="rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500"
                                     />
-                                    <span className="text-sm">Is Active</span>
+                                    <span className="text-sm">{adminText.is_active}</span>
                                 </label>
                             </div>
                         </div>
                         
                         <div>
                             <div className="flex justify-between items-center mb-3 border-b pb-1 dark:border-slate-700">
-                                <h4 className="text-sm font-bold">Quota Configuration</h4>
+                                <h4 className="text-sm font-bold">{adminText.quota_configuration}</h4>
                                 <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => updateQuotaConfig('new_service', 'limit', 1000)}>
-                                    <Plus size={12} className="mr-1"/> Add Service
+                                    <Plus size={12} className="mr-1"/> {adminText.add_service}
                                 </Button>
                             </div>
                             
@@ -662,7 +670,7 @@ const PlanManagement: React.FC = () => {
                                                 {service === 'new_service' && (
                                                     <input 
                                                         className="text-xs border rounded p-1" 
-                                                        placeholder="Service Name" 
+                                                        placeholder={adminText.service_name} 
                                                         onBlur={(e) => {
                                                             if(e.target.value && e.target.value !== 'new_service') {
                                                                 const newConf = { ...editingPlan.quotaConfig };
@@ -676,7 +684,7 @@ const PlanManagement: React.FC = () => {
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
-                                                    <label className="block text-xs mb-1">Limit</label>
+                                                    <label className="block text-xs mb-1">{adminText.limit}</label>
                                                     <input 
                                                         type="number" 
                                                         className="w-full border rounded p-1.5 text-sm bg-white dark:bg-slate-900 dark:border-slate-600"
@@ -685,16 +693,16 @@ const PlanManagement: React.FC = () => {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="block text-xs mb-1">Period</label>
+                                                    <label className="block text-xs mb-1">{adminText.period}</label>
                                                     <div className="relative">
                                                         <select 
                                                             className="appearance-none block w-full border rounded p-1.5 text-sm bg-white dark:bg-slate-900 dark:border-slate-600 pr-6 cursor-pointer"
                                                             value={conf.period}
                                                             onChange={(e) => updateQuotaConfig(service, 'period', e.target.value)}
                                                         >
-                                                            <option value="monthly">Monthly</option>
-                                                            <option value="lifetime">Lifetime</option>
-                                                            <option value="yearly">Yearly</option>
+                                                            <option value="monthly">{adminText.monthly}</option>
+                                                            <option value="lifetime">{adminText.lifetime}</option>
+                                                            <option value="yearly">{adminText.yearly}</option>
                                                         </select>
                                                         <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={12} />
                                                     </div>
@@ -704,7 +712,7 @@ const PlanManagement: React.FC = () => {
                                     )})}
                                 </div>
                             ) : (
-                                <p className="text-sm text-slate-500">No specific quota configuration.</p>
+                                <p className="text-sm text-slate-500">{adminText.no_quota_configuration}</p>
                             )}
                         </div>
                     </div>
@@ -734,12 +742,12 @@ const PlanManagement: React.FC = () => {
                                 ))
                             ) : (
                                 // Fallback safe access
-                                <p className="text-sm text-slate-500">Limit: {plan.requestsLimit?.toLocaleString() ?? 0}</p>
+                                <p className="text-sm text-slate-500">{adminText.limit}: {plan.requestsLimit?.toLocaleString() ?? 0}</p>
                             )}
                         </div>
                         
                         <div className="flex gap-2 mt-4">
-                            {plan.isActive ? <Badge color="green">Active</Badge> : <Badge color="red">Inactive</Badge>}
+                            {plan.isActive ? <Badge color="green">{t.common.active}</Badge> : <Badge color="red">{t.common.inactive}</Badge>}
                         </div>
                     </Card>
                 ))}
@@ -750,8 +758,8 @@ const PlanManagement: React.FC = () => {
 
 // --- Paginated Organization Management (Updated with Quota) ---
 const OrgManagement: React.FC = () => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin;
+    const { t } = useI18n();
+    const adminText = t.admin;
     
     const [orgs, setOrgs] = useState<Organization[]>([]);
     const [plans, setPlans] = useState<Plan[]>([]); // NEW: Store available plans
@@ -860,7 +868,7 @@ const OrgManagement: React.FC = () => {
             fetchOrgs(); 
         } catch (e) {
             console.error("Failed to save organization updates", e);
-            alert("An error occurred while saving changes.");
+            alert(adminText.org_save_failed);
         } finally {
             setIsSaving(false);
         }
@@ -871,21 +879,21 @@ const OrgManagement: React.FC = () => {
         ? Array.from(new Set([...Object.keys(currentQuotas), 'ocr', 'face', 'liveness'])) 
         : ['ocr', 'face', 'liveness'];
 
-    const targetPlanName = plans.find(p => p.id === selectedPlanId)?.name || 'New Plan';
+    const targetPlanName = plans.find(p => p.id === selectedPlanId)?.name || adminText.new_plan;
 
     return (
         <div className="space-y-6 animate-fade-in">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.org_management}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{adminText.org_management}</h1>
             
             <Modal
                 isOpen={!!selectedOrg}
                 onClose={() => setSelectedOrg(null)}
-                title={`Manage Organization: ${selectedOrg?.name}`}
+                title={`${adminText.manage_organization}: ${selectedOrg?.name}`}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => setSelectedOrg(null)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setSelectedOrg(null)}>{t.common.cancel}</Button>
                         {/* Fix: use onClick instead of handleSaveClick which is not a valid prop on Button */}
-                        <Button onClick={handleSaveClick} isLoading={isSaving}>Save Changes</Button>
+                        <Button onClick={handleSaveClick} isLoading={isSaving}>{t.common.save}</Button>
                     </>
                 }
             >
@@ -895,7 +903,7 @@ const OrgManagement: React.FC = () => {
                     <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
                         <div className="flex items-center gap-2 mb-3 text-slate-800 dark:text-slate-200">
                             <CreditCard size={16} />
-                            <span className="font-semibold text-sm">Subscription Plan</span>
+                            <span className="font-semibold text-sm">{adminText.subscription_plan}</span>
                         </div>
                         <div className="relative">
                             <select 
@@ -914,7 +922,7 @@ const OrgManagement: React.FC = () => {
                         {selectedPlanId !== selectedOrg?.plan.id && (
                             <p className="text-xs text-amber-600 mt-2 flex items-center gap-1">
                                 <AlertTriangle size={12} />
-                                Changing plan will reset quotas.
+                                {adminText.plan_change_resets_quotas}
                             </p>
                         )}
                     </div>
@@ -923,21 +931,21 @@ const OrgManagement: React.FC = () => {
                     <div>
                         <div className="flex items-center gap-2 mb-3 text-slate-800 dark:text-slate-200">
                             <Database size={16} />
-                            <span className="font-semibold text-sm">Current Consumption</span>
+                            <span className="font-semibold text-sm">{adminText.current_consumption}</span>
                         </div>
                         {fetchingQuotas ? (
                             <div className="text-center py-4 text-slate-400 flex items-center justify-center gap-2">
-                                <RefreshCw className="animate-spin" size={16} /> Loading quotas...
+                                <RefreshCw className="animate-spin" size={16} /> {adminText.loading_quotas}
                             </div>
                         ) : (
                             <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
                                 <table className="w-full text-xs text-left">
                                     <thead className="bg-slate-100 dark:bg-slate-800 text-slate-500 font-semibold">
                                         <tr>
-                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">Service</th>
-                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">Limit</th>
-                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">Used</th>
-                                            <th className="p-3">Remaining</th>
+                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">{adminText.service}</th>
+                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">{adminText.limit}</th>
+                                            <th className="p-3 border-r border-slate-200 dark:border-slate-700">{adminText.used}</th>
+                                            <th className="p-3">{adminText.remaining}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -954,7 +962,7 @@ const OrgManagement: React.FC = () => {
                                                 </tr>
                                             )})
                                         ) : (
-                                            <tr><td colSpan={4} className="p-4 text-center text-slate-400">No active quotas found for this organization.</td></tr>
+                                            <tr><td colSpan={4} className="p-4 text-center text-slate-400">{adminText.no_active_quotas}</td></tr>
                                         )}
                                     </tbody>
                                 </table>
@@ -963,10 +971,10 @@ const OrgManagement: React.FC = () => {
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
-                        <p className="text-sm font-semibold mb-3 text-slate-700 dark:text-slate-300">Manual Quota Adjustment</p>
+                        <p className="text-sm font-semibold mb-3 text-slate-700 dark:text-slate-300">{adminText.manual_quota_adjustment}</p>
                         <p className="text-xs text-slate-500 mb-4">
-                            Directly add or remove quota credits. Use negative numbers to deduct. 
-                            <br/>Example: <code>+500</code> adds credit, <code>-200</code> removes credit.
+                            {adminText.manual_quota_adjustment_desc}
+                            <br/>{adminText.manual_quota_example}
                         </p>
                         <div className="flex gap-4">
                             <div className="relative w-1/3">
@@ -984,7 +992,7 @@ const OrgManagement: React.FC = () => {
                             <div className="flex-1 relative">
                                 <input 
                                     type="number" 
-                                    placeholder="Amount (e.g. 100)" 
+                                    placeholder={adminText.amount_placeholder} 
                                     className="border rounded-lg px-3 py-2 w-full bg-white dark:bg-slate-900 dark:border-slate-600 text-sm focus:ring-2 focus:ring-primary-500 outline-none pr-20" 
                                     value={quotaAdjustment} 
                                     onChange={e => setQuotaAdjustment(Number(e.target.value))} 
@@ -1004,17 +1012,17 @@ const OrgManagement: React.FC = () => {
                 isOpen={showPlanConfirm}
                 onClose={() => setShowPlanConfirm(false)}
                 onConfirm={executeSave}
-                title="Confirm Plan Change"
+                title={adminText.confirm_plan_change}
                 message={
                     <div className="space-y-2">
-                        <p>Are you sure you want to change the plan to <strong>{targetPlanName}</strong>?</p>
+                        <p>{adminText.change_plan_to} <strong>{targetPlanName}</strong>?</p>
                         <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-200 text-xs rounded border border-yellow-200 dark:border-yellow-900/50 flex gap-2">
                             <AlertTriangle size={16} className="shrink-0" />
-                            <span>Warning: This will RESET the organization's current quota usage and limits to the defaults of the new plan immediately.</span>
+                            <span>{adminText.plan_change_warning}</span>
                         </div>
                     </div>
                 }
-                confirmText="Yes, Change Plan"
+                confirmText={adminText.confirm_change_plan}
                 isLoading={isSaving}
             />
 
@@ -1023,15 +1031,15 @@ const OrgManagement: React.FC = () => {
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
-                                <SortHeader label={t.columns.org} field="name" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.plan}</th>
-                                <SortHeader label={t.columns.usage} field="totalUsage" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
-                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">Quota</th>
+                                <SortHeader label={adminText.columns.org} field="name" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.plan}</th>
+                                <SortHeader label={adminText.columns.usage} field="totalUsage" currentSort={sortBy} currentOrder={sortOrder} onSort={handleSort} />
+                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">{adminText.quota}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                              {loading ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{t.common.loading}</td></tr>
                              ) : orgs.map(org => (
                                 <tr key={org.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                     <td className="px-6 py-4">
@@ -1044,22 +1052,22 @@ const OrgManagement: React.FC = () => {
                                         {org.usageSummary?.totalRequests?.toLocaleString() || 0}
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <Button size="sm" variant="outline" onClick={() => openQuotaModal(org)}><Settings size={14} className="mr-1"/> Manage</Button>
+                                        <Button size="sm" variant="outline" onClick={() => openQuotaModal(org)}><Settings size={14} className="mr-1"/> {adminText.manage}</Button>
                                     </td>
                                 </tr>
                              ))}
                         </tbody>
                     </table>
                 </div>
-                <TablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} isLoading={loading} />
+                <TablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} isLoading={loading} pageLabel={adminText.page} ofLabel={adminText.of} />
             </Card>
         </div>
     );
 };
 
 const AuditLogs: React.FC = () => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].admin;
+    const { t } = useI18n();
+    const adminText = t.admin;
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -1085,17 +1093,17 @@ const AuditLogs: React.FC = () => {
     return (
         <div className="space-y-6 animate-fade-in">
             <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.audit}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{adminText.audit}</h1>
                 <div className="relative">
                     <select 
                         value={actionFilter}
                         onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
                         className="appearance-none block bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-3 pr-8 py-1.5 text-sm outline-none cursor-pointer"
                     >
-                        <option value="all">All Actions</option>
-                        <option value="login">Login</option>
-                        <option value="create_key">Create Key</option>
-                        <option value="update_plan">Update Plan</option>
+                        <option value="all">{adminText.all_actions}</option>
+                        <option value="login">{adminText.audit_login}</option>
+                        <option value="create_key">{adminText.audit_create_key}</option>
+                        <option value="update_plan">{adminText.audit_update_plan}</option>
                     </select>
                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                 </div>
@@ -1105,16 +1113,16 @@ const AuditLogs: React.FC = () => {
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.timestamp}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.user}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.action}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.target}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.columns.status}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.timestamp}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.user}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.action}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.target}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{adminText.columns.status}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                              {loading ? (
-                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={5} className="py-12 text-center text-slate-400">{t.common.loading}</td></tr>
                              ) : logs.map(log => (
                                 <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                     <td className="px-6 py-4 text-xs text-slate-500 font-mono">
@@ -1142,7 +1150,7 @@ const AuditLogs: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
-                <TablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} isLoading={loading} />
+                <TablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} isLoading={loading} pageLabel={adminText.page} ofLabel={adminText.of} />
             </Card>
         </div>
     );

@@ -2,15 +2,14 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import { Button } from '../components/UI';
-import { PRICING_PLANS, TRANSLATIONS } from '../constants';
-import { useTheme } from '../App';
+import { PRICING_PLANS } from '../constants';
 import { useAuth } from '../AuthContext';
+import { useI18n } from '../I18nContext';
 import { Link } from 'react-router-dom';
 
 export const Pricing: React.FC = () => {
-    const { lang } = useTheme();
+    const { t } = useI18n();
     const { user } = useAuth();
-    const t = TRANSLATIONS[lang];
 
     return (
         <div className="bg-white dark:bg-slate-900 min-h-screen py-24">

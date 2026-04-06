@@ -3,8 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, User, Search, Fingerprint, Eye, Maximize, ServerCrash, Copy, Check, Info } from 'lucide-react';
 import { AnalysisResult, FaceDetectionResult, FaceComparisonResult, LivenessResult, FaceSearchResult } from '../../types';
 import { Badge } from '../UI';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 
 interface PlaygroundResultProps {
     result: AnalysisResult;
@@ -351,8 +350,7 @@ const OCRView: React.FC<{ parsing_results: any }> = ({ parsing_results }) => {
 };
 
 export const PlaygroundResult: React.FC<PlaygroundResultProps> = ({ result, mode, previews }) => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { t } = useI18n();
     const resT = t.playground.results_view;
 
     // Handle Error State

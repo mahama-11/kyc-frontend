@@ -2,14 +2,14 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User as UserIcon, LayoutDashboard, Shield, LogOut, Sun, Moon, ChevronDown } from 'lucide-react';
 import { useAuth } from '../AuthContext';
-import { useTheme } from '../App';
-import { TRANSLATIONS } from '../constants';
+import { useI18n } from '../I18nContext';
+import { useThemeMode } from '../ThemeContext';
 import { Avatar } from './UI';
 
 export const UserMenu: React.FC<{ displayOrgName?: string }> = ({ displayOrgName }) => {
     const { user, logout } = useAuth();
-    const { theme, toggleTheme, lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { theme, toggleTheme } = useThemeMode();
+    const { t } = useI18n();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);

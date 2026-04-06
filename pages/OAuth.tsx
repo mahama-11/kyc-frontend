@@ -3,8 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Key, Plus, Trash2, Copy, Check, Edit, RefreshCw, ArrowRightLeft, ShieldAlert, AlertTriangle, Eye } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { usePermissions } from '../PermissionContext';
-import { useTheme } from '../App';
-import { TRANSLATIONS, API_SCOPES } from '../constants';
+import { useI18n } from '../I18nContext';
+import { API_SCOPES } from '../constants';
 import { Button, Card, Badge, Modal, ConfirmDialog } from '../components/UI';
 import { oauthService } from '../services/oauth';
 import { orgService } from '../services/org';
@@ -14,8 +14,8 @@ import { OAuthClient, ApiScope } from '../types';
 export const OAuth: React.FC = () => {
     const { user } = useAuth();
     const { can } = usePermissions(); // Use Permission Context
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].oauth;
+    const { t } = useI18n();
+    const oauthText = t.oauth;
     const toast = useToast();
     
     const [clients, setClients] = useState<OAuthClient[]>([]);
@@ -57,6 +57,16 @@ export const OAuth: React.FC = () => {
     const canRead = can('oauth.read');
     // Using dynamic permission check instead of hardcoded role check
     const isViewer = !canRead;
+    const getClientStatusLabel = (status: string) => {
+        switch (status) {
+            case 'active':
+                return t.common.active;
+            case 'inactive':
+                return t.common.inactive;
+            default:
+                return status;
+        }
+    };
 
     const fetchClients = async () => {
         setLoading(true);
@@ -96,17 +106,17 @@ export const OAuth: React.FC = () => {
 
     if (!user) return (
         <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Authentication Required</h3>
-            <p className="text-slate-600 dark:text-slate-400 mb-4">You must be logged in to manage OAuth applications.</p>
-            <Button onClick={() => window.location.href = '#/login'}>Log In</Button>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{oauthText.auth_required_title}</h3>
+            <p className="text-slate-600 dark:text-slate-400 mb-4">{oauthText.auth_required_desc}</p>
+            <Button onClick={() => window.location.href = '#/login'}>{t.nav.login}</Button>
         </div>
     );
 
     if (!canRead) return (
         <div className="flex flex-col items-center justify-center p-12 text-center bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-900">
             <AlertTriangle className="text-red-500 mb-4" size={32} />
-            <h3 className="text-lg font-bold text-red-700 dark:text-red-300 mb-2">Access Denied</h3>
-            <p className="text-sm text-red-600 dark:text-red-200">You do not have permission to view OAuth credentials.</p>
+            <h3 className="text-lg font-bold text-red-700 dark:text-red-300 mb-2">{oauthText.access_denied_title}</h3>
+            <p className="text-sm text-red-600 dark:text-red-200">{oauthText.access_denied_desc}</p>
         </div>
     );
 
@@ -136,10 +146,10 @@ export const OAuth: React.FC = () => {
                 setCreateAssigneeId('');
                 fetchClients();
             } else {
-                toast.error(res.error || 'Failed to create client');
+                toast.error(res.error || oauthText.create_failed);
             }
         } catch (e: any) {
-            toast.error(e.message || 'An error occurred');
+            toast.error(e.message || oauthText.generic_error);
         } finally {
             setCreateLoading(false);
         }
@@ -164,7 +174,7 @@ export const OAuth: React.FC = () => {
                     type: 'reveal'
                 });
             } else {
-                alert("Failed to retrieve secret.");
+                alert(oauthText.reveal_failed);
             }
         } finally {
             setIsActionLoading(false);
@@ -184,7 +194,7 @@ export const OAuth: React.FC = () => {
                     type: 'reset'
                 });
             } else {
-                alert("Failed to reset secret.");
+                alert(oauthText.reset_failed);
             }
         } finally {
             setIsActionLoading(false);
@@ -209,14 +219,14 @@ export const OAuth: React.FC = () => {
                 scopes: editingClient.scopes,
             });
             if (res.success) {
-                toast.success('Client updated successfully');
+                toast.success(oauthText.client_updated);
                 setEditingClient(null);
                 fetchClients();
             } else {
-                toast.error(res.error || 'Failed to update client');
+                toast.error(res.error || oauthText.client_update_failed);
             }
         } catch (e: any) {
-            toast.error(e.message || 'An error occurred');
+            toast.error(e.message || oauthText.generic_error);
         } finally {
             setEditLoading(false);
         }
@@ -228,15 +238,15 @@ export const OAuth: React.FC = () => {
         try {
             const res = await oauthService.transferOwnership(transferringClient.client_id, selectedMemberId);
             if (res.success) {
-                toast.success('Ownership transferred successfully');
+                toast.success(oauthText.transfer_success);
                 setTransferringClient(null);
                 setSelectedMemberId('');
                 fetchClients();
             } else {
-                toast.error(res.error || 'Failed to transfer ownership');
+                toast.error(res.error || oauthText.transfer_failed);
             }
         } catch (e: any) {
-            toast.error(e.message || 'An error occurred');
+            toast.error(e.message || oauthText.generic_error);
         } finally {
             setTransferLoading(false);
         }
@@ -245,23 +255,23 @@ export const OAuth: React.FC = () => {
     const handleRotate = async () => {
         if (!rotatingClient) return;
         if (rotateConfirmText !== rotatingClient.name) {
-            toast.error('Please type the exact client name to confirm');
+            toast.error(oauthText.rotate_confirm_error);
             return;
         }
         setRotateLoading(true);
         try {
             const res = await oauthService.resetSecret(user.id, rotatingClient.client_id);
             if (res.success && res.data) {
-                toast.success('Secret rotated successfully');
+                toast.success(oauthText.rotate_success);
                 setSecretModalData({ id: rotatingClient.client_id, secret: res.data.client_secret, type: 'reset' });
                 setRotatingClient(null);
                 setRotateConfirmText('');
                 fetchClients();
             } else {
-                toast.error(res.error || 'Failed to rotate secret');
+                toast.error(res.error || oauthText.rotate_failed);
             }
         } catch (e: any) {
-            toast.error(e.message || 'An error occurred');
+            toast.error(e.message || oauthText.generic_error);
         } finally {
             setRotateLoading(false);
         }
@@ -288,10 +298,9 @@ export const OAuth: React.FC = () => {
                     <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
                         <AlertTriangle className="text-slate-400" size={32} />
                     </div>
-                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Access Denied</h2>
+                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{oauthText.access_denied_title}</h2>
                     <p className="text-slate-500 dark:text-slate-400">
-                        Your current role (<span className="font-mono">{user?.orgRole}</span>) does not have permission to view or manage OAuth Applications. 
-                        Please contact your organization administrator to request access.
+                        {oauthText.viewer_denied_prefix} <span className="font-mono">{user?.orgRole}</span> {oauthText.viewer_denied_suffix}
                     </p>
                 </div>
             </div>
@@ -303,13 +312,13 @@ export const OAuth: React.FC = () => {
             <div className="flex justify-between items-center mb-6 border-b border-slate-200 dark:border-slate-800 pb-6">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        {t.title}
+                        {oauthText.title}
                     </h1>
-                    <p className="text-sm text-slate-500 mt-1">{t.subtitle}</p>
+                    <p className="text-sm text-slate-500 mt-1">{oauthText.subtitle}</p>
                 </div>
                 {canWrite && (
                     <Button onClick={() => setIsCreating(true)} size="sm">
-                        <Plus size={16} className="mr-2" /> {t.create_client}
+                        <Plus size={16} className="mr-2" /> {oauthText.create_client}
                     </Button>
                 )}
             </div>
@@ -319,19 +328,19 @@ export const OAuth: React.FC = () => {
                 <Modal
                     isOpen={!!editingClient}
                     onClose={() => setEditingClient(null)}
-                    title="Edit OAuth Client"
+                    title={oauthText.edit_client_title}
                     footer={
                         <>
-                            <Button variant="outline" onClick={() => setEditingClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button variant="outline" onClick={() => setEditingClient(null)}>{t.common.cancel}</Button>
                             <Button onClick={handleEditClient} isLoading={editLoading} disabled={!editingClient.name}>
-                                Save Changes
+                                {t.common.save}
                             </Button>
                         </>
                     }
                 >
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.client_name}</label>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.client_name}</label>
                             <input 
                                 type="text" 
                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
@@ -340,7 +349,7 @@ export const OAuth: React.FC = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.description}</label>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.description}</label>
                             <input 
                                 type="text" 
                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
@@ -349,7 +358,7 @@ export const OAuth: React.FC = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{t.scopes}</label>
+                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{oauthText.scopes}</label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {API_SCOPES.map(scope => {
                                     const isSelected = editingClient.scopes.includes(scope.id);
@@ -380,7 +389,7 @@ export const OAuth: React.FC = () => {
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.redirect_uri}</label>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.redirect_uri}</label>
                             <input 
                                 type="text" 
                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm"
@@ -397,17 +406,17 @@ export const OAuth: React.FC = () => {
                 <Modal
                     isOpen={!!transferringClient}
                     onClose={() => setTransferringClient(null)}
-                    title="Transfer Client Ownership"
+                    title={oauthText.transfer_title}
                     footer={
                         <>
-                            <Button variant="outline" onClick={() => setTransferringClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button variant="outline" onClick={() => setTransferringClient(null)}>{t.common.cancel}</Button>
                             <Button 
                                 onClick={handleTransfer} 
                                 isLoading={transferLoading} 
                                 disabled={!selectedMemberId || selectedMemberId === transferringClient.owner?.id}
                                 className="bg-purple-600 hover:bg-purple-700 text-white"
                             >
-                                Transfer
+                                {oauthText.transfer_button}
                             </Button>
                         </>
                     }
@@ -416,13 +425,12 @@ export const OAuth: React.FC = () => {
                         <div className="p-4 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 rounded-lg text-sm flex gap-3">
                             <AlertTriangle size={20} className="shrink-0" />
                             <p>
-                                You are about to transfer ownership of <strong>{transferringClient.name}</strong>. 
-                                The new owner will have full control over this client, including the ability to rotate secrets and delete it.
+                                {oauthText.transfer_warning_prefix} <strong>{transferringClient.name}</strong>. {oauthText.transfer_warning_suffix}
                             </p>
                         </div>
                         
                         <div>
-                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">Select New Owner</label>
+                            <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{oauthText.select_new_owner}</label>
                             <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
                                 {orgMembers.filter(m => m.status === 'active').map(member => (
                                     <div 
@@ -445,7 +453,7 @@ export const OAuth: React.FC = () => {
                                     </div>
                                 ))}
                                 {orgMembers.length === 0 && (
-                                    <div className="text-sm text-slate-500 text-center py-4">No active members found in this organization.</div>
+                                    <div className="text-sm text-slate-500 text-center py-4">{oauthText.no_active_members}</div>
                                 )}
                             </div>
                         </div>
@@ -458,17 +466,17 @@ export const OAuth: React.FC = () => {
                 <Modal
                     isOpen={!!rotatingClient}
                     onClose={() => setRotatingClient(null)}
-                    title="Rotate Client Secret"
+                    title={oauthText.rotate_title}
                     footer={
                         <>
-                            <Button variant="outline" onClick={() => setRotatingClient(null)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                            <Button variant="outline" onClick={() => setRotatingClient(null)}>{t.common.cancel}</Button>
                             <Button 
                                 onClick={handleRotate} 
                                 isLoading={rotateLoading} 
                                 disabled={rotateConfirmText !== rotatingClient.name}
                                 className="bg-orange-600 hover:bg-orange-700 text-white"
                             >
-                                Rotate Secret
+                                {oauthText.rotate_button}
                             </Button>
                         </>
                     }
@@ -477,14 +485,14 @@ export const OAuth: React.FC = () => {
                         <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 rounded-lg text-sm flex gap-3">
                             <ShieldAlert size={20} className="shrink-0" />
                             <div>
-                                <p className="font-bold mb-1">DANGER: Breaking Change</p>
-                                <p>Rotating the secret will <strong>immediately invalidate the current secret</strong>. Any applications or services currently using this client will fail to authenticate until they are updated with the new secret.</p>
+                                <p className="font-bold mb-1">{oauthText.rotate_danger_title}</p>
+                                <p>{oauthText.rotate_danger_desc_prefix} <strong>{oauthText.rotate_danger_desc_emphasis}</strong>. {oauthText.rotate_danger_desc_suffix}</p>
                             </div>
                         </div>
                         
                         <div>
                             <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">
-                                Type <strong>{rotatingClient.name}</strong> to confirm
+                                {oauthText.rotate_confirm_prefix} <strong>{rotatingClient.name}</strong> {oauthText.rotate_confirm_suffix}
                             </label>
                             <input 
                                 type="text" 
@@ -500,48 +508,47 @@ export const OAuth: React.FC = () => {
             <Modal
                 isOpen={isCreating}
                 onClose={() => setIsCreating(false)}
-                title={t.create_client}
+                title={oauthText.create_client}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => setIsCreating(false)}>{TRANSLATIONS[lang].common.cancel}</Button>
+                        <Button variant="outline" onClick={() => setIsCreating(false)}>{t.common.cancel}</Button>
                         <Button onClick={handleCreate} isLoading={createLoading} disabled={!newClientName}>
-                            {t.create_client}
+                            {oauthText.create_client}
                         </Button>
                     </>
                 }
             >
                 <div className="space-y-4">
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                        Create a new OAuth client for server-to-server integration. 
-                        This will generate a Client ID and Client Secret for use with the Client Credentials flow.
+                        {oauthText.create_full_desc}
                     </p>
                     
                     <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs rounded border border-blue-100 dark:border-blue-900">
-                        <p className="font-bold mb-1">Security Audit</p>
-                        <p>Creation of OAuth clients is logged for security auditing purposes. No approval is required, but admins will be notified.</p>
+                        <p className="font-bold mb-1">{oauthText.security_audit_title}</p>
+                        <p>{oauthText.security_audit_desc}</p>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.client_name}</label>
+                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.client_name}</label>
                         <input 
                             type="text" 
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
-                            placeholder="e.g. My Mobile App"
+                            placeholder={oauthText.client_name_placeholder}
                             value={newClientName}
                             onChange={(e) => setNewClientName(e.target.value)}
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.description}</label>
+                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.description}</label>
                         <input 
                             type="text" 
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none"
-                            placeholder="Optional description"
+                            placeholder={oauthText.description_placeholder}
                             value={newClientDesc}
                             onChange={(e) => setNewClientDesc(e.target.value)}
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{t.scopes}</label>
+                        <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">{oauthText.scopes}</label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {API_SCOPES.map(scope => (
                                 <div 
@@ -562,11 +569,11 @@ export const OAuth: React.FC = () => {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{t.redirect_uri}</label>
+                        <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.redirect_uri}</label>
                         <input 
                             type="text" 
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm"
-                            placeholder="https://yourapp.com/callback"
+                            placeholder={oauthText.redirect_uri_placeholder}
                             value={redirectUri}
                             onChange={(e) => setRedirectUri(e.target.value)}
                         />
@@ -574,20 +581,20 @@ export const OAuth: React.FC = () => {
                     
                     {(user?.orgRole === 'admin' || user?.orgRole === 'owner') && (
                         <div>
-                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">Assign To (Optional)</label>
+                            <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">{oauthText.assign_to_optional}</label>
                             <select 
                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-900 focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                                 value={createAssigneeId}
                                 onChange={(e) => setCreateAssigneeId(e.target.value)}
                             >
-                                <option value="">Assign to myself</option>
+                                <option value="">{oauthText.assign_to_myself}</option>
                                 {orgMembers.filter(m => m.status === 'active' && m.user_id !== user?.id).map(member => (
                                     <option key={member.user_id} value={member.user_id}>
                                         {member.name || member.email}
                                     </option>
                                 ))}
                             </select>
-                            <p className="text-xs text-slate-500 mt-1">If not selected, the client will be owned by you.</p>
+                            <p className="text-xs text-slate-500 mt-1">{oauthText.assign_to_help}</p>
                         </div>
                     )}
                 </div>
@@ -597,18 +604,18 @@ export const OAuth: React.FC = () => {
             <Modal
                 isOpen={!!secretModalData}
                 onClose={() => setSecretModalData(null)}
-                title={secretModalData?.type === 'create' ? "Client Registered" : secretModalData?.type === 'reset' ? "Secret Reset Successful" : "Client Secret Revealed"}
+                title={secretModalData?.type === 'create' ? oauthText.secret_modal_create_title : secretModalData?.type === 'reset' ? oauthText.secret_modal_reset_title : oauthText.secret_modal_reveal_title}
                 type={secretModalData?.type === 'reveal' ? 'default' : 'success'}
-                footer={<Button onClick={() => setSecretModalData(null)}>Done</Button>}
+                footer={<Button onClick={() => setSecretModalData(null)}>{t.common.done}</Button>}
             >
                 <div className="space-y-4">
                     <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-900/50 rounded-lg p-4 flex gap-3">
                         <AlertTriangle className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" size={20} />
-                        <p className="text-sm text-yellow-800 dark:text-yellow-200">{t.secret_warning}</p>
+                        <p className="text-sm text-yellow-800 dark:text-yellow-200">{oauthText.secret_warning}</p>
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Client ID</label>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{oauthText.client_id}</label>
                         <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-700">
                             <code className="flex-1 font-mono text-sm text-slate-800 dark:text-slate-200">{secretModalData?.id}</code>
                             <CopyButton text={secretModalData?.id || ''} />
@@ -616,7 +623,7 @@ export const OAuth: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Client Secret</label>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{oauthText.client_secret}</label>
                         <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-700">
                             <code className="flex-1 font-mono text-sm text-slate-800 dark:text-slate-200 break-all">{secretModalData?.secret}</code>
                             <CopyButton text={secretModalData?.secret || ''} />
@@ -630,9 +637,9 @@ export const OAuth: React.FC = () => {
                 isOpen={!!deleteId}
                 onClose={() => setDeleteId(null)}
                 onConfirm={handleDelete}
-                title="Delete Client"
-                message="Are you sure you want to delete this OAuth client? Any applications using these credentials will stop working immediately."
-                confirmText="Delete"
+                title={oauthText.delete_title}
+                message={oauthText.delete_message}
+                confirmText={oauthText.delete_confirm}
                 isDestructive
             />
 
@@ -641,9 +648,9 @@ export const OAuth: React.FC = () => {
                 isOpen={!!revealId}
                 onClose={() => setRevealId(null)}
                 onConfirm={handleReveal}
-                title="Reveal Client Secret"
-                message="Revealing the secret will create a security audit log. Ensure you are in a safe environment."
-                confirmText="Reveal"
+                title={oauthText.reveal_title}
+                message={oauthText.reveal_message}
+                confirmText={oauthText.reveal_confirm}
                 isLoading={isActionLoading}
             />
 
@@ -652,9 +659,9 @@ export const OAuth: React.FC = () => {
                 isOpen={!!resetId}
                 onClose={() => setResetId(null)}
                 onConfirm={handleReset}
-                title="Reset Client Secret"
-                message="This will immediately invalidate the current secret. You must update your application with the new secret immediately."
-                confirmText="Reset Secret"
+                title={oauthText.reset_title}
+                message={oauthText.reset_message}
+                confirmText={oauthText.reset_confirm}
                 isDestructive
                 isLoading={isActionLoading}
             />
@@ -664,24 +671,24 @@ export const OAuth: React.FC = () => {
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-800/50">
                             <tr>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.client_name}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">Client ID</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">Owner</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{t.scopes}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500">{TRANSLATIONS[lang].common.status}</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">{TRANSLATIONS[lang].common.actions}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{oauthText.client_name}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{oauthText.client_id}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{oauthText.owner}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{oauthText.scopes}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500">{t.common.status}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500 text-right">{t.common.actions}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {loading ? (
-                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{TRANSLATIONS[lang].common.loading}</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-400">{t.common.loading}</td></tr>
                             ) : clients.length === 0 ? (
-                                <tr><td colSpan={6} className="py-12 text-center text-slate-500">No OAuth clients registered.</td></tr>
+                                <tr><td colSpan={6} className="py-12 text-center text-slate-500">{oauthText.no_clients}</td></tr>
                             ) : clients.map(client => (
                                 <tr key={client.client_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
                                     <td className="px-6 py-4 align-middle">
                                         <div className="font-medium text-slate-900 dark:text-white">{client.name}</div>
-                                        <div className="text-xs text-slate-500">{client.description || 'No description'}</div>
+                                        <div className="text-xs text-slate-500">{client.description || oauthText.no_description}</div>
                                         <div className="text-xs text-slate-400 mt-1 font-mono">{client.redirect_uri}</div>
                                     </td>
                                     <td className="px-6 py-4 align-middle">
@@ -697,11 +704,11 @@ export const OAuth: React.FC = () => {
                                                     {client.owner.name ? client.owner.name[0].toUpperCase() : client.owner.email[0].toUpperCase()}
                                                 </div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{client.owner.name || 'User'}</span>
+                                                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{client.owner.name || t.common.user}</span>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <span className="text-xs text-slate-400">System</span>
+                                            <span className="text-xs text-slate-400">{t.common.system}</span>
                                         )}
                                     </td>
                                     <td className="px-6 py-4 align-middle">
@@ -714,7 +721,7 @@ export const OAuth: React.FC = () => {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <Badge color={client.status === 'active' ? 'green' : 'red'}>{client.status}</Badge>
+                                        <Badge color={client.status === 'active' ? 'green' : 'red'}>{getClientStatusLabel(client.status)}</Badge>
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         {canWrite ? (
@@ -727,7 +734,7 @@ export const OAuth: React.FC = () => {
                                                         <Edit size={16} />
                                                     </button>
                                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
-                                                        Edit Client
+                                                        {oauthText.tooltip_edit}
                                                     </div>
                                                 </div>
                                                 
@@ -739,7 +746,7 @@ export const OAuth: React.FC = () => {
                                                         <Eye size={16} />
                                                     </button>
                                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
-                                                        Reveal Secret
+                                                        {oauthText.tooltip_reveal}
                                                     </div>
                                                 </div>
                                                 
@@ -751,7 +758,7 @@ export const OAuth: React.FC = () => {
                                                         <RefreshCw size={16} />
                                                     </button>
                                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
-                                                        Rotate Secret
+                                                        {oauthText.tooltip_rotate}
                                                     </div>
                                                 </div>
                                                 
@@ -764,7 +771,7 @@ export const OAuth: React.FC = () => {
                                                             <ArrowRightLeft size={16} />
                                                         </button>
                                                         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
-                                                            Transfer Ownership
+                                                            {oauthText.tooltip_transfer}
                                                         </div>
                                                     </div>
                                                 )}
@@ -777,12 +784,12 @@ export const OAuth: React.FC = () => {
                                                         <Trash2 size={16} />
                                                     </button>
                                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/tooltip:opacity-100 pointer-events-none whitespace-nowrap transition-opacity z-50">
-                                                        Delete Client
+                                                        {oauthText.tooltip_delete}
                                                     </div>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <span className="text-xs text-slate-400">No access</span>
+                                            <span className="text-xs text-slate-400">{t.common.no_access}</span>
                                         )}
                                     </td>
                                 </tr>

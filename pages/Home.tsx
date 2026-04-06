@@ -2,10 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Globe2, FileCheck, Zap, Users, ScanLine, Fingerprint, UserSquare2 } from 'lucide-react';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
+import { useI18n } from '../I18nContext';
 import { keyService } from '../services/keys';
-import { TRANSLATIONS } from '../constants';
 import { Button } from '../components/UI';
 
 const VisualDemo: React.FC = () => {
@@ -60,8 +59,7 @@ const VisualDemo: React.FC = () => {
 };
 
 export const Home: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang];
+  const { t } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isDemoLoading, setIsDemoLoading] = useState(false);

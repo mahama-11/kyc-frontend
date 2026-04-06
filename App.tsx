@@ -1,70 +1,42 @@
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet, useSearchParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ConsoleLayout } from './components/ConsoleLayout';
 import { AuthProvider, useAuth } from './AuthContext';
 import { PermissionProvider } from './PermissionContext';
 import { LanguageProvider, useLanguage } from './LanguageContext';
+import { I18nProvider, useI18n } from './I18nContext';
+import { ThemeProvider, useTheme, useThemeMode } from './ThemeContext';
 import { ToastProvider } from './components/Toast'; 
-import { CONFIG } from './services/config';
-import { en } from './locales/en';
-import { zh } from './locales/zh';
-import { th } from './locales/th';
-import { my } from './locales/my';
-import { id } from './locales/id';
-import { ms } from './locales/ms';
-import { tl } from './locales/tl';
-import { vi } from './locales/vi';
-import { Translation } from './types';
-import { Home } from './pages/Home';
-import { Products } from './pages/Products';
-import { Solutions } from './pages/Solutions';
-import { Developers } from './pages/Developers';
-import { Pricing } from './pages/Pricing';
-import { Playground } from './pages/Playground';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import { Onboarding } from './pages/Onboarding';
-import { Console } from './pages/Console';
-import { Admin } from './pages/Admin';
+import {
+  AccountLayoutPage,
+  AccountPreferencesPage,
+  AccountProfilePage,
+  ActionLivenessPage,
+  AdminPage,
+  AttendanceAdminDashboardPage,
+  AttendanceEnrollmentPage,
+  AttendanceLayoutPage,
+  AttendancePunchPage,
+  ConsolePage,
+  DevelopersPage,
+  HomePage,
+  LoginPage,
+  OnboardingPage,
+  PlaygroundPage,
+  PricingPage,
+  PrivacyPage,
+  ProductsPage,
+  RegisterPage,
+  SecurityPage,
+  SolutionsPage,
+} from './routeComponents';
 import { ChatWidget } from './components/ChatWidget';
 import { Button } from './components/UI';
-import { AccountLayout } from './pages/account/Layout';
-import { AccountProfile } from './pages/account/Profile';
-import { Security } from './pages/account/Security';
-import { AccountPreferences } from './pages/account/Preferences';
-import { ActionLiveness } from './pages/ActionLiveness';
-import { Privacy } from './pages/Privacy';
-
-// Attendance H5 App Imports
-import { AttendanceLayout } from './pages/attendance/Layout';
-import { AttendanceEnrollment } from './pages/attendance/Enrollment';
-import { AttendancePunch } from './pages/attendance/Punch';
-
-// Attendance Console Admin Imports
-import { AttendanceAdminDashboard } from './pages/console/attendance/AdminDashboard';
 
 // Re-export for backward compatibility
-export { useLanguage };
-
-interface ThemeContextType {
-  theme: 'light' | 'dark';
-  toggleTheme: () => void;
-  lang: import('./types').Language; 
-  setLang: (lang: import('./types').Language) => void;
-  t: Translation;
-}
-
-const ThemeContext = createContext<ThemeContextType>({
-  theme: 'light',
-  toggleTheme: () => {},
-  lang: 'en',
-  setLang: () => {},
-  t: en,
-});
-
-export const useTheme = () => useContext(ThemeContext);
+export { useI18n, useTheme, useThemeMode, useLanguage };
 
 const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { user, isLoading } = useAuth();
@@ -120,39 +92,10 @@ const NotFound: React.FC = () => {
     );
 };
 
-const translations: Record<string, Translation> = { en, zh, th, my, id, ms, tl, vi };
-
-const ThemeLanguageComposer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { lang, setLang } = useLanguage();
-    const t = translations[lang] || en;
-    
-    const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem('vl_theme');
-            if (saved === 'light' || saved === 'dark') return saved;
-            if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-        }
-        return 'light';
-    });
-
-    useEffect(() => {
-        if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-        localStorage.setItem('vl_theme', theme);
-    }, [theme]);
-
-    const toggleTheme = () => {
-        setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-    };
-
-    return (
-        <ThemeContext.Provider value={{ theme, toggleTheme, lang, setLang, t }}>
-            {children}
-        </ThemeContext.Provider>
-    );
+const PageLoader: React.FC = () => {
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <div className="w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+    </div>;
 };
 
 const PermissionsWrapper: React.FC<{children: React.ReactNode}> = ({ children }) => {
@@ -167,23 +110,25 @@ const PermissionsWrapper: React.FC<{children: React.ReactNode}> = ({ children })
 const App: React.FC = () => {
   return (
     <LanguageProvider>
-        <ThemeLanguageComposer>
+        <I18nProvider>
+        <ThemeProvider>
           <AuthProvider>
             <PermissionsWrapper>
               <ToastProvider>
                 <BrowserRouter>
+                  <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Public Routes with standard Layout */}
                     <Route element={<Layout><Outlet /><ChatWidget /></Layout>}>
-                      <Route index element={<Home />} />
-                      <Route path="/products" element={<Products />} />
-                      <Route path="/developers" element={<Developers />} />
-                      <Route path="/login" element={<Login />} />
-                      <Route path="/register" element={<Register />} />
-                      <Route path="/privacy" element={<Privacy />} />
+                      <Route index element={<HomePage />} />
+                      <Route path="/products" element={<ProductsPage />} />
+                      <Route path="/developers" element={<DevelopersPage />} />
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/register" element={<RegisterPage />} />
+                      <Route path="/privacy" element={<PrivacyPage />} />
                       <Route path="/onboarding" element={
                         <ProtectedRoute>
-                          <Onboarding />
+                          <OnboardingPage />
                         </ProtectedRoute>
                       } />
                     </Route>
@@ -191,14 +136,14 @@ const App: React.FC = () => {
                     {/* Account Settings Routes */}
                     <Route path="/account" element={
                         <ProtectedRoute>
-                            <AccountLayout />
+                            <AccountLayoutPage />
                             <ChatWidget />
                         </ProtectedRoute>
                     }>
                       <Route index element={<Navigate to="/account/profile" replace />} />
-                      <Route path="profile" element={<AccountProfile />} />
-                      <Route path="security" element={<Security />} />
-                      <Route path="preferences" element={<AccountPreferences />} />
+                      <Route path="profile" element={<AccountProfilePage />} />
+                      <Route path="security" element={<SecurityPage />} />
+                      <Route path="preferences" element={<AccountPreferencesPage />} />
                     </Route>
 
                     {/* Protected Routes (Pages requiring login) */}
@@ -207,14 +152,14 @@ const App: React.FC = () => {
                             <Layout><Outlet /><ChatWidget /></Layout>
                         </ProtectedRoute>
                     }>
-                        <Route path="/solutions" element={<Solutions />} />
-                        <Route path="/pricing" element={<Pricing />} />
+                        <Route path="/solutions" element={<SolutionsPage />} />
+                        <Route path="/pricing" element={<PricingPage />} />
                         <Route path="/contact" element={<div className="h-[50vh] flex items-center justify-center text-2xl font-bold text-slate-400">Contact Form Placeholder</div>} />
-                        <Route path="/playground" element={<Playground />} />
-                        <Route path="/playground/:featureId" element={<Playground />} />
+                        <Route path="/playground" element={<PlaygroundPage />} />
+                        <Route path="/playground/:featureId" element={<PlaygroundPage />} />
                         
                         {/* Onboarding Route */}
-                        <Route path="/onboarding" element={<Onboarding />} />
+                        <Route path="/onboarding" element={<OnboardingPage />} />
                     </Route>
 
                     {/* Standalone Liveness Routes (No Layout/ChatWidget for Embed) */}
@@ -223,25 +168,25 @@ const App: React.FC = () => {
                             <Outlet />
                         </ProtectedRoute>
                     }>
-                        <Route path="/action-liveness" element={<ActionLiveness />} />
+                        <Route path="/action-liveness" element={<ActionLivenessPage />} />
                     </Route>
 
                     {/* Standalone Attendance H5 App Routes */}
-                    <Route path="/attendance" element={<AttendanceLayout><Outlet /></AttendanceLayout>}>
+                    <Route path="/attendance" element={<AttendanceLayoutPage><Outlet /></AttendanceLayoutPage>}>
                         <Route index element={<Navigate to="/attendance/punch" replace />} />
-                        <Route path="enroll" element={<AttendanceEnrollment />} />
-                        <Route path="punch" element={<AttendancePunch />} />
+                        <Route path="enroll" element={<AttendanceEnrollmentPage />} />
+                        <Route path="punch" element={<AttendancePunchPage />} />
                     </Route>
                     
                     {/* Account Routes (Protected, but NO ConsoleLayout) */}
                     <Route path="/account/*" element={
                       <ProtectedRoute>
-                          <AccountLayout />
+                          <AccountLayoutPage />
                       </ProtectedRoute>
                     }>
-                        <Route path="profile" element={<AccountProfile />} />
-                        <Route path="security" element={<Security />} />
-                        <Route path="preferences" element={<AccountPreferences />} />
+                        <Route path="profile" element={<AccountProfilePage />} />
+                        <Route path="security" element={<SecurityPage />} />
+                        <Route path="preferences" element={<AccountPreferencesPage />} />
                         <Route path="*" element={<Navigate to="/account/profile" replace />} />
                     </Route>
 
@@ -254,11 +199,11 @@ const App: React.FC = () => {
                           </ConsoleLayout>
                       </ProtectedRoute>
                     }>
-                        <Route path="/console/*" element={<Console />} />
-                        <Route path="/attendance-admin" element={<AttendanceAdminDashboard />} />
+                        <Route path="/console/*" element={<ConsolePage />} />
+                        <Route path="/attendance-admin" element={<AttendanceAdminDashboardPage />} />
                         <Route path="/admin/*" element={
                             <AdminGuard>
-                                <Admin />
+                                <AdminPage />
                             </AdminGuard>
                         } />
                     </Route>
@@ -266,12 +211,14 @@ const App: React.FC = () => {
                     {/* 404 Handler instead of Redirect to Home */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>
+                  </Suspense>
                   
                 </BrowserRouter>
               </ToastProvider>
             </PermissionsWrapper>
           </AuthProvider>
-        </ThemeLanguageComposer>
+        </ThemeProvider>
+        </I18nProvider>
     </LanguageProvider>
   );
 };

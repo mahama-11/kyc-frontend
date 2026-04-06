@@ -4,8 +4,7 @@ import { Smartphone, AlertTriangle, Monitor, Laptop, Globe, LogOut } from 'lucid
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { Card, Button, ConfirmDialog, Badge, Input } from '../../components/UI';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 import { apiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
 
@@ -22,8 +21,7 @@ interface ActiveSession {
 
 export const Security: React.FC = () => {
     const { user, updatePassword, deleteAccount, refreshUser } = useAuth();
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { t } = useI18n();
     const toast = useToast();
 
     const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });

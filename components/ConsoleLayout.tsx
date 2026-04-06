@@ -8,11 +8,12 @@ import {
   Mail, LogOut, Briefcase, BadgeCheck, Package, PlusCircle, Check,
   User as UserIcon, ExternalLink, RefreshCw, Loader2, ShieldCheck,
 } from 'lucide-react';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
+import { useI18n } from '../I18nContext';
 import { usePermissions } from '../PermissionContext';
+import { useThemeMode } from '../ThemeContext';
 import { useToast } from './Toast';
-import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS, FEATURE_FLAGS } from '../constants';
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS, FEATURE_FLAGS } from '../constants';
 import { orgService } from '../services/org';
 import { Notification } from '../types';
 import { Button, ConfirmDialog, Avatar } from './UI';
@@ -20,11 +21,11 @@ import { UserMenu } from './UserMenu';
 const logoDark = '/res/logo2.png'; 
 
 export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { theme, toggleTheme, lang, setLang } = useTheme();
+  const { theme, toggleTheme } = useThemeMode();
+  const { lang, setLang, t } = useI18n();
   const { user, logout, refreshUser, switchOrganization } = useAuth();
   const { can } = usePermissions();
   const toast = useToast();
-  const t = TRANSLATIONS[lang];
   
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
@@ -161,7 +162,7 @@ export const ConsoleLayout: React.FC<{ children: React.ReactNode }> = ({ childre
       items: [
         { icon: LayoutDashboard, label: t.console.overview, path: '/console', show: !hasNoOrgs },
         { icon: BookKey, label: 'OAuth Apps', path: '/console/oauth', show: !hasNoOrgs && FEATURE_FLAGS.OAUTH_APPS },
-        { icon: Users, label: 'Attendance', path: '/attendance-admin', show: !hasNoOrgs },
+        { icon: Users, label: 'Attendance', path: '/attendance-admin', show: !hasNoOrgs && (can('attendance.read') || can('attendance.write') || can('attendance.review') || can('attendance.report')) },
       ]
     },
     {

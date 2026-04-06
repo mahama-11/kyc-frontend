@@ -1,17 +1,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
-import { TRANSLATIONS } from '../constants';
 import { Button } from '../components/UI';
 import { AlertCircle, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import { CONFIG } from '../services/config';
+import { useI18n } from '../I18nContext';
 import { useToast } from '../components/Toast';
 
 export const Login: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang].auth;
+  const { t } = useI18n();
+  const authText = t.auth;
   const { login, requestPasswordReset, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,7 +78,7 @@ export const Login: React.FC = () => {
              }
          }, 800);
       } else {
-         setError(result.error || t.login_failed);
+         setError(result.error || authText.login_failed);
       }
     }
   };
@@ -107,7 +106,7 @@ export const Login: React.FC = () => {
       return { prompt: text, link: 'Sign up', sep: '' };
   };
 
-  const dontHaveAccount = parseAuthLink(t.dont_have_account);
+  const dontHaveAccount = parseAuthLink(authText.dont_have_account);
 
   if (view === 'forgot') {
       return (
@@ -144,7 +143,7 @@ export const Login: React.FC = () => {
                         )}
                         <div>
                             <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                {t.email_placeholder}
+                                {authText.email_placeholder}
                             </label>
                             <input
                                 id="reset-email"
@@ -171,10 +170,10 @@ export const Login: React.FC = () => {
       <div className="max-w-md w-full space-y-8 bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700">
         <div className="text-center">
           <h2 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
-            {t.login_title}
+            {authText.login_title}
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            {t.login_subtitle}
+            {authText.login_subtitle}
           </p>
         </div>
         
@@ -198,7 +197,7 @@ export const Login: React.FC = () => {
             <div className="rounded-md shadow-sm -space-y-px">
                 <div className="mb-4">
                 <label htmlFor="email-address" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {t.email_placeholder}
+                    {authText.email_placeholder}
                 </label>
                 <input
                     id="email-address"
@@ -214,7 +213,7 @@ export const Login: React.FC = () => {
                 </div>
                 <div>
                 <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {t.password_placeholder}
+                    {authText.password_placeholder}
                 </label>
                 <input
                     id="password"
@@ -245,13 +244,13 @@ export const Login: React.FC = () => {
 
                 <div className="text-sm">
                 <button type="button" onClick={() => setView('forgot')} className="font-medium text-primary-600 hover:text-primary-500">
-                    {t.forgot_password}
+                    {authText.forgot_password}
                 </button>
                 </div>
             </div>
 
             <Button type="submit" className="w-full" isLoading={isLoading}>
-                {TRANSLATIONS[lang].common.submit}
+                {t.common.submit}
             </Button>
             </form>
         )}

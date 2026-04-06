@@ -2,8 +2,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Video, Camera, Link, X, FileVideo, Plus, Copy, AlertTriangle, StopCircle, RefreshCw, Check, Trash2, Image as ImageIcon, CreditCard, User, UserSquare2, ScanLine } from 'lucide-react';
 import { Button, Modal } from '../UI';
-import { FeatureInputMode, TRANSLATIONS } from '../../constants';
-import { useTheme } from '../../App';
+import { FeatureInputMode } from '../../constants';
+import { useI18n } from '../../I18nContext';
 
 interface InputFile {
     file: File | null;
@@ -202,8 +202,7 @@ const UploadZone: React.FC<{
 
 
 export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureId, demos, onInputsChange, onError }) => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { t } = useI18n();
     
     const [inputs, setInputs] = useState<InputFile[]>([]);
     const [dragActive, setDragActive] = useState<string | null>(null);
@@ -737,4 +736,3 @@ export const PlaygroundInput: React.FC<PlaygroundInputProps> = ({ mode, featureI
         </div>
     );
 };
-

@@ -3,14 +3,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { CheckCircle2, ScanLine, ShieldCheck, Eye, Fingerprint, UserSquare2, Loader2 } from 'lucide-react';
 import { Button } from '../components/UI';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
+import { useI18n } from '../I18nContext';
 import { keyService } from '../services/keys';
-import { PRODUCT_STRUCTURE, TRANSLATIONS } from '../constants';
+import { PRODUCT_STRUCTURE } from '../constants';
 
 export const Products: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang].products;
+  const { t } = useI18n();
+  const productsText = t.products;
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,7 +24,7 @@ export const Products: React.FC = () => {
     iconBg: string; 
     iconColor: string; 
     scanColor: string;
-    cardLabelKey: keyof typeof t.demo_labels;
+    cardLabelKey: keyof typeof productsText.demo_labels;
   }> = {
     ocr: {
       bgStart: 'from-blue-50 dark:from-slate-900',
@@ -80,8 +80,8 @@ export const Products: React.FC = () => {
       {/* Header */}
       <div className="bg-slate-50 dark:bg-slate-950 py-20 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="text-4xl font-extrabold text-slate-900 dark:text-white mb-4">{t.title}</h1>
-            <p className="text-xl text-slate-500 max-w-2xl mx-auto">{t.subtitle}</p>
+            <h1 className="text-4xl font-extrabold text-slate-900 dark:text-white mb-4">{productsText.title}</h1>
+            <p className="text-xl text-slate-500 max-w-2xl mx-auto">{productsText.subtitle}</p>
         </div>
       </div>
 
@@ -89,9 +89,9 @@ export const Products: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10">
         <div className="grid grid-cols-1 gap-12">
             {PRODUCT_STRUCTURE.map((module) => {
-                const catTitle = t.categories[module.id as keyof typeof t.categories];
+                const catTitle = productsText.categories[module.id as keyof typeof productsText.categories];
                 const theme = themeConfig[module.id] || themeConfig['ocr'];
-                const cardLabel = t.demo_labels[theme.cardLabelKey];
+                const cardLabel = productsText.demo_labels[theme.cardLabelKey];
                 
                 return (
                     <div key={module.id} className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col lg:flex-row">
@@ -109,7 +109,7 @@ export const Products: React.FC = () => {
                                     <div key={itemKey} className="flex items-start space-x-2">
                                         <CheckCircle2 size={18} className={`mt-0.5 flex-shrink-0 ${theme.iconColor.replace('text-', 'text-opacity-80 text-')}`} />
                                         <span className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-                                            {t.items[itemKey]}
+                                            {productsText.items[itemKey]}
                                         </span>
                                     </div>
                                 ))}
@@ -122,10 +122,10 @@ export const Products: React.FC = () => {
                                     onClick={() => handleDemoClick(module.id)}
                                     isLoading={loadingModule === module.id}
                                 >
-                                    {t.buttons.live_demo}
+                                    {productsText.buttons.live_demo}
                                 </Button>
                                 <Link to="/developers">
-                                    <Button variant="outline" className="flex-1 sm:flex-none">{t.buttons.api_docs}</Button>
+                                    <Button variant="outline" className="flex-1 sm:flex-none">{productsText.buttons.api_docs}</Button>
                                 </Link>
                             </div>
                         </div>

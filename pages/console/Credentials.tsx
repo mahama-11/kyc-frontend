@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Copy, Eye, Check, AlertTriangle, FileText, Activity, Search, TerminalSquare, Edit2, Network, Filter, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { usePermissions } from '../../PermissionContext';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 import { ApiScope, ApiKey, ApiKeyWithSecret } from '../../types';
 import { Button, Card, Badge, Modal, ConfirmDialog } from '../../components/UI';
 import { keyService } from '../../services/keys';
@@ -14,8 +13,7 @@ export const Credentials: React.FC = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
   const navigate = useNavigate();
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang];
+  const { t } = useI18n();
   
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(true);
@@ -520,7 +518,7 @@ export const Credentials: React.FC = () => {
                                     <button 
                                         onClick={() => setRevokeDialog({ isOpen: true, keyId: key.id })}
                                         className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
-                                        title={TRANSLATIONS[lang].console.revoke}
+                                        title={t.console.revoke}
                                     >
                                         <Trash2 size={16} />
                                     </button>

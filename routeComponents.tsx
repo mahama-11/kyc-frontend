@@ -1,0 +1,25 @@
+import React, { lazy } from 'react'
+
+export const HomePage = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })))
+export const ProductsPage = lazy(() => import('./pages/Products').then((m) => ({ default: m.Products })))
+export const SolutionsPage = lazy(() => import('./pages/Solutions').then((m) => ({ default: m.Solutions })))
+export const DevelopersPage = lazy(() => import('./pages/Developers').then((m) => ({ default: m.Developers })))
+export const PricingPage = lazy(() => import('./pages/Pricing').then((m) => ({ default: m.Pricing })))
+export const PlaygroundPage = lazy(() => import('./pages/Playground').then((m) => ({ default: m.Playground })))
+export const LoginPage = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })))
+export const RegisterPage = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })))
+export const OnboardingPage = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })))
+export const ConsolePage = lazy(() => import('./pages/Console').then((m) => ({ default: m.Console })))
+export const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
+export const AccountLayoutPage = lazy(() => import('./pages/account/Layout').then((m) => ({ default: m.AccountLayout })))
+export const AccountProfilePage = lazy(() => import('./pages/account/Profile').then((m) => ({ default: m.AccountProfile })))
+export const SecurityPage = lazy(() => import('./pages/account/Security').then((m) => ({ default: m.Security })))
+export const AccountPreferencesPage = lazy(() => import('./pages/account/Preferences').then((m) => ({ default: m.AccountPreferences })))
+export const ActionLivenessPage = lazy(() => import('./pages/ActionLiveness').then((m) => ({ default: m.ActionLiveness })))
+export const PrivacyPage = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })))
+export const AttendanceLayoutPage = lazy(() => import('./pages/attendance/Layout').then((m) => ({ default: m.AttendanceLayout })))
+export const AttendanceEnrollmentPage = lazy(() => import('./pages/attendance/Enrollment').then((m) => ({ default: m.AttendanceEnrollment })))
+export const AttendancePunchPage = lazy(() => import('./pages/attendance/Punch').then((m) => ({ default: m.AttendancePunch })))
+export const AttendanceAdminDashboardPage = lazy(() =>
+  import('./pages/console/attendance/AdminDashboard').then((m) => ({ default: m.AttendanceAdminDashboard })),
+)

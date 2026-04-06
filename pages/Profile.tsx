@@ -1,9 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
-import { TRANSLATIONS } from '../constants';
+import { useI18n } from '../I18nContext';
 import { Button, Card, Badge } from '../components/UI';
 import { Copy, Check, LogOut, Shield, Key, Mail, Inbox, Clock } from 'lucide-react';
 import { authService } from '../services/auth';
@@ -14,8 +13,7 @@ import { Input, Avatar } from '../components/UI';
 
 export const Profile: React.FC = () => {
   const { user, logout, refreshUser, switchOrganization, setUser } = useAuth();
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang];
+  const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
   

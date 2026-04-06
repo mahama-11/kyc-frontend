@@ -4,15 +4,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ChevronRight, Play, Copy, Check, Hash, FileText, Server, Code, Layers, ChevronDown, ChevronUp, Globe, AlertTriangle, ShieldCheck, ChevronLeft, Menu } from 'lucide-react';
 import { Button, Badge, Card } from '../components/UI';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
+import { useI18n } from '../I18nContext';
 import { DOCS_DATA } from '../apiDocs';
 import { DocSection, ApiEndpoint, ApiField } from '../types';
 import { OAuth } from './OAuth'; 
 import { CONFIG } from '../services/config';
 
 export const Developers: React.FC = () => {
-  const { lang } = useTheme();
+  const { lang } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const docs = DOCS_DATA[lang];

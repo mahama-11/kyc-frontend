@@ -1,8 +1,8 @@
 import React, { RefObject } from 'react';
 import { Video, StopCircle } from 'lucide-react';
 import { Button, Card } from '../../../components/UI';
+import { useI18n } from '../../../I18nContext';
 import { Action, ActionChallenge, SessionState } from '../types';
-import { useTheme } from '../../../App';
 
 interface RecordingViewProps {
   videoRef: RefObject<HTMLVideoElement>;
@@ -29,7 +29,7 @@ export const RecordingView: React.FC<RecordingViewProps> = ({
   onStop,
   inline
 }) => {
-  const { t, lang } = useTheme();
+  const { t } = useI18n();
   const isRecording = sessionState === 'recording';
 
   const [videoAspectRatio, setVideoAspectRatio] = React.useState<number>(4/3);

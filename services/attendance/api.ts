@@ -51,6 +51,10 @@ attendanceApi.interceptors.response.use(
 
 export const AttendanceService = {
     // 1. Enrollment
+    checkEnrollmentStatus: async (idNumber: string) => {
+        return attendanceApi.get(`/attendance/enroll/check?id_number=${encodeURIComponent(idNumber)}`);
+    },
+
     processOCR: async (file: File, idType: string) => {
         const formData = new FormData();
         formData.append('image', file);
@@ -80,9 +84,22 @@ export const AttendanceService = {
         });
     },
 
+    // Face Quality Check before submission (BFF routing)
+    checkFaceQuality: async (face_file: File | Blob) => {
+        const formData = new FormData();
+        // Matching backend API: c.FormFile("picture")
+        formData.append('picture', face_file, 'face_check.jpg');
+        
+        // Calls the BFF attendance endpoint for face detection instead of direct KYC
+        return attendanceApi.post('/attendance/enroll/detect', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 15000
+        });
+    },
+
     // 2. Punch-in
     getConfig: async () => {
-        return attendanceApi.get('/attendance/config');
+        return attendanceApi.get('/attendance/punch/config');
     },
 
     punchIdentityMatch: async (query: string) => {
@@ -91,13 +108,33 @@ export const AttendanceService = {
 
     // Get Organization Punch Config
     getPunchConfig: async () => {
-        const res = await attendanceApi.get('/attendance/punch/config');
-        return res.data;
+        // Since attendanceApi interceptor already extracts res.data (the inner payload),
+        // we can just return the promise. The caller will receive the inner config object directly.
+        return attendanceApi.get('/attendance/punch/config');
     },
 
-    punchIn: async (data: { id_number: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_file?: File | Blob, liveness_task_id?: string }) => {
+    createActionLivenessSession: async (): Promise<any> => {
+        return attendanceApi.post('/attendance/punch/liveness/session', {}).then((res: any) => res);
+    },
+
+    uploadActionLivenessVideo: async (sessionId: string, blob: Blob): Promise<any> => {
         const formData = new FormData();
-        formData.append('id_number', data.id_number);
+        formData.append('session_id', sessionId);
+        formData.append('video', blob, 'liveness.webm');
+        return attendanceApi.post('/attendance/punch/liveness/upload', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30000
+        }).then((res: any) => res);
+    },
+
+    verifyActionLiveness: async (sessionId: string): Promise<any> => {
+        return attendanceApi.post('/attendance/punch/liveness/verify', { session_id: sessionId }).then((res: any) => res);
+    },
+
+    punchIn: async (data: { employee_no?: string, id_number?: string, punch_type: string, fallback_mode?: boolean, fallback_image?: string, latitude?: number, longitude?: number, liveness_file?: File | Blob, liveness_task_id?: string }) => {
+        const formData = new FormData();
+        if (data.employee_no) formData.append('employee_no', data.employee_no);
+        if (data.id_number) formData.append('id_number', data.id_number);
         formData.append('punch_type', data.punch_type);
         if (data.fallback_mode !== undefined) formData.append('fallback_mode', String(data.fallback_mode));
         if (data.latitude !== undefined) formData.append('latitude', String(data.latitude));
@@ -126,7 +163,11 @@ export const AttendanceService = {
         });
     },
 
-    getSelfRecords: async (id_number: string) => {
-        return attendanceApi.get(`/attendance/self/records?id_number=${encodeURIComponent(id_number)}`);
+    getSelfRecords: async (id_number: string, year_month?: string) => {
+        let url = `/attendance/self/records?id_number=${encodeURIComponent(id_number)}`;
+        if (year_month) {
+            url += `&year_month=${encodeURIComponent(year_month)}`;
+        }
+        return attendanceApi.get(url);
     }
 };

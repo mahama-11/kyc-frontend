@@ -3,9 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, X, Send, History, ChevronLeft, Trash2, Plus, Minimize2, Sparkles, User, Bot } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useSearchParams } from 'react-router-dom';
-import { useTheme } from '../App';
+import { useI18n } from '../I18nContext';
 import { sendMessageToGemini, ChatMessage } from '../lib/ai';
-import { TRANSLATIONS } from '../constants';
 
 interface ChatSession {
   id: string;
@@ -15,8 +14,8 @@ interface ChatSession {
 }
 
 export const ChatWidget: React.FC = () => {
-  const { lang } = useTheme();
-  const t = TRANSLATIONS[lang].chat;
+  const { lang, t: translations } = useI18n();
+  const t = translations.chat;
   const [searchParams] = useSearchParams();
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState<'chat' | 'history'>('chat');

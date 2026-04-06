@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'react-qr-code';
 import { X, Smartphone, Copy, Check, Wifi } from 'lucide-react';
 import { Button } from '../../../components/UI';
+import { useI18n } from '../../../I18nContext';
 import { CONFIG } from '../../../services/config';
-import { useTheme } from '../../../App';
 
 interface MobileDemoModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ interface MobileDemoModalProps {
 }
 
 export const MobileDemoModal: React.FC<MobileDemoModalProps> = ({ isOpen, onClose, token, featureId = 'action_liveness', countryCode = 'global' }) => {
-  const { t } = useTheme();
+  const { t } = useI18n();
   const [demoUrl, setDemoUrl] = useState('');
   const [copied, setCopied] = useState(false);
   

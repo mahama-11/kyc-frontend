@@ -1,33 +1,6 @@
-import { Translation, Language, Plan, ApiScope, OCRLanguageCode, CountryConfig } from './types';
+import { Plan, ApiScope, OCRLanguageCode, CountryConfig } from './types';
 import { ScanLine, Fingerprint, UserSquare2 } from 'lucide-react';
-import { en } from './locales/en';
-import { th } from './locales/th';
-import { zh } from './locales/zh';
-import { vi } from './locales/vi';
-import { id } from './locales/id';
-import { ms } from './locales/ms';
-import { tl } from './locales/tl';
-import { my } from './locales/my';
-// 暂时使用英文作为其他语言的后备翻译
-const km = en; 
-const lo = en;
-const ta = en;
-
-export const SUPPORTED_LANGUAGES: Language[] = ['en', 'zh', 'th', 'vi', 'id', 'ms', 'tl', 'my', 'km', 'lo', 'ta'];
-
-export const LANGUAGE_LABELS: Record<Language, string> = {
-  en: 'English',
-  zh: '中文',
-  th: 'ไทย',
-  vi: 'Tiếng Việt',
-  id: 'Bahasa Indonesia',
-  ms: 'Bahasa Melayu',
-  tl: 'Tagalog',
-  my: 'မြန်မာ',
-  km: 'ខ្មែរ',
-  lo: 'ລາວ',
-  ta: 'தமிழ்'
-};
+export { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, TRANSLATIONS } from './locales/registry';
 
 export interface OCRLanguageOption {
     code: OCRLanguageCode;
@@ -234,11 +207,11 @@ export const FEATURE_CONFIG: Record<string, FeatureConfig> = {
         label: 'Face Search (1:N)', 
         category: 'face',
         demos: [
-            '/res/example/face_search/20056_1627085782_1627085782.jpg',
-            '/res/example/face_search/20590_1627463245.jpg',
-            '/res/example/face_search/46933_1627212762_1627212762.jpg',
             '/res/example/face_search/生成女生不同场景照 (1)_cropped.png',
-            '/res/example/face_search/生成女生不同场景照 (2)_cropped.png'
+            '/res/example/face_search/生成女生不同场景照 (2)_cropped.png',
+            '/res/example/face_search/生成女生不同场景照 (3)_cropped.png', 
+            '/res/example/face_search/生成女生不同场景照 (4)_cropped.png',
+            '/res/example/face_search/生成女生不同场景照 (5)_cropped.png'
         ]
     },
     
@@ -259,20 +232,6 @@ export const OCR_TYPE_MAPPING: Record<string, string> = {
   id_npwp_ocr: 'NPWP',
   th_vat_ocr: 'vat_certificate',
   en_passport_ocr: 'passport',
-};
-
-export const TRANSLATIONS: Record<Language, Translation> = {
-  en,
-  th,
-  zh,
-  vi,
-  id,
-  ms,
-  tl,
-  my,
-  km,
-  lo,
-  ta
 };
 
 export interface FeatureToggle {

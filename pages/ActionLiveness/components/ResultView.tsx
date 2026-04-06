@@ -11,8 +11,8 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import { Button, Card, Badge } from '../../../components/UI';
+import { useI18n } from '../../../I18nContext';
 import { VerificationResult, ActionDetail } from '../types';
-import { useTheme } from '../../../App';
 
 interface ResultViewProps {
   result: VerificationResult;
@@ -27,7 +27,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
   inline, 
   platform = 'web' 
 }) => {
-  const { t } = useTheme();
+  const { t } = useI18n();
   const [showDetails, setShowDetails] = useState(false);
 
   // Helper to determine success state

@@ -13,6 +13,24 @@ export default defineConfig(({ mode }) => {
         port: 3000,
         host: '0.0.0.0',
       },
+      build: {
+        rollupOptions: {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules')) {
+                if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react-vendor';
+                if (id.includes('lucide-react')) return 'icons';
+                if (id.includes('axios')) return 'network';
+                return 'vendor';
+              }
+              if (id.includes('/pages/console/attendance/')) return 'attendance-console';
+              if (id.includes('/pages/attendance/')) return 'attendance-h5';
+              if (id.includes('/pages/Admin')) return 'admin';
+              if (id.includes('/pages/Console')) return 'console';
+            },
+          },
+        },
+      },
       plugins: [react()],
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),

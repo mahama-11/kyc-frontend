@@ -24,8 +24,9 @@
 
 ### Internationalization (i18n)
 
-- **Files**: `locales/en.ts` (Source), `locales/zh.ts`, `locales/th.ts`, and `locales/id.ts`.
-- **Usage**: `const { t } = useTheme();`. No hardcoded strings in JSX.
+- **Files**: `locales/registry.ts` is the single translation registry. Locale entry files remain in `locales/*.ts`, and larger domain dictionaries can be split into `locales/modules/`.
+- **Usage**: Prefer `const { t, lang, setLang } = useI18n();` for i18n and `const { theme, toggleTheme } = useThemeMode();` for theme. `useTheme()` is compatibility-only. No hardcoded strings in JSX.
+- **Validation**: Run `npm run check:i18n` to compare the maintained locales (`en/zh/th/id`) against `en` before merging.
 - **Rule**: Always update all four language files when adding new keys.
 
 ### DevOps & Deployment

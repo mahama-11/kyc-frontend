@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useTheme } from '../App';
-import { TRANSLATIONS } from '../constants';
+import { useI18n } from '../I18nContext';
+import { useThemeMode } from '../ThemeContext';
 
 const logoLight = '/res/logo2.png';
 const logoDark = '/res/logo2.png';
 
 export const Footer: React.FC = () => {
-    const { theme, lang } = useTheme();
-    const t = TRANSLATIONS[lang];
+    const { theme } = useThemeMode();
+    const { t } = useI18n();
 
     return (
         <footer className="bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 py-12">

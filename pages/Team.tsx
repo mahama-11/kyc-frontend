@@ -3,9 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Trash2, Shield, Edit2, Check, X, Info, AlertTriangle, Ban, CheckCircle, Clock, UserPlus, Loader2, Key, Users, ArrowRight } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { usePermissions } from '../PermissionContext';
-import { useTheme } from '../App';
-import { TRANSLATIONS } from '../constants';
-import { Card, Button, Badge, Modal, ConfirmDialog, Input, CustomSelect } from '../components/UI';
+import { useI18n } from '../I18nContext';
+import { Card, Button, Badge, Modal, ConfirmDialog, Input } from '../components/UI';
 import { OrgRole, RoleDefinition, Member, Invitation } from '../types';
 import { orgService } from '../services/org';
 import { useToast } from '../components/Toast';
@@ -13,9 +12,35 @@ import { useToast } from '../components/Toast';
 export const Team: React.FC = () => {
     const { user } = useAuth();
     const { can } = usePermissions();
-    const { lang } = useTheme();
+    const { t } = useI18n();
     const toast = useToast();
-    const t = TRANSLATIONS[lang].team;
+    const teamText = t.team;
+    const getRoleLabel = (role: string) => {
+        switch (role) {
+            case 'owner':
+                return t.common.owner;
+            case 'admin':
+                return t.common.admin;
+            case 'developer':
+                return t.common.developer;
+            case 'viewer':
+                return t.common.viewer;
+            default:
+                return role;
+        }
+    };
+    const getStatusLabel = (status: string) => {
+        switch (status) {
+            case 'active':
+                return t.common.active;
+            case 'suspended':
+                return t.common.suspended;
+            case 'pending':
+                return t.common.pending;
+            default:
+                return status;
+        }
+    };
     
     const [activeTab, setActiveTab] = useState<'members' | 'pending'>('members');
     
@@ -91,12 +116,12 @@ export const Team: React.FC = () => {
     if (!hasOrgContext) {
         return (
             <div className="space-y-6 animate-fade-in">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{TRANSLATIONS[lang].console.team}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.console.team}</h1>
                 <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-900 p-6 rounded-lg flex flex-col items-center justify-center text-center">
                     <AlertTriangle className="text-yellow-500 mb-4" size={48} />
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No Organization Context</h3>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{teamText.no_org_title}</h3>
                     <p className="text-slate-600 dark:text-slate-400 max-w-md">
-                        Your session is not associated with an active organization. Please switch organizations or contact support.
+                        {teamText.no_org_desc}
                     </p>
                 </div>
             </div>
@@ -105,24 +130,24 @@ export const Team: React.FC = () => {
 
     const handleInvite = async () => {
         if (!inviteEmail) {
-            toast.error("Please enter a valid email address.");
+            toast.error(teamText.invalid_email);
             return;
         }
         setIsInviting(true);
         try {
             const res = await orgService.inviteMember(user.id, inviteEmail, inviteRole);
             if (res.success) {
-                toast.success(`Invitation sent to ${inviteEmail}`);
+                toast.success(`${teamText.invitation_sent_to} ${inviteEmail}`);
                 setIsInviteModalOpen(false);
                 setInviteEmail('');
                 setInviteRole('viewer');
                 await fetchMembers();
                 setActiveTab('pending');
             } else {
-                toast.error(res.error || "Failed to send invitation.");
+                toast.error(res.error || teamText.invitation_failed);
             }
         } catch (error) {
-            toast.error("An unexpected error occurred.");
+            toast.error(teamText.unexpected_error);
         } finally {
             setIsInviting(false);
         }
@@ -133,7 +158,7 @@ export const Team: React.FC = () => {
         await orgService.cancelInvitation(user.id, revokeDialog.inviteId);
         setRevokeDialog({ isOpen: false, inviteId: null, email: null });
         fetchMembers();
-        toast.success("Invitation revoked");
+        toast.success(teamText.invitation_revoked);
     }
 
     const startEdit = (member: Member) => {
@@ -146,7 +171,7 @@ export const Team: React.FC = () => {
         await orgService.updateMemberRole(user.id, memberId, editRole);
         setEditingMember(null);
         fetchMembers();
-        toast.success("Role updated");
+        toast.success(teamText.role_updated);
     }
     
     const handleRemoveMember = async () => {
@@ -154,7 +179,7 @@ export const Team: React.FC = () => {
         await orgService.removeMember(user.id, removeMemberDialog.memberId);
         setRemoveMemberDialog({ isOpen: false, memberId: null, name: null });
         fetchMembers();
-        toast.success("Member removed");
+        toast.success(teamText.member_removed);
     }
 
     const handleToggleStatus = async () => {
@@ -162,7 +187,7 @@ export const Team: React.FC = () => {
         await orgService.toggleMemberStatus(user.id, statusToggleDialog.memberId);
         setStatusToggleDialog({ isOpen: false, memberId: null, currentStatus: null });
         fetchMembers();
-        toast.success("Status updated");
+        toast.success(teamText.status_updated);
     }
 
     const openPasswordReset = (member: Member) => {
@@ -174,7 +199,7 @@ export const Team: React.FC = () => {
     const handlePasswordReset = async () => {
         if (!passwordResetMember || !user) return;
         if (!newPassword || newPassword !== confirmPassword) {
-            toast.error("Passwords do not match");
+            toast.error(teamText.passwords_do_not_match);
             return;
         }
         setIsResetting(true);
@@ -182,9 +207,9 @@ export const Team: React.FC = () => {
             const res = await orgService.updateMemberPassword(user.id, passwordResetMember.id, newPassword);
             if (res.success) {
                 setPasswordResetMember(null);
-                toast.success("Password updated successfully");
+                toast.success(teamText.password_updated_success);
             } else {
-                toast.error(res.error || "Failed to update password");
+                toast.error(res.error || teamText.password_update_failed);
             }
         } finally {
             setIsResetting(false);
@@ -212,39 +237,39 @@ export const Team: React.FC = () => {
                 isOpen={revokeDialog.isOpen}
                 onClose={() => setRevokeDialog({ isOpen: false, inviteId: null, email: null })}
                 onConfirm={handleRevokeInvite}
-                title="Revoke Invitation"
-                message={`Are you sure you want to revoke the invitation for ${revokeDialog.email}? They will no longer be able to join.`}
+                title={teamText.revoke_invitation_title}
+                message={`${teamText.revoke_invitation_message_prefix} ${revokeDialog.email}? ${teamText.revoke_invitation_message_suffix}`}
                 isDestructive
-                confirmText="Revoke"
+                confirmText={teamText.revoke}
             />
 
             <ConfirmDialog 
                 isOpen={removeMemberDialog.isOpen}
                 onClose={() => setRemoveMemberDialog({ isOpen: false, memberId: null, name: null })}
                 onConfirm={handleRemoveMember}
-                title="Remove Member"
-                message={`Are you sure you want to remove ${removeMemberDialog.name} from the organization? They will lose all access immediately.`}
+                title={teamText.remove_member}
+                message={`${teamText.remove_member_message_prefix} ${removeMemberDialog.name} ${teamText.remove_member_message_suffix}`}
                 isDestructive
-                confirmText="Remove Member"
+                confirmText={teamText.remove_member}
             />
 
             <ConfirmDialog 
                 isOpen={statusToggleDialog.isOpen}
                 onClose={() => setStatusToggleDialog({ isOpen: false, memberId: null, currentStatus: null })}
                 onConfirm={handleToggleStatus}
-                title={statusToggleDialog.currentStatus === 'active' ? 'Suspend Member' : 'Activate Member'}
-                message={statusToggleDialog.currentStatus === 'active' ? 'Suspending this member will temporarily block their access to all organization resources.' : 'Re-activating this member will restore their previously assigned permissions.'}
-                confirmText={statusToggleDialog.currentStatus === 'active' ? 'Suspend' : 'Activate'}
+                title={statusToggleDialog.currentStatus === 'active' ? teamText.suspend_member_title : teamText.activate_member_title}
+                message={statusToggleDialog.currentStatus === 'active' ? teamText.suspend_member_message : teamText.activate_member_message}
+                confirmText={statusToggleDialog.currentStatus === 'active' ? t.admin.suspend : t.admin.activate}
             />
 
             <Modal
                 isOpen={!!passwordResetMember}
                 onClose={() => setPasswordResetMember(null)}
-                title={`Reset Password: ${passwordResetMember?.name}`}
+                title={`${teamText.reset_password}: ${passwordResetMember?.name}`}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => setPasswordResetMember(null)}>Cancel</Button>
-                        <Button onClick={handlePasswordReset} isLoading={isResetting}>Update Password</Button>
+                        <Button variant="outline" onClick={() => setPasswordResetMember(null)}>{t.common.cancel}</Button>
+                        <Button onClick={handlePasswordReset} isLoading={isResetting}>{teamText.update_password}</Button>
                     </>
                 }
             >
@@ -252,11 +277,11 @@ export const Team: React.FC = () => {
                     <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-900/50 p-4 rounded-lg flex gap-3">
                         <AlertTriangle className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" size={20} />
                         <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                            Changing a user's password will require them to log in again with the new credentials immediately.
+                            {teamText.password_reset_warning}
                         </p>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">New Password</label>
+                        <label className="block text-sm font-medium mb-1">{teamText.new_password}</label>
                         <Input 
                             type="password" 
                             value={newPassword}
@@ -264,7 +289,7 @@ export const Team: React.FC = () => {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Confirm Password</label>
+                        <label className="block text-sm font-medium mb-1">{teamText.confirm_password}</label>
                         <Input 
                             type="password" 
                             value={confirmPassword}
@@ -278,11 +303,11 @@ export const Team: React.FC = () => {
             <Modal
                 isOpen={isInviteModalOpen}
                 onClose={() => setIsInviteModalOpen(false)}
-                title="Invite New Member"
+                title={teamText.invite_modal_title}
                 footer={
                     <>
-                        <Button variant="outline" onClick={() => setIsInviteModalOpen(false)}>Cancel</Button>
-                        <Button onClick={handleInvite} isLoading={isInviting}>Send Invitation</Button>
+                        <Button variant="outline" onClick={() => setIsInviteModalOpen(false)}>{t.common.cancel}</Button>
+                        <Button onClick={handleInvite} isLoading={isInviting}>{teamText.send_invitation}</Button>
                     </>
                 }
             >
@@ -290,20 +315,20 @@ export const Team: React.FC = () => {
                     <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/50 p-4 rounded-lg flex gap-3 items-start">
                         <Info className="text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" size={18} />
                         <div>
-                            <p className="text-sm text-primary-900 dark:text-primary-100 font-medium">Adding a member will consume 1 seat.</p>
-                            <p className="text-xs text-primary-700 dark:text-primary-300 mt-1">You currently have {maxSeats - usedSeats} seats available on your Pro plan.</p>
+                            <p className="text-sm text-primary-900 dark:text-primary-100 font-medium">{teamText.seat_notice_title}</p>
+                            <p className="text-xs text-primary-700 dark:text-primary-300 mt-1">{teamText.seat_notice_prefix} {maxSeats - usedSeats} {teamText.seat_notice_suffix}</p>
                         </div>
                     </div>
                     
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Email Address</label>
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{teamText.email_address}</label>
                         <div className="relative">
                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                             <Input 
                                 type="email" 
                                 value={inviteEmail}
                                 onChange={(e) => setInviteEmail(e.target.value)}
-                                placeholder="colleague@company.com"
+                                placeholder={teamText.invite_placeholder}
                                 className="pl-10"
                                 autoFocus
                             />
@@ -311,7 +336,7 @@ export const Team: React.FC = () => {
                     </div>
                     
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Role Assignment</label>
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{teamText.role_assignment}</label>
                         <select 
                             value={inviteRole}
                             onChange={(e) => setInviteRole(e.target.value as OrgRole)}
@@ -322,7 +347,7 @@ export const Team: React.FC = () => {
                             ))}
                         </select>
                         <p className="text-xs text-slate-500 mt-2">
-                            {availableRoles.find(r => r.id === inviteRole)?.description || 'Select a role to define permissions.'}
+                            {availableRoles.find(r => r.id === inviteRole)?.description || teamText.role_help_default}
                         </p>
                     </div>
                 </div>
@@ -331,13 +356,13 @@ export const Team: React.FC = () => {
             {/* Header Area */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Team Members</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage who has access to this workspace and their roles.</p>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{teamText.title}</h1>
+                    <p className="text-sm text-slate-500 mt-1">{teamText.subtitle}</p>
                 </div>
                 {canInvite && (
                     <Button onClick={() => setIsInviteModalOpen(true)} className="shrink-0">
                         <UserPlus size={18} className="mr-2" />
-                        Invite Member
+                        {teamText.invite_member}
                     </Button>
                 )}
             </div>
@@ -350,19 +375,19 @@ export const Team: React.FC = () => {
                             <Users size={24} />
                         </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Seat Usage</h3>
+                            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">{teamText.seat_usage}</h3>
                             <div className="flex items-baseline gap-2 mt-1">
                                 <span className="text-2xl font-bold text-slate-900 dark:text-white">{usedSeats}</span>
-                                <span className="text-slate-500">/ {maxSeats} Seats</span>
+                                <span className="text-slate-500">/ {maxSeats} {teamText.seats}</span>
                             </div>
                         </div>
                     </div>
                     
                     <div className="flex-1 w-full max-w-md">
                         <div className="flex justify-between text-xs mb-1.5">
-                            <span className="font-medium text-slate-700 dark:text-slate-300">Capacity</span>
+                            <span className="font-medium text-slate-700 dark:text-slate-300">{teamText.capacity}</span>
                             <span className={seatPercentage > 80 ? 'text-amber-500 font-medium' : 'text-slate-500'}>
-                                {maxSeats - usedSeats} remaining
+                                {maxSeats - usedSeats} {teamText.remaining}
                             </span>
                         </div>
                         <div className="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -374,8 +399,8 @@ export const Team: React.FC = () => {
                     </div>
 
                     <div className="shrink-0">
-                        <Button variant="outline" size="sm" onClick={() => toast.info('Redirecting to Billing...')}>
-                            Manage Seats
+                        <Button variant="outline" size="sm" onClick={() => toast.info(teamText.manage_seats_toast)}>
+                            {teamText.manage_seats}
                         </Button>
                     </div>
                 </div>
@@ -388,14 +413,14 @@ export const Team: React.FC = () => {
                         onClick={() => setActiveTab('members')}
                         className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
                     >
-                        Active Members <Badge className="ml-2 bg-slate-100 dark:bg-slate-800 text-slate-600">{members.length}</Badge>
+                        {teamText.active_members} <Badge className="ml-2 bg-slate-100 dark:bg-slate-800 text-slate-600">{members.length}</Badge>
                     </button>
                     {canInvite && (
                         <button
                             onClick={() => setActiveTab('pending')}
                             className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pending' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
                         >
-                            Pending Invitations {invitations.length > 0 && <Badge color="blue" className="ml-2">{invitations.length}</Badge>}
+                            {teamText.pending_invitations} {invitations.length > 0 && <Badge color="blue" className="ml-2">{invitations.length}</Badge>}
                         </button>
                     )}
                 </div>
@@ -406,16 +431,16 @@ export const Team: React.FC = () => {
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Member</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">{t.role}</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Last Active</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">{t.status}</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">{t.actions}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.member}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.role}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.last_active}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.status}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">{teamText.actions}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     {loadingMembers ? (
-                                        <tr><td colSpan={5} className="py-12 text-center text-slate-400"><Loader2 className="animate-spin mx-auto mb-2" size={24}/> Loading members...</td></tr>
+                                        <tr><td colSpan={5} className="py-12 text-center text-slate-400"><Loader2 className="animate-spin mx-auto mb-2" size={24}/> {teamText.loading_members}</td></tr>
                                     ) : members.map((member) => (
                                         <tr key={member.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
                                             <td className="py-4 px-6">
@@ -424,7 +449,7 @@ export const Team: React.FC = () => {
                                                     <div>
                                                         <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2">
                                                             {member.name}
-                                                            {member.userId === user.id && <Badge color="blue" className="px-1.5 py-0 text-[10px]">You</Badge>}
+                                                            {member.userId === user.id && <Badge color="blue" className="px-1.5 py-0 text-[10px]">{t.common.you}</Badge>}
                                                         </div>
                                                         <div className="text-xs text-slate-500 mt-0.5">{member.email}</div>
                                                     </div>
@@ -446,7 +471,7 @@ export const Team: React.FC = () => {
                                                     <Badge color={getRoleBadgeColor(member.role) as any} className="capitalize px-2.5 py-1 text-xs border border-transparent dark:border-current/10">
                                                         <div className="flex items-center gap-1.5">
                                                             {member.role === 'owner' && <Shield size={12} />}
-                                                            {member.role}
+                                                            {getRoleLabel(member.role)}
                                                         </div>
                                                     </Badge>
                                                 )}
@@ -454,13 +479,13 @@ export const Team: React.FC = () => {
                                             <td className="py-4 px-6 text-slate-600 dark:text-slate-400 text-sm">
                                                 <div className="flex items-center gap-1.5">
                                                     <Clock size={14} className="text-slate-400" />
-                                                    {member.lastActive ? new Date(member.lastActive).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never'}
+                                                    {member.lastActive ? new Date(member.lastActive).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : t.common.never}
                                                 </div>
                                             </td>
                                             <td className="py-4 px-6">
                                                 <div className="flex items-center gap-2">
                                                     <div className={`w-2 h-2 rounded-full ${member.status === 'active' ? 'bg-green-500' : member.status === 'suspended' ? 'bg-red-500' : 'bg-yellow-500'}`} />
-                                                    <span className="text-sm capitalize text-slate-700 dark:text-slate-300">{member.status}</span>
+                                                    <span className="text-sm capitalize text-slate-700 dark:text-slate-300">{getStatusLabel(member.status)}</span>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-6 text-right">
@@ -472,15 +497,15 @@ export const Team: React.FC = () => {
                                                         </div>
                                                     ) : (
                                                         <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                            <button onClick={() => openPasswordReset(member)} className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-md transition-colors" title="Reset Password"><Key size={16} /></button>
-                                                            <button onClick={() => startEdit(member)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors" title="Edit Role"><Edit2 size={16} /></button>
-                                                            <button onClick={() => setStatusToggleDialog({ isOpen: true, memberId: member.id, currentStatus: member.status })} className="p-2 text-slate-400 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-md transition-colors" title={member.status === 'active' ? 'Suspend' : 'Activate'}>
+                                                            <button onClick={() => openPasswordReset(member)} className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-md transition-colors" title={teamText.reset_password}><Key size={16} /></button>
+                                                            <button onClick={() => startEdit(member)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors" title={teamText.edit_role}><Edit2 size={16} /></button>
+                                                            <button onClick={() => setStatusToggleDialog({ isOpen: true, memberId: member.id, currentStatus: member.status })} className="p-2 text-slate-400 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-md transition-colors" title={member.status === 'active' ? t.admin.suspend : t.admin.activate}>
                                                                 {member.status === 'active' ? <Ban size={16} /> : <CheckCircle size={16} />}
                                                             </button>
-                                                            <button onClick={() => setRemoveMemberDialog({ isOpen: true, memberId: member.id, name: member.name })} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors" title={t.remove_member}><Trash2 size={16} /></button>
+                                                            <button onClick={() => setRemoveMemberDialog({ isOpen: true, memberId: member.id, name: member.name })} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors" title={teamText.remove_member}><Trash2 size={16} /></button>
                                                         </div>
                                                     )
-                                                ) : <span className="text-xs text-slate-400 px-2">Owner protected</span>}
+                                                ) : <span className="text-xs text-slate-400 px-2">{teamText.owner_protected}</span>}
                                             </td>
                                         </tr>
                                     ))}
@@ -490,11 +515,11 @@ export const Team: React.FC = () => {
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Email</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Assigned Role</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Sent By</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500">Sent At</th>
-                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">Actions</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.email_address}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.assigned_role}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.sent_by}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500">{teamText.sent_at}</th>
+                                        <th className="py-3 px-6 font-semibold text-slate-500 text-right">{teamText.actions}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -505,9 +530,9 @@ export const Team: React.FC = () => {
                                                     <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-full mb-3">
                                                         <Mail size={24} className="text-slate-400" />
                                                     </div>
-                                                    <p className="font-medium text-slate-700 dark:text-slate-300">No pending invitations</p>
-                                                    <p className="text-sm mt-1 mb-4">All invited members have joined your organization.</p>
-                                                    <Button variant="outline" size="sm" onClick={() => setIsInviteModalOpen(true)}>Invite a new member</Button>
+                                                    <p className="font-medium text-slate-700 dark:text-slate-300">{teamText.no_pending_invitations}</p>
+                                                    <p className="text-sm mt-1 mb-4">{teamText.no_pending_desc}</p>
+                                                    <Button variant="outline" size="sm" onClick={() => setIsInviteModalOpen(true)}>{teamText.invite_new_member}</Button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -519,7 +544,7 @@ export const Team: React.FC = () => {
                                             </td>
                                             <td className="py-4 px-6">
                                                 <Badge color={getRoleBadgeColor(invite.role) as any} className="capitalize text-xs">
-                                                    {invite.role}
+                                                    {getRoleLabel(invite.role)}
                                                 </Badge>
                                             </td>
                                             <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{invite.inviterName}</td>
@@ -531,7 +556,7 @@ export const Team: React.FC = () => {
                                                     onClick={() => setRevokeDialog({ isOpen: true, inviteId: invite.id, email: invite.email })}
                                                     className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                                                 >
-                                                    <Trash2 size={14} className="mr-1.5" /> Revoke
+                                                    <Trash2 size={14} className="mr-1.5" /> {teamText.revoke}
                                                 </Button>
                                             </td>
                                         </tr>
@@ -545,4 +570,3 @@ export const Team: React.FC = () => {
         </div>
     );
 };
-

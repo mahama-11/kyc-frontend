@@ -1,5 +1,6 @@
 
 import { Translation } from '../types';
+import { attendanceVi } from './modules/attendance/vi';
 
 export const vi: Translation = {
   common: {
@@ -371,5 +372,6 @@ export const vi: Translation = {
       camera_permission_denied: 'Camera access denied. Please enable camera permission in your browser settings.',
       please_prefix: 'Please '
     }
-  }
+  },
+  attendance: attendanceVi
 };

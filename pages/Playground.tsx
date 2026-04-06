@@ -3,7 +3,7 @@
  import { useLocation, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
  import { BookOpen, ExternalLink, Unlock, Loader2, Zap, Lock, ListFilter, Code, Check, Copy, AlertCircle, Globe, ArrowLeft, Smartphone, ChevronLeft } from 'lucide-react';
  import { Button, Card, Modal } from '../components/UI';
- import { useTheme } from '../App';
+ import { useI18n } from '../I18nContext';
  import { TRANSLATIONS, OCR_TYPE_MAPPING, MOCK_OCR_RESULT, FEATURE_CONFIG, FeatureConfig, COUNTRY_CAPABILITIES, EnhancedCountryConfig } from '../constants';
  import { ApiClient, APIResponse } from '../lib/api';
  import { useAuth } from '../AuthContext';
@@ -22,8 +22,7 @@
  import { ActionLiveness } from './ActionLiveness';
  
  export const Playground: React.FC = () => {
-   const { lang } = useTheme();
-   const t = TRANSLATIONS[lang];
+  const { lang, t } = useI18n();
    const location = useLocation();
    const [searchParams] = useSearchParams();
    const navigate = useNavigate();

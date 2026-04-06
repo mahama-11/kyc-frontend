@@ -1,8 +1,8 @@
 import React from 'react';
 import { Play, UserCheck, Smartphone, Sun, Video, Clock } from 'lucide-react';
 import { Button, Card, Badge } from '../../../components/UI';
+import { useI18n } from '../../../I18nContext';
 import { ACTIONS } from '../types';
-import { useTheme } from '../../../App';
 
 interface IntroViewProps {
   onStart: () => void;
@@ -11,7 +11,7 @@ interface IntroViewProps {
 }
 
 export const IntroView: React.FC<IntroViewProps & { inline?: boolean; themeColor?: string }> = ({ onStart, onMobileDemo, isLoading, inline, themeColor = 'primary' }) => {
-  const { t } = useTheme();
+  const { t } = useI18n();
 
   // Helper to get color classes based on theme
   const getIconBgClass = () => {

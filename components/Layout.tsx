@@ -3,9 +3,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Menu, X, Moon, Sun, Globe, ChevronDown, Code2, Briefcase, LogOut, User, LayoutDashboard, Settings, Shield, CreditCard, User as UserIcon } from 'lucide-react';
-import { useTheme } from '../App';
 import { useAuth } from '../AuthContext';
-import { TRANSLATIONS, SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../constants';
+import { useI18n } from '../I18nContext';
+import { useThemeMode } from '../ThemeContext';
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from '../constants';
 import { Avatar } from './UI';
 import { UserMenu } from './UserMenu';
 import { Footer } from './Footer';
@@ -14,9 +15,9 @@ const logoLight = '/res/logo2.png';
 const logoDark = '/res/logo.png';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { theme, toggleTheme, lang, setLang } = useTheme();
+  const { theme, toggleTheme } = useThemeMode();
+  const { lang, setLang, t } = useI18n();
   const { user, logout } = useAuth();
-  const t = TRANSLATIONS[lang];
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);

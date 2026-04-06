@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, AlertCircle } from 'lucide-react';
 import { Button } from '../../components/UI';
-import { useTheme } from '../../App';
 import { ApiClient } from '../../lib/api';
 import { CONFIG } from '../../services/config';
 import { authService } from '../../services/auth';
 import { useAuth } from '../../AuthContext';
+import { useI18n } from '../../I18nContext';
 import { keyService } from '../../services/keys';
 import { 
   ActionChallenge, 
@@ -30,7 +30,7 @@ export interface ActionLivenessProps {
 }
 
 export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, authToken, themeColor = 'primary', autoStart = false }) => {
-  const { t, lang } = useTheme();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
@@ -595,5 +595,4 @@ export const ActionLiveness: React.FC<ActionLivenessProps> = ({ inline = false, 
     </div>
   );
 };
-
 

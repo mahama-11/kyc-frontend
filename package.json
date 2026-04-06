@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:i18n": "node ./scripts/check-locale-keys.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "ci:quick": "npm run typecheck && npm run build",
+    "ci:quick": "npm run typecheck && npm run check:i18n && npm run build",
     "ci:all": "npm run ci:quick",
     "dev:playwright": "vite --host 127.0.0.1 --port 3000",
     "test:e2e": "playwright test",

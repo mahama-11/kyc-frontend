@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle } from 'lucide-react';
+import { useI18n } from '../../../I18nContext';
 import { ACTIONS } from '../types';
-import { useTheme } from '../../../App';
 
 interface StepIndicatorProps {
   actionIds: string[];
@@ -14,7 +14,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
   currentIndex,
   isRecording 
 }) => {
-  const { t } = useTheme();
+  const { t } = useI18n();
 
   if (!actionIds || actionIds.length === 0) return null;
 

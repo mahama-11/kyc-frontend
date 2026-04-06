@@ -2,15 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Filter, X, Search, RefreshCw, Key, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useTheme } from '../../App';
-import { TRANSLATIONS } from '../../constants';
+import { useI18n } from '../../I18nContext';
 import { RequestLog } from '../../types';
 import { Button, Card, Badge } from '../../components/UI';
 import { consoleService } from '../../services/console';
 
 export const RequestLogs: React.FC = () => {
-    const { lang } = useTheme();
-    const t = TRANSLATIONS[lang].console;
+    const { t } = useI18n();
+    const consoleText = t.console;
     const [searchParams] = useSearchParams();
     const keyIdFilter = searchParams.get('key_id');
     
@@ -66,7 +65,7 @@ export const RequestLogs: React.FC = () => {
     return (
         <div className="space-y-6 animate-fade-in">
             <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.logs}</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{consoleText.logs}</h1>
                 {keyIdFilter && (
                     <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-full text-sm border border-blue-100 dark:border-blue-900">
                         <Filter size={14} />
