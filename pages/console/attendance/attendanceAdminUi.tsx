@@ -102,6 +102,10 @@ const FALLBACK_TEXT: Record<string, string> = {
   groups_desc: 'Organize stores, teams, or business units into attendance groups.',
   sites_title: 'Sites',
   sites_desc: 'Register attendance locations and their allowed radius.',
+  group_site_bindings_title: 'Group site bindings',
+  group_site_bindings_desc: 'Allow each attendance group to use one or more punch sites while keeping a primary location.',
+  site_center_submissions_title: 'Center point submissions',
+  site_center_submissions_desc: 'Review and approve center point calibrations submitted from manager H5.',
   memberships_title: 'Group memberships',
   memberships_desc: 'Assign employees into attendance groups with an effective date.',
   shifts_title: 'Shift templates',
@@ -112,6 +116,13 @@ const FALLBACK_TEXT: Record<string, string> = {
   btn_save_group: 'Save group',
   btn_create_site: 'Create site',
   btn_save_site: 'Save site',
+  btn_generate_site_calibration_link: 'Generate calibration H5 link',
+  btn_create_group_site_binding: 'Create binding',
+  btn_save_group_site_binding: 'Save binding',
+  btn_adjust_north: 'North +5m',
+  btn_adjust_south: 'South +5m',
+  btn_adjust_west: 'West +5m',
+  btn_adjust_east: 'East +5m',
   btn_create_membership: 'Create membership',
   btn_save_membership: 'Save membership',
   btn_create_shift: 'Create shift template',
@@ -127,6 +138,9 @@ const FALLBACK_TEXT: Record<string, string> = {
   placeholder_site_code: 'Site code',
   placeholder_site_name: 'Site name',
   placeholder_city: 'City',
+  placeholder_radius_meters: 'Radius (m)',
+  placeholder_override_radius: 'Apply radius (m)',
+  placeholder_review_note: 'Add review note',
   placeholder_employee_id: 'Employee ID',
   placeholder_notes: 'Notes',
   placeholder_select_group: 'Select group',
@@ -148,6 +162,11 @@ const FALLBACK_TEXT: Record<string, string> = {
   feedback_group_updated: 'Group updated',
   feedback_site_created: 'Site created',
   feedback_site_updated: 'Site updated',
+  feedback_group_site_binding_created: 'Group site binding created',
+  feedback_group_site_binding_updated: 'Group site binding updated',
+  feedback_site_calibration_link_generated: 'Site calibration link generated',
+  feedback_site_center_submission_approved: 'Center point submission approved',
+  feedback_site_center_submission_rejected: 'Center point submission rejected',
   feedback_membership_created: 'Membership created',
   feedback_membership_updated: 'Membership updated',
   feedback_shift_created: 'Shift template created',
@@ -172,6 +191,13 @@ const FALLBACK_TEXT: Record<string, string> = {
   status_photo_only: 'Photo only',
   status_liveness_silent: 'Silent liveness',
   status_liveness_active: 'Active liveness',
+  label_latitude: 'Latitude',
+  label_longitude: 'Longitude',
+  label_accuracy_meters: 'Accuracy',
+  label_primary_site: 'Primary site',
+  label_secondary_site: 'Secondary site',
+  site_center_submissions_empty: 'No center point submissions yet.',
+  empty_sites_hint: 'No sites yet. Create the first punch site above.',
 }
 
 const LOCALE_MAP: Record<string, string> = {
@@ -213,6 +239,19 @@ export const useAttendanceAdminText = () => {
     [lang],
   )
 
+  const formatRelativeTime = React.useCallback((date?: string | Date) => {
+    if (!date) return '-'
+    const now = new Date()
+    const d = new Date(date)
+    const diffInSeconds = Math.floor((now.getTime() - d.getTime()) / 1000)
+    
+    if (diffInSeconds < 60) return 'Just now'
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`
+    if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`
+    return formatDateTime(date)
+  }, [formatDateTime])
+
   const statusLabel = React.useCallback(
     (status?: string) => {
       if (!status) return '-'
@@ -231,37 +270,40 @@ export const useAttendanceAdminText = () => {
     [text],
   )
 
-  return { lang, text, formatDateTime, formatDate, statusLabel, punchTypeLabel }
+  return { lang, text, formatDateTime, formatDate, formatRelativeTime, statusLabel, punchTypeLabel }
 }
 
-const STATUS_TONE: Record<string, string> = {
-  pending: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
-  approved: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
-  rejected: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/30',
-  success: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
-  failed: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/30',
-  manual_review: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
-  checked_in: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/30',
-  checked_out: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/30',
-  late: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/15 dark:text-orange-200 dark:border-orange-400/30',
-  missing_punch: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/30',
-  offsite: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200 dark:bg-fuchsia-500/15 dark:text-fuchsia-200 dark:border-fuchsia-400/30',
-  review_pending: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
-  exception: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:border-rose-400/30',
-  active: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
-  inactive: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-700/30 dark:text-slate-200 dark:border-slate-600',
-  photo_only: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700/30 dark:text-slate-100 dark:border-slate-600',
-  liveness_silent: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/15 dark:text-violet-200 dark:border-violet-400/30',
-  liveness_active: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-200 dark:border-blue-400/30',
+import { CheckCircle2, XCircle, AlertTriangle, Clock, Info } from 'lucide-react'
+
+const STATUS_CONFIG: Record<string, { color: string, Icon: React.ElementType }> = {
+  pending: { color: 'text-amber-700 bg-amber-50 border-amber-200/60 shadow-sm', Icon: Clock },
+  approved: { color: 'text-emerald-700 bg-emerald-50 border-emerald-200/60 shadow-sm', Icon: CheckCircle2 },
+  rejected: { color: 'text-rose-700 bg-rose-50 border-rose-200/60 shadow-sm', Icon: XCircle },
+  success: { color: 'text-emerald-700 bg-emerald-50 border-emerald-200/60 shadow-sm', Icon: CheckCircle2 },
+  failed: { color: 'text-rose-700 bg-rose-50 border-rose-200/60 shadow-sm', Icon: XCircle },
+  manual_review: { color: 'text-amber-700 bg-amber-50 border-amber-200/60 shadow-sm', Icon: AlertTriangle },
+  checked_in: { color: 'text-emerald-700 bg-emerald-50 border-emerald-200/60 shadow-sm', Icon: CheckCircle2 },
+  checked_out: { color: 'text-emerald-700 bg-emerald-50 border-emerald-200/60 shadow-sm', Icon: CheckCircle2 },
+  late: { color: 'text-amber-700 bg-amber-50 border-amber-200/60 shadow-sm', Icon: Clock },
+  missing_punch: { color: 'text-rose-700 bg-rose-50 border-rose-200/60 shadow-sm', Icon: AlertTriangle },
+  offsite: { color: 'text-amber-700 bg-amber-50 border-amber-200/60 shadow-sm', Icon: Info },
+  review_pending: { color: 'text-amber-700 bg-amber-50 border-amber-200/60 shadow-sm', Icon: Clock },
+  exception: { color: 'text-rose-700 bg-rose-50 border-rose-200/60 shadow-sm', Icon: AlertTriangle },
+  active: { color: 'text-emerald-700 bg-emerald-50 border-emerald-200/60 shadow-sm', Icon: CheckCircle2 },
+  inactive: { color: 'text-slate-600 bg-slate-100 border-slate-200/60 shadow-sm', Icon: XCircle },
+  photo_only: { color: 'text-slate-700 bg-slate-100 border-slate-200/60 shadow-sm', Icon: Info },
+  liveness_silent: { color: 'text-blue-700 bg-blue-50 border-blue-200/60 shadow-sm', Icon: CheckCircle2 },
+  liveness_active: { color: 'text-blue-700 bg-blue-50 border-blue-200/60 shadow-sm', Icon: CheckCircle2 },
 }
 
 export const AttendanceStatusBadge: React.FC<{ status?: string; className?: string }> = ({ status, className = '' }) => {
   const { statusLabel } = useAttendanceAdminText()
-  const tone =
-    STATUS_TONE[status || ''] || 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-700/30 dark:text-slate-200 dark:border-slate-600'
+  const config = STATUS_CONFIG[status || ''] || { color: 'text-slate-600 bg-slate-100 border-slate-200/60 shadow-sm', Icon: Info }
+  const Icon = config.Icon
 
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${tone} ${className}`}>
+    <span className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide transition-colors ${config.color} ${className}`}>
+      <Icon className="w-3.5 h-3.5" />
       {statusLabel(status)}
     </span>
   )

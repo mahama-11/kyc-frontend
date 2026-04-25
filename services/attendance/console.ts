@@ -5,11 +5,14 @@ import {
   AttendanceEmployeeTimeline,
   AttendanceGroup,
   AttendanceGroupMembership,
+  AttendanceGroupSiteBinding,
   AttendanceMagicLinks,
   AttendanceMonthlyReport,
   AttendancePolicy,
   AttendanceRecord,
   AttendanceReviewItem,
+  AttendanceSiteCalibrationLink,
+  AttendanceSiteCenterPointSubmission,
   AttendanceShiftAssignment,
   AttendanceShiftTemplate,
   AttendanceSite,
@@ -112,12 +115,47 @@ export const attendanceConsoleService = {
     return apiClient.get('/console/attendance/sites')
   },
 
-  createSite(payload: Pick<AttendanceSite, 'site_code' | 'name' | 'description' | 'city' | 'state' | 'country_code' | 'radius_meters' | 'timezone' | 'status'>) {
+  createSite(
+    payload: Pick<
+      AttendanceSite,
+      'site_code' | 'name' | 'description' | 'address_line_1' | 'address_line_2' | 'city' | 'state' | 'country_code' | 'postal_code' | 'latitude' | 'longitude' | 'radius_meters' | 'timezone' | 'status'
+    >,
+  ) {
     return apiClient.post('/console/attendance/sites', payload)
   },
 
-  updateSite(id: string, payload: Pick<AttendanceSite, 'site_code' | 'name' | 'description' | 'city' | 'state' | 'country_code' | 'radius_meters' | 'timezone' | 'status'>) {
+  updateSite(
+    id: string,
+    payload: Pick<
+      AttendanceSite,
+      'site_code' | 'name' | 'description' | 'address_line_1' | 'address_line_2' | 'city' | 'state' | 'country_code' | 'postal_code' | 'latitude' | 'longitude' | 'radius_meters' | 'timezone' | 'status'
+    >,
+  ) {
     return apiClient.put(`/console/attendance/sites/${id}`, payload)
+  },
+
+  getGroupSiteBindings(): Promise<ServiceResponse<AttendanceGroupSiteBinding[]>> {
+    return apiClient.get('/console/attendance/group-site-bindings')
+  },
+
+  createGroupSiteBinding(payload: Pick<AttendanceGroupSiteBinding, 'group_id' | 'site_id' | 'relation_type' | 'status'>) {
+    return apiClient.post('/console/attendance/group-site-bindings', payload)
+  },
+
+  updateGroupSiteBinding(id: string, payload: Pick<AttendanceGroupSiteBinding, 'group_id' | 'site_id' | 'relation_type' | 'status'>) {
+    return apiClient.put(`/console/attendance/group-site-bindings/${id}`, payload)
+  },
+
+  getSiteCenterPointSubmissions(siteId?: string, status?: string): Promise<ServiceResponse<AttendanceSiteCenterPointSubmission[]>> {
+    return apiClient.get(`/console/attendance/site-center-point-submissions${buildQuery({ site_id: siteId, status })}`)
+  },
+
+  reviewSiteCenterPointSubmission(id: string, payload: { action: 'approve' | 'reject'; review_note?: string; radius_meters?: number }) {
+    return apiClient.put(`/console/attendance/site-center-point-submissions/${id}/review`, payload)
+  },
+
+  generateSiteCalibrationLink(id: string): Promise<ServiceResponse<AttendanceSiteCalibrationLink>> {
+    return apiClient.post(`/console/attendance/sites/${id}/calibration-link`, {})
   },
 
   getShiftTemplates(): Promise<ServiceResponse<AttendanceShiftTemplate[]>> {

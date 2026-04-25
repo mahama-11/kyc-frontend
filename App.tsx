@@ -19,6 +19,7 @@ import {
   AttendanceEnrollmentPage,
   AttendanceLayoutPage,
   AttendancePunchPage,
+  AttendanceSiteCenterPage,
   ConsolePage,
   DevelopersPage,
   HomePage,
@@ -172,6 +173,7 @@ const App: React.FC = () => {
                     </Route>
 
                     {/* Standalone Attendance H5 App Routes */}
+                    <Route path="/attendance/site-center" element={<AttendanceSiteCenterPage />} />
                     <Route path="/attendance" element={<AttendanceLayoutPage><Outlet /></AttendanceLayoutPage>}>
                         <Route index element={<Navigate to="/attendance/punch" replace />} />
                         <Route path="enroll" element={<AttendanceEnrollmentPage />} />

@@ -105,12 +105,62 @@ export interface AttendanceSite {
   site_code: string
   name: string
   description?: string
+  address_line_1?: string
+  address_line_2?: string
   city?: string
   state?: string
   country_code?: string
+  postal_code?: string
+  latitude: number
+  longitude: number
   radius_meters: number
   timezone: string
   status: string
+}
+
+export interface AttendanceGroupSiteBinding {
+  id: string
+  group_id: string
+  site_id: string
+  relation_type: 'primary' | 'secondary' | string
+  status: string
+}
+
+export interface AttendanceSiteCenterPointSubmissionSample {
+  latitude: number
+  longitude: number
+  accuracy_meters?: number
+  captured_at?: string
+}
+
+export interface AttendanceSiteCenterPointSubmission {
+  id: string
+  site_id: string
+  group_id?: string
+  source: string
+  candidate_latitude: number
+  candidate_longitude: number
+  accuracy_meters: number
+  suggested_radius_meters: number
+  sample_count: number
+  samples?: AttendanceSiteCenterPointSubmissionSample[]
+  submitted_by_label?: string
+  status: 'pending' | 'approved' | 'rejected' | string
+  review_note?: string
+  reviewed_by_user_id?: string
+  reviewed_at?: string
+  created_at: string
+  updated_at?: string
+}
+
+export interface AttendanceSiteCalibrationLink {
+  token: string
+  url: string
+}
+
+export interface AttendanceSiteCalibrationContext {
+  site: AttendanceSite
+  groups: AttendanceGroup[]
 }
 
 export interface AttendanceShiftTemplate {

@@ -21,25 +21,27 @@ export const AttendanceTabs: React.FC<AttendanceTabsProps> = ({ activeTab, tabs 
   const { text } = useAttendanceAdminText()
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/90 p-2 shadow-sm shadow-slate-200/60">
-      <div className="grid grid-cols-2 xl:grid-cols-5 gap-2">
-      {tabs.map((tab) => {
-        const active = tab.id === activeTab
-        return (
-          <button
-            key={tab.id}
-            onClick={() => onChange(tab.id)}
-            className={`rounded-xl border px-4 py-3 text-left transition ${
-              active
-                ? 'border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-sm shadow-blue-100/60'
-                : 'border-transparent bg-transparent hover:border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <div className={`font-semibold ${active ? 'text-blue-700' : 'text-slate-800'}`}>{text(tab.label, tab.label)}</div>
-            <div className={`mt-1 text-xs ${active ? 'text-blue-600' : 'text-slate-500'}`}>{text(tab.description, tab.description)}</div>
-          </button>
-        )
-      })}
+    <div className="relative border-b border-slate-200/60">
+      <div className="flex overflow-x-auto no-scrollbar gap-8 px-1">
+        {tabs.map((tab) => {
+          const active = tab.id === activeTab
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onChange(tab.id)}
+              className={`relative whitespace-nowrap py-4 text-sm font-medium transition-colors duration-300 ease-out outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 ${
+                active
+                  ? 'text-blue-600'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {text(tab.label, tab.label)}
+              {active && (
+                <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full" />
+              )}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

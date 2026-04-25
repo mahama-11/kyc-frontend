@@ -32,7 +32,8 @@
 ### DevOps & Deployment
 
 - **Directory**: `deploy/` contains Dockerfiles and Nginx configurations.
-- **Environment**: Use `nginx.dev.conf` for local container testing and `nginx.conf` for production.
+- **Environment**: Use `nginx.dev.conf` for dev image serving and `nginx.conf` for production image serving.
+- **Scope**: These `deploy/nginx*.conf` files are app-local static site configs only. Public TLS, domain routing, and multi-project reverse proxy now belong in `infra/nginx/`.
 - **Promotion**: Use `scripts/promote_remote.sh` to deploy validated images.
 
 ## 3. Checklist for New Features

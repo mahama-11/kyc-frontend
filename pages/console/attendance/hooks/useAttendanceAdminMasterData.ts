@@ -3,6 +3,9 @@ import { attendanceConsoleService } from '../../../../services/attendance/consol
 import {
   AttendanceGroup,
   AttendanceGroupMembership,
+  AttendanceGroupSiteBinding,
+  AttendanceSiteCalibrationLink,
+  AttendanceSiteCenterPointSubmission,
   AttendanceShiftAssignment,
   AttendanceShiftTemplate,
   AttendanceSite,
@@ -17,6 +20,8 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
   const [groups, setGroups] = useState<AttendanceGroup[]>([])
   const [sites, setSites] = useState<AttendanceSite[]>([])
   const [memberships, setMemberships] = useState<AttendanceGroupMembership[]>([])
+  const [groupSiteBindings, setGroupSiteBindings] = useState<AttendanceGroupSiteBinding[]>([])
+  const [siteCenterPointSubmissions, setSiteCenterPointSubmissions] = useState<AttendanceSiteCenterPointSubmission[]>([])
   const [shiftTemplates, setShiftTemplates] = useState<AttendanceShiftTemplate[]>([])
   const [assignments, setAssignments] = useState<AttendanceShiftAssignment[]>([])
   const [assignmentDate, setAssignmentDate] = useState(todayString())
@@ -27,10 +32,12 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
     }
     setLoading(true)
     setError('')
-    const [groupsRes, sitesRes, membershipsRes, shiftsRes, assignmentsRes] = await Promise.all([
+    const [groupsRes, sitesRes, membershipsRes, bindingsRes, submissionsRes, shiftsRes, assignmentsRes] = await Promise.all([
       attendanceConsoleService.getGroups(),
       attendanceConsoleService.getSites(),
       attendanceConsoleService.getGroupMemberships(),
+      attendanceConsoleService.getGroupSiteBindings(),
+      attendanceConsoleService.getSiteCenterPointSubmissions(),
       attendanceConsoleService.getShiftTemplates(),
       attendanceConsoleService.getShiftAssignments(assignmentDate),
     ])
@@ -38,10 +45,12 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
     if (groupsRes.success && groupsRes.data) setGroups(groupsRes.data)
     if (sitesRes.success && sitesRes.data) setSites(sitesRes.data)
     if (membershipsRes.success && membershipsRes.data) setMemberships(membershipsRes.data)
+    if (bindingsRes.success && bindingsRes.data) setGroupSiteBindings(bindingsRes.data)
+    if (submissionsRes.success && submissionsRes.data) setSiteCenterPointSubmissions(submissionsRes.data)
     if (shiftsRes.success && shiftsRes.data) setShiftTemplates(shiftsRes.data)
     if (assignmentsRes.success && assignmentsRes.data) setAssignments(assignmentsRes.data)
 
-    const failure = groupsRes.error || sitesRes.error || membershipsRes.error || shiftsRes.error || assignmentsRes.error
+    const failure = groupsRes.error || sitesRes.error || membershipsRes.error || bindingsRes.error || submissionsRes.error || shiftsRes.error || assignmentsRes.error
     if (failure) {
       setError(failure)
     }
@@ -81,7 +90,12 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
   )
 
   const createSite = useCallback(
-    async (payload: Pick<AttendanceSite, 'site_code' | 'name' | 'description' | 'city' | 'state' | 'country_code' | 'radius_meters' | 'timezone' | 'status'>) => {
+    async (
+      payload: Pick<
+        AttendanceSite,
+        'site_code' | 'name' | 'description' | 'address_line_1' | 'address_line_2' | 'city' | 'state' | 'country_code' | 'postal_code' | 'latitude' | 'longitude' | 'radius_meters' | 'timezone' | 'status'
+      >,
+    ) => {
       const res = await attendanceConsoleService.createSite(payload)
       if (!res.success) {
         setError(res.error || 'Failed to create site')
@@ -95,7 +109,13 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
   )
 
   const updateSite = useCallback(
-    async (id: string, payload: Pick<AttendanceSite, 'site_code' | 'name' | 'description' | 'city' | 'state' | 'country_code' | 'radius_meters' | 'timezone' | 'status'>) => {
+    async (
+      id: string,
+      payload: Pick<
+        AttendanceSite,
+        'site_code' | 'name' | 'description' | 'address_line_1' | 'address_line_2' | 'city' | 'state' | 'country_code' | 'postal_code' | 'latitude' | 'longitude' | 'radius_meters' | 'timezone' | 'status'
+      >,
+    ) => {
       const res = await attendanceConsoleService.updateSite(id, payload)
       if (!res.success) {
         setError(res.error || 'Failed to update site')
@@ -107,6 +127,58 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
     },
     [refresh],
   )
+
+  const createGroupSiteBinding = useCallback(
+    async (payload: Pick<AttendanceGroupSiteBinding, 'group_id' | 'site_id' | 'relation_type' | 'status'>) => {
+      const res = await attendanceConsoleService.createGroupSiteBinding(payload)
+      if (!res.success) {
+        setError(res.error || 'Failed to create group site binding')
+        return false
+      }
+      setSuccessMessage('feedback_group_site_binding_created')
+      await refresh()
+      return true
+    },
+    [refresh],
+  )
+
+  const updateGroupSiteBinding = useCallback(
+    async (id: string, payload: Pick<AttendanceGroupSiteBinding, 'group_id' | 'site_id' | 'relation_type' | 'status'>) => {
+      const res = await attendanceConsoleService.updateGroupSiteBinding(id, payload)
+      if (!res.success) {
+        setError(res.error || 'Failed to update group site binding')
+        return false
+      }
+      setSuccessMessage('feedback_group_site_binding_updated')
+      await refresh()
+      return true
+    },
+    [refresh],
+  )
+
+  const reviewSiteCenterPointSubmission = useCallback(
+    async (id: string, payload: { action: 'approve' | 'reject'; review_note?: string; radius_meters?: number }) => {
+      const res = await attendanceConsoleService.reviewSiteCenterPointSubmission(id, payload)
+      if (!res.success) {
+        setError(res.error || 'Failed to review center point submission')
+        return false
+      }
+      setSuccessMessage(payload.action === 'approve' ? 'feedback_site_center_submission_approved' : 'feedback_site_center_submission_rejected')
+      await refresh()
+      return true
+    },
+    [refresh],
+  )
+
+  const generateSiteCalibrationLink = useCallback(async (siteId: string): Promise<AttendanceSiteCalibrationLink | null> => {
+    const res = await attendanceConsoleService.generateSiteCalibrationLink(siteId)
+    if (!res.success || !res.data) {
+      setError(res.error || 'Failed to generate site calibration link')
+      return null
+    }
+    setSuccessMessage('feedback_site_calibration_link_generated')
+    return res.data
+  }, [])
 
   const createMembership = useCallback(
     async (payload: {
@@ -250,6 +322,8 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
     groups,
     sites,
     memberships,
+    groupSiteBindings,
+    siteCenterPointSubmissions,
     shiftTemplates,
     assignments,
     assignmentDate,
@@ -259,6 +333,10 @@ export const useAttendanceAdminMasterData = (enabled: boolean) => {
     updateGroup,
     createSite,
     updateSite,
+    createGroupSiteBinding,
+    updateGroupSiteBinding,
+    reviewSiteCenterPointSubmission,
+    generateSiteCalibrationLink,
     createMembership,
     updateMembership,
     createShiftTemplate,

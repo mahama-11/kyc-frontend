@@ -20,6 +20,7 @@ export const PrivacyPage = lazy(() => import('./pages/Privacy').then((m) => ({ d
 export const AttendanceLayoutPage = lazy(() => import('./pages/attendance/Layout').then((m) => ({ default: m.AttendanceLayout })))
 export const AttendanceEnrollmentPage = lazy(() => import('./pages/attendance/Enrollment').then((m) => ({ default: m.AttendanceEnrollment })))
 export const AttendancePunchPage = lazy(() => import('./pages/attendance/Punch').then((m) => ({ default: m.AttendancePunch })))
+export const AttendanceSiteCenterPage = lazy(() => import('./pages/attendance/SiteCenter').then((m) => ({ default: m.AttendanceSiteCenter })))
 export const AttendanceAdminDashboardPage = lazy(() =>
   import('./pages/console/attendance/AdminDashboard').then((m) => ({ default: m.AttendanceAdminDashboard })),
 )

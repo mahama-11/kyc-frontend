@@ -89,3 +89,9 @@ The application implements a real-time "Active Sessions" device manager in `page
   - `pages/attendance/punch/views/*`: State-specific presentation components
   - `pages/attendance/punch/hooks/*`: Page-level hooks for bootstrap, clock, toast, location, headless liveness, and submission flow
 - **Benefit**: The punch page now follows a clearer orchestration model where UI rendering, environment setup, and submission/liveness logic evolve independently without pushing the main page back over the line-limit guardrail.
+
+### 5.3 Attendance Site Center Capture
+- **Admin Console Role**: `pages/console/attendance/components/SitesPanel.tsx` now supports map-based site creation, radius preview, fine-grained north/south/east/west micro-adjustments, and calibration-link generation for field operators.
+- **Group-to-Site Role**: `pages/console/attendance/components/GroupSiteBindingsPanel.tsx` lets one attendance group bind multiple punch sites while keeping one primary site for fallback resolution.
+- **Field Calibration Role**: `pages/attendance/SiteCenter.tsx` serves a mobile H5 calibration flow where store operators collect on-site GPS samples, adjust the center point on a map, and submit the candidate center for admin review.
+- **Review Role**: `pages/console/attendance/components/SiteCenterSubmissionsPanel.tsx` keeps site-center submissions in a review queue so console administrators approve before overwriting the active site coordinates.

@@ -15,7 +15,8 @@ send_files() {
   OUT_FILE="$1"
   OUT_BASE="$(basename "$OUT_FILE")"
   scp -i "$SSH_KEY" "$OUT_FILE" "$REMOTE:$REMOTE_BASE/"
-  # scp -i "$SSH_KEY" -r cert "$REMOTE:$REMOTE_DIR/"
+  # Frontend nginx.* now define only the app-local static site container.
+  # The public reverse proxy gateway is maintained separately under infra/nginx.
   scp -i "$SSH_KEY" -r deploy/nginx.conf "$REMOTE:$REMOTE_DIR/nginx.conf"
   scp -i "$SSH_KEY" -r deploy/nginx.dev.conf "$REMOTE:$REMOTE_DIR/nginx.dev.conf"
   scp -i "$SSH_KEY" -r deploy/docker-compose.yml "$REMOTE:$REMOTE_DIR/docker-compose.yml"
@@ -129,7 +130,7 @@ prod)
   OUT="$LOCAL_PROD_DIR/${IMAGE_NAME##*/}_prod_$TS.tar.gz"
   OUT_BASE="$(basename "$OUT")"
   REMOTE_OUT="$REMOTE_BASE/$OUT_BASE"
-  cp ~/Documents/project/go/d/docs/public/swagger.json ~/Downloads/verilocale---ai-e-kyc-platform-1/public/res/docs
+  cp ~/Documents/project/go/d/docs/public/swagger.json ../v-frontend/public/res/docs/swagger.json
   docker buildx build --platform linux/amd64 -f deploy/Dockerfile -t "$IMG" .
   docker save "$IMG" | gzip >"$OUT"
   send_files "$OUT"
